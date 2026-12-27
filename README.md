@@ -17,6 +17,8 @@ Dùng Node.js 22.12 trở lên để chạy máy chủ Vite. Mở trực tiếp 
 - `npm ci` cài các gói phục vụ phát triển.
 - `npm run dev` mở máy chủ cục bộ.
 - `npm test` kiểm tra luật chơi, bộ bài hợp lệ và mô phỏng ván đấu.
-- `npm run build` đóng gói CSS, JavaScript, hình ảnh, phông chữ và giấy phép vào `dist/Bai-Vui.html`. Chỉ cần sao chép tệp này để chơi ngoại tuyến trên máy khác.
+- `npm run build` tạo trang chủ `dist/index.html` và bản ngoại tuyến `dist/Bai-Vui.html`. Mỗi tệp đã chứa đầy đủ mã trò chơi, hình ảnh, phông chữ và giấy phép.
+
+Trên Vercel, dùng `npm run build` cho **Build Command** và `dist` cho **Output Directory**. Trang chủ `/` và đường dẫn `/Bai-Vui.html` đều mở được game.
 
 [games.js](games.js) xử lý bài và nước đi của máy. [app.js](app.js) xử lý giao diện, lượt đánh, âm thanh và lưu dữ liệu. Thông tin về các hình do ImageGen tạo có trong [assets/ART.md](assets/ART.md). Giấy phép phông chữ Nunito và Montserrat nằm trong thư mục [assets/fonts](assets/fonts).

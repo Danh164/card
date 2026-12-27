@@ -20,5 +20,8 @@ const html = read('index.html')
   .replace('</html>', () => '<!-- Font licenses\n' + licenses.join('\n') + '\n-->\n</html>');
 const out = path.join(__dirname, 'dist');
 fs.mkdirSync(out, { recursive: true });
-fs.writeFileSync(path.join(out, 'Bai-Vui.html'), html);
-console.log('Created dist/Bai-Vui.html');
+// Static hosts serve index.html at /. Keep the original offline download URL too.
+for (const file of ['index.html', 'Bai-Vui.html']) {
+  fs.writeFileSync(path.join(out, file), html);
+  console.log('Created dist/' + file);
+}
