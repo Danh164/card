@@ -1,0 +1,16 @@
+<svg viewBox="0 0 78 68" xmlns="http://www.w3.org/2000/svg">
+ <defs>
+  <linearGradient id="r" x2=".5" y2="1"><stop stop-color="#ff8983"/><stop offset=".15" stop-color="#ff3845"/><stop offset="1" stop-color="#c60339"/></linearGradient>
+  <linearGradient id="w" x2=".2" y2="1"><stop stop-color="#fff"/><stop offset=".65" stop-color="#fffdf2"/><stop offset="1" stop-color="#c7d7ff"/></linearGradient>
+ </defs>
+ <g transform="rotate(-24 30 34)">
+  <rect x="10" y="9" width="37" height="50" rx="6" fill="url(#r)" stroke="#ffb1af" stroke-width="2"/>
+  <path d="M20 24Q11 18 16 15Q19 14 20 17Q22 14 24 15Q29 18 20 24" fill="white"/>
+ </g>
+ <g transform="rotate(12 41 38)">
+  <rect x="26" y="9" width="39" height="53" rx="6" fill="#18234d" opacity=".4" transform="translate(-2 2)"/>
+  <rect x="26" y="9" width="39" height="53" rx="6" fill="url(#w)" stroke="white" stroke-width="2"/>
+  <path d="M45.5 20C43 25 32.4 29 32.4 36A7.3 7.3 0 0 0 44 42Q43 47 39 49H52Q48 47 47 42A7.3 7.3 0 0 0 58.6 36C58.6 29 48 25 45.5 20Z" fill="#131d4a"/>
+ </g>
+ <path fill="#ffdb5c" d="M66 0Q67 8 75 9Q67 10 66 18Q65 10 57 9Q65 8 66 0M72 18Q73 23 78 24Q73 25 72 30Q71 25 66 24Q71 23 72 18M9 51Q10 56 15 57Q10 58 9 63Q8 58 3 57Q8 56 9 51"/>
+</svg>

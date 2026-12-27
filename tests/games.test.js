@@ -1,0 +1,174 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const {
+  ranks,
+  shuffle,
+  points,
+  XiDach,
+  Poker,
+  evaluate,
+  compare,
+  combination,
+  beats,
+  moves,
+  TienLen,
+} = require('../games.js');
+
+// Each card is encoded as rank + spades/clubs/diamonds/hearts.
+const cards = (text) =>
+  text.split(' ').map((s) => 4 * ranks.indexOf(s.slice(0, -1)) + 'scdh'.indexOf(s.at(-1)));
+const move = (text) => combination(cards(text));
+const poker = (text) => evaluate(cards(text));
+const deal = (text) => cards(text).reverse();
+
+test('shuffled deck contains the 52 different cards', () => {
+  assert.deepEqual(
+    shuffle().sort((a, b) => a - b),
+    Array.from({ length: 52 }, (_, i) => i)
+  );
+});
+
+test('Xì dách ranks special hands and minimizes excess when counting aces', () => {
+  const descending = ['As Ac', 'Ah 10h', '2s 2c 3s 3h 4s', '2d 3h 4c 5s 6h', 'As 5s 5d', 'Qc 9s', 'Jd 5d 7s'];
+  const scores = descending.map((s) => points(cards(s)).score);
+  assert.ok(scores.slice(1).every((n, i) => n < scores[i]));
+  assert.equal(points(cards('As 5h 6s')).total, 21);
+  assert.equal(points(cards('As 7d 8h')).total, 16);
+  assert.equal(points(cards('As 4h 5d')).total, 20);
+  assert.equal(points(cards('As Ac Ah')).total, 21);
+});
+test('Xì dách prevents standing under 16 and draws to 17 for the house', () => {
+  const g = new XiDach(100, deal('8s 5h 10c 3c 6s 4d'));
+  g.play('stand');
+  assert.equal(g.turn, 0);
+  g.play('hit');
+  g.play('stand');
+  while (g.turn === 1) g.bot();
+  assert.equal(g.delta, 100);
+  assert.equal(points(g.hands[1]).total, 17);
+});
+test('Xì dách handles naturals, draws, busts, and a five-card hand', () => {
+  for (const [deck, expect] of [
+    ['As Ad Ah Kc', 100],
+    ['10c As Kh Ad', 0],
+    ['7c 5s 5d 6s 10c', -100],
+    ['2c 2h 10s 10h 3s 3d 4h', 100],
+  ]) {
+    const g = new XiDach(100, deal(deck));
+    while (g.turn === 0) g.play('hit');
+    while (g.turn === 1) g.bot();
+    assert.equal(g.delta, expect);
+  }
+});
+
+test('poker evaluates seven cards including wheel, double trips, flush kickers and three pairs', () => {
+  const examples = [
+    ['As Ks Qs Js 10s 2d 9s', [8, 14]],
+    ['Ah 2h 3h 4h 5h 6s 10s', [8, 5]],
+    ['As Ac Ad Ah 10c 2d Qh', [7, 14, 12]],
+    ['3s 3h 3c Kh Ks Kd 4s', [6, 13, 3]],
+    ['2h 6h 5h Qh Ah 7h Ac', [5, 14, 12, 7, 6, 5]],
+    ['2s 3h 4c 5s Kh Ah 2d', [4, 5]],
+    ['2s 3h 4c 5s 6h Ah 2d', [4, 6]],
+    ['As Js Jc Kc Jh 4s 3h', [3, 11, 14, 13]],
+    ['Ac Ah Kd Kh 7d 7s 5c', [2, 14, 13, 7]],
+    ['As 2h 2c 9d Kc Jh 3s', [1, 2, 14, 13, 11]],
+    ['As 10h 2c 9d Kc Jh 3s', [0, 14, 13, 11, 10, 9]],
+  ];
+  for (const [s, hand] of examples) assert.deepEqual(poker(s), hand, s);
+  assert.equal(compare(poker('As Ah 3h 5s 10s 9s 2d'), poker('Ad Ac 4s 5s 10s 9s 2d')), 0);
+});
+test('poker respects position, preflop big blind option and legal raise size', () => {
+  const g = new Poker(100, 10000);
+  assert.equal(g.pot, 150);
+  g.play('call');
+  assert.equal(g.turn, 1);
+  g.play('raise', 199);
+  assert.equal(g.turn, 1);
+  g.play('raise', 350);
+  assert.equal(g.cost, 250);
+  assert.equal(g.minBet, 600);
+  g.play('call');
+  g.bot();
+  assert.equal(g.board.length, 3);
+  assert.equal(g.pot, 700);
+  assert.equal(g.turn, 1);
+  g.play('call');
+  g.play('raise', 500);
+  g.play('fold');
+  assert.equal(g.delta, 350);
+});
+test('poker all-in shows five cards and splits a tied pot', () => {
+  const g = new Poker(100, 128, 0, cards('10s Js Qs Ks As 2d 4c 6d 8h'));
+  assert.equal(g.minBet, 128);
+  g.play('raise', 128);
+  assert.equal(g.canRaise, false);
+  g.play('call');
+  for (let i = 0; i < 4; i++) g.bot();
+  assert.equal(g.turn, -1);
+  assert.equal(g.board.length, 5);
+  assert.equal(g.delta, 0);
+});
+test('Tiến lên enforces combination lengths, suits, no twos in runs and chặt rules', () => {
+  assert.equal(move('Qs Ks As 2c'), null);
+  assert.equal(move('3h 3h'), null);
+  assert.ok(beats(move('3h'), move('3d')));
+  assert.ok(!beats(move('6h 7h 8h'), move('3c 4s 5c 6d')));
+  const three = move('5s 5h 6s 6c 7s 7c');
+  const four = move('3s 3h 4s 4h 5s 5h 6s 6h');
+  const quad = move('3s 3c 3h 3d');
+  assert.ok(beats(three, move('2h')));
+  assert.ok(!beats(three, move('2d 2h')));
+  assert.ok(beats(quad, move('2d 2h')));
+  assert.ok(beats(quad, three));
+  assert.ok(beats(four, quad));
+  assert.ok(!beats(quad, four));
+});
+test('Tiến lên opening and passed seats reset only when a trick ends', () => {
+  const g = new TienLen(
+    100,
+    null,
+    Array.from({ length: 52 }, (_, i) => i)
+  );
+  assert.equal(g.turn, 0);
+  g.play([1]);
+  g.play([]);
+  assert.equal(g.turn, 0);
+  g.play([0]);
+  g.play([]);
+  g.play([26]);
+  g.play([]);
+  g.play([]);
+  assert.equal(g.turn, 2);
+  assert.equal(g.table, null);
+  assert.equal(g.passed.size, 0);
+});
+test('Tiến lên suggestions enumerate every legal subset including all runs', () => {
+  const hand = cards('3c 3d 4s 4c 5d 5s 6c 6s 6d 6h 7d 8c 9c');
+  const all = new Set();
+  for (let mask = 1; mask < 8192; mask++) {
+    const subset = hand.filter((_, i) => mask & (1 << i));
+    const m = combination(subset);
+    if (m) all.add(m.cards.join());
+  }
+  assert.deepEqual(new Set(moves(hand).map((m) => m.cards.join())), all);
+});
+test('automated hands finish, settle once and maintain valid chip balances', () => {
+  for (let i = 0; i < 50; ++i) {
+    for (const g of [new TienLen(100), new XiDach(100), new Poker(100, 10000, i % 2)]) {
+      for (let steps = 0; g.turn >= 0 && steps < 220; steps++) {
+        if (g.turn > 0) g.bot();
+        else if (g.id === 'tienlen') g.play(g.options()[0]?.cards || []);
+        else if (g.id === 'xidach') g.play(g.canStand ? 'stand' : 'hit');
+        else g.play('call');
+      }
+      assert.equal(g.turn, -1);
+      const delta = g.delta;
+      g.bot();
+      assert.equal(g.delta, delta);
+      assert.ok(Number.isFinite(delta) && Math.abs(delta) <= 2000);
+      if (g.id === 'tienlen') assert.equal(g.hands[g.owner].length, 0);
+      if (g.id === 'poker' && g.folded === undefined) assert.equal(g.paid[0], g.paid[1]);
+    }
+  }
+});

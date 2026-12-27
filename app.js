@@ -1,0 +1,807 @@
+'use strict';
+const main = document.querySelector('#main');
+const header = document.querySelector('#header');
+const dialog = document.querySelector('#dialog');
+const games = {
+  xidach: ['Xì dách', 'Đấu với nhà cái'],
+  poker: ['Poker', 'Texas Hold’em'],
+  tienlen: ['Tiến lên', 'Miền Nam'],
+};
+const covers = {
+  xidach: 'assets/xidach.webp',
+  poker: 'assets/poker.webp',
+  tienlen: 'assets/tienlen.webp',
+};
+const icons = {
+  sound:
+    '<path fill="currentColor" stroke-width="1.5" d="M3 9h4l5-4v14l-5-4H3Z"/><path d="M16 8a6 6 0 0 1 0 8M19 5a10 10 0 0 1 0 14"/>',
+  mute: '<path fill="currentColor" stroke-width="1.5" d="M3 9h4l5-4v14l-5-4H3Z"/><path d="m16 10 5 5m0-5-5 5"/>',
+  settings:
+    '<path fill="currentColor" fill-rule="evenodd" stroke-width="1.4" d="m10 2-.5 2.2-2 1.2-2.2-.7-2.2 3.7L4.8 10v3.6l-1.7 1.8 2.2 3.8 2.2-.7 2 1.2.5 2.2h4l.5-2.2 2-1.2 2.2.7 2.2-3.8-1.7-1.8V10l1.7-1.6-2.2-3.7-2.2.7-2-1.2L14 2Zm2 5.9a4.1 4.1 0 1 0 .01 0Z"/>',
+  down: '<path d="m6 9 6 6 6-6"/>',
+  plus: '<path stroke-width="3.2" d="M5 12h14M12 5v14"/>',
+  close: '<path d="m6 6 12 12m0-12L6 18"/>',
+  info: '<circle cx="12" cy="12" r="9" stroke-width="1.8"/><path d="M12 11v5M12 7.5v.1" stroke-width="2.4"/>',
+  play: '<path d="M6 4.7Q6 2 8.5 3.5l12 7q2.5 1.5 0 3l-12 7Q6 22 6 19.3Z" fill="currentColor" stroke="none"/>',
+  back: '<path d="M20 12H4m7-7-7 7 7 7"/>',
+  check: '<path d="m4 13 5 5L20 6"/>',
+  hint: '<path d="M10 21h4M9 17c0-4-4-3-4-9a7 7 0 0 1 14 0c0 6-4 5-4 9Z"/>',
+  cards:
+    '<rect x="9" y="4" width="11" height="16" rx="2" transform="rotate(10 14 12)"/><path d="M6 18 2 6l4-1.5"/>',
+  star: '<path fill="currentColor" stroke="none" d="M12 0Q13 10 23 12Q13 14 12 24Q11 14 1 12Q11 10 12 0"/>',
+};
+function icon(id) {
+  return (
+    '<svg class="ico" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round">' +
+    icons[id] +
+    '</svg>'
+  );
+}
+const money = (v) => v.toLocaleString('vi-VN');
+const signed = (v) => (v > 0 ? '+' : '') + money(v);
+const coin = '<i class="coin" aria-hidden="true"></i>';
+const mascot = (n, extra = '') => '<i class="avatar a' + n + ' ' + extra + '" aria-hidden="true"></i>';
+const art = (type) => '<i class="art ' + type + '" aria-hidden="true"></i>';
+const today = () => new Date().toLocaleDateString('sv-SE');
+function safe(s) {
+  return String(s)
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;');
+}
+function tool(action, glyph, label) {
+  return `<button class="tool" data-do="${action}" title="${label}" aria-label="${label}">${icon(glyph)}</button>`;
+}
+function button(action, label, cls = '', disabled = false) {
+  return `<button data-do="${action}" class="btn ${cls}" ${disabled ? 'disabled' : ''}>${label}</button>`;
+}
+
+const storeKey = 'baivui.v1';
+const profile = {
+  name: 'Người chơi',
+  avatar: 0,
+  coins: 10000,
+  stake: 100,
+  history: [],
+  played: 0,
+  wins: { xidach: 0, poker: 0, tienlen: 0 },
+  sound: true,
+  fast: false,
+  motion: !matchMedia('(prefers-reduced-motion: reduce)').matches,
+  gift: '',
+};
+try {
+  const saved = JSON.parse(localStorage.getItem(storeKey));
+  if (saved) Object.assign(profile, saved);
+} catch {
+  /* Keep playing if this browser blocks local storage. */
+}
+function save() {
+  try {
+    localStorage.setItem(storeKey, JSON.stringify(profile));
+  } catch {
+    /* Session only. */
+  }
+}
+let game = null,
+  timer,
+  toastTimer,
+  audio,
+  pendingGame;
+let selection = [],
+  hintIndex = 0;
+function sound(kind = 'tap') {
+  if (!profile.sound) return;
+  try {
+    audio ??= new AudioContext();
+    if (audio.state === 'suspended') audio.resume();
+    const tone = audio.createOscillator(),
+      volume = audio.createGain();
+    const [from, to, time] = {
+      tap: [650, 410, 0.065],
+      deal: [340, 120, 0.1],
+      win: [560, 1320, 0.32],
+      lose: [285, 160, 0.29],
+    }[kind];
+    const t = audio.currentTime;
+    tone.type = 'sine';
+    tone.frequency.setValueAtTime(from, t);
+    tone.frequency.exponentialRampToValueAtTime(to, t + time);
+    volume.gain.setValueAtTime(0.045, t);
+    volume.gain.exponentialRampToValueAtTime(0.001, t + time);
+    tone.connect(volume).connect(audio.destination);
+    tone.start(t);
+    tone.stop(t + time);
+  } catch {
+    /* Audio is optional. */
+  }
+}
+function notify(message) {
+  const el = document.querySelector('#toast');
+  clearTimeout(toastTimer);
+  el.textContent = message;
+  el.classList.add('show');
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+}
+
+function renderHeader() {
+  document.body.classList.toggle('still', !profile.motion);
+  document.body.classList.toggle('in-game', !!game);
+  const title = game ? games[game.id][0] : 'Sảnh trò chơi';
+  document.title = 'Bài Vui · ' + title;
+  header.innerHTML = `<div class="topbar">
+    ${
+      game
+        ? `<div class="table-heading">${tool('home', 'back', 'Về sảnh')}<strong>${title}</strong>${tool('help', 'info', 'Luật chơi')}</div>`
+        : '<div class="brand"><img src="assets/mark.svg" alt=""><span>Bài <b>Vui</b></span></div>'
+    }
+    <div class="controls">
+      <button class="balance" title="Nhận xu miễn phí" data-do="gift">${coin}${money(profile.coins)}<span>${icon('plus')}</span></button>
+      ${game ? '' : `<button class="profile" data-do="profile" aria-label="Hồ sơ người chơi">${mascot(profile.avatar)}<span>${safe(profile.name)}</span>${icon('down')}</button>`}
+      <div class="tools">${tool('sound', profile.sound ? 'sound' : 'mute', profile.sound ? 'Tắt âm thanh' : 'Bật âm thanh')}${tool('settings', 'settings', 'Cài đặt')}</div>
+    </div>
+  </div>`;
+}
+function lobby() {
+  clearTimeout(timer);
+  game = null;
+  pendingGame = null;
+  renderHeader();
+  main.className = 'lobby';
+  const ornament = `<span class="ornament">${icon('star')}${icon('star')}</span>`;
+  main.innerHTML = `
+    <h1>${ornament}Chọn trò chơi${ornament}</h1>
+    <section class="covers" aria-label="Trò chơi">
+      ${Object.entries(games)
+        .map(
+          ([id, [name, subtitle]]) => `
+        <article class="cover ${id}">
+          <button class="launch" data-do="start" data-id="${id}" aria-label="Chơi ngay ${name}">
+            <img src="${covers[id]}" alt="" draggable="false">
+            <span class="shade"></span>
+            <span class="shimmer">${icon('star')}</span>
+            <span class="cover-text"><strong>${name}</strong><span class="subtitle">${subtitle}</span></span>
+            <span class="play gold">${icon('play')}Chơi ngay</span>
+          </button>
+          <button class="info" data-do="help" data-id="${id}" aria-label="Cách chơi ${name}" title="Cách chơi ${name}">${icon('info')}</button>
+        </article>`
+        )
+        .join('')}
+    </section>
+    <nav class="dock" aria-label="Tiện ích">
+      ${[
+        ['gift', 'Quà hằng ngày'],
+        ['awards', 'Thành tích'],
+        ['history', 'Lịch sử'],
+        ['help', 'Hướng dẫn'],
+      ]
+        .map(
+          ([key, name]) =>
+            `<button data-do="${key}">${art(key)}<span>${name}</span>${key === 'gift' && today() !== profile.gift ? '<i class="badge"></i>' : ''}</button>`
+        )
+        .join('')}
+    </nav>`;
+}
+
+function start(id, replay = false) {
+  document.querySelector('#toast').classList.remove('show');
+  if (profile.coins < profile.stake) {
+    pendingGame = id;
+    showGift();
+    return;
+  }
+  clearTimeout(timer);
+  if (id === 'xidach') game = new Cards.XiDach(profile.stake);
+  if (id === 'poker') game = new Cards.Poker(profile.stake, profile.coins, replay ? 1 - game.button : 0);
+  if (id === 'tienlen') game = new Cards.TienLen(profile.stake, replay ? game.owner : null);
+  selection = [];
+  hintIndex = 0;
+  window.scrollTo(0, 0);
+  sound('deal');
+  renderHeader();
+  main.className = 'room ' + id;
+  renderGame(true);
+}
+function settle() {
+  document.querySelector('#toast').classList.remove('show');
+  profile.coins += game.delta;
+  profile.played++;
+  if (game.delta > 0) profile.wins[game.id]++;
+  profile.history.unshift({ id: game.id, delta: game.delta, at: Date.now() });
+  profile.history.length = Math.min(50, profile.history.length);
+  save();
+  renderHeader();
+  sound(game.delta > 0 ? 'win' : game.delta < 0 ? 'lose' : 'tap');
+}
+function schedule() {
+  clearTimeout(timer);
+  if (!game || game.turn <= 0 || dialog.open || document.hidden) return;
+  timer = setTimeout(
+    () => {
+      game.bot();
+      updateGame();
+    },
+    profile.fast ? 300 : game.id === 'tienlen' ? 840 : 960
+  );
+}
+function updateGame() {
+  if (game.turn === -1) {
+    selection = [];
+    settle();
+  } else sound('deal');
+  if (game.turn === 0) hintIndex = 0;
+  renderGame();
+}
+function player(i) {
+  if (i === 0) return 'Bạn';
+  if (game.id === 'xidach') return 'Nhà cái';
+  return ['Mèo Cam', 'Gấu Trúc', 'Cáo Đỏ', 'Thỏ Trắng'][(profile.avatar + i) % 4];
+}
+function seat(i, label, extra = '') {
+  const current = game.turn === i;
+  return `<div class="seat ${current ? 'current' : ''} ${extra}">
+    ${mascot((profile.avatar + i) % 4)}
+    <span><b>${player(i)}${game.button === i ? ' <em title="Người chia bài">D</em>' : ''}</b>
+    <small>${label}</small></span>
+  </div>`;
+}
+const suitNames = ['bích', 'tép', 'rô', 'cơ'];
+// Positions on a playing card, in percent. Keep overlapped hands simple.
+function cardCenter(r, suit, compact) {
+  if (['K', 'Q', 'J'].includes(r)) return '<span class="pip"><span class="royal ' + r + '"></span></span>';
+  if (r === 'A' || compact) return '<span class="pip">' + suit + '</span>';
+  const count = Number(r),
+    locations = [];
+  if (count < 4) locations.push([50, 22], [50, 78]);
+  else {
+    const rows = count >= 9 ? [14, 38, 62, 86] : count >= 6 ? [14, 50, 86] : [14, 86];
+    for (const y of rows) locations.push([38, y], [62, y]);
+  }
+  if ([3, 5, 9].includes(count)) locations.push([50, 50]);
+  if (count === 7 || count === 8) locations.push([50, 32]);
+  if (count === 8) locations.push([50, 68]);
+  if (count === 10) locations.push([50, 26], [50, 74]);
+  return (
+    '<span class="pip pattern">' +
+    locations
+      .map(
+        ([x, y]) =>
+          '<i class="' + (y > 50 ? 'down' : '') + '" style="left:' + x + '%;top:' + y + '%">' + suit + '</i>'
+      )
+      .join('') +
+    '</span>'
+  );
+}
+function card(c, clickable = false) {
+  if (c === null) return '<i class="card back" aria-label="Bài úp"><span>♠</span></i>';
+  if (c === undefined) return '<i class="card empty"></i>';
+  const r = Cards.ranks[Cards.rank(c)],
+    suit = Cards.suits[c % 4];
+  const red = c % 4 >= 2 ? 'red' : '';
+  const tag = clickable ? 'button' : 'span';
+  const selected = selection.includes(c);
+  const action = clickable ? `data-do="select" data-c="${c}" aria-pressed="${selected}"` : '';
+  const corner = `<span class="corner">${r}<small>${suit}</small></span>`;
+  const pip = cardCenter(r, suit, game.id === 'tienlen');
+  return `<${tag} class="card ${red} ${r === '10' ? 'ten' : ''}" aria-label="${r} ${suitNames[c % 4]}" ${action}>${corner}${pip}${corner}</${tag}>`;
+}
+function hand(cards, cls = '', clickable = false) {
+  return `<div class="hand ${cls} ${cards.length >= 8 ? 'dense' : cards.length === 5 ? 'five' : ''}" style="--n:${cards.length}">${cards.map((c) => card(c, clickable)).join('')}</div>`;
+}
+function stakeLabel(label, n) {
+  return `<span class="stake">${label} ${coin}<b>${money(n)}</b></span>`;
+}
+function renderXiDach() {
+  const [you, dealer] = game.hands;
+  const yourScore = Cards.points(you);
+  const message =
+    game.turn === 1
+      ? game.hidden
+        ? 'Nhà cái đang lật bài…'
+        : 'Đến lượt nhà cái…'
+      : !game.canStand
+        ? 'Bạn cần ít nhất 16 điểm để dằn.'
+        : 'Rút thêm bài hoặc dằn để so điểm.';
+  return {
+    table: `<div class="spot">${seat(1, game.hidden ? 'Bài úp' : Cards.points(dealer).label)}
+      ${hand(game.hidden ? [dealer[0], null] : dealer, 'dealers')}</div>
+      <div class="middle">${stakeLabel('Mức chơi', game.stake)}</div>
+      <div class="spot mine">${hand(you)}${seat(0, yourScore.label)}</div>`,
+    message,
+    actions:
+      button('stand', 'Dằn bài', 'secondary', game.turn !== 0 || !game.canStand) +
+      button('hit', icon('plus') + 'Rút bài', 'gold', game.turn !== 0),
+  };
+}
+function renderPoker() {
+  function playerArea(i) {
+    const hide = i === 1 && (game.turn !== -1 || game.folded !== undefined);
+    const holding = hide ? [null, null] : game.hands[i];
+    const action = game.last[i] + (game.bets[i] ? ' ' + money(game.bets[i]) : '');
+    return `<div class="spot ${i ? '' : 'mine'}">
+        ${seat(i, coin + money(game.stack - game.paid[i]))}
+        ${hand(holding)}
+        <div class="hand-label"><b>${hide ? '' : game.label(i)}</b><small>${action}</small></div>
+      </div>`;
+  }
+  const street = ['Pre-flop', 'Flop', 'Turn', 'River'][game.round];
+  const board = [...game.board];
+  while (board.length < 5) board.push(undefined);
+  const call = game.cost ? 'Theo ' + money(game.cost) : 'Xem';
+  const message =
+    game.turn === 2
+      ? game.round === 3
+        ? 'Đang so bài…'
+        : 'Đang chia bài…'
+      : game.turn === 1
+        ? player(1) + ' đang suy nghĩ…'
+        : 'Lượt của bạn' +
+          (game.cost ? ' · Cần thêm ' + money(game.cost) + ' xu để theo' : ' · Bạn có thể xem hoặc cược');
+  return {
+    table:
+      playerArea(1) +
+      `<div class="middle"><div class="pot"><span>${street}</span>${stakeLabel('Tổng cược', game.pot)}</div>${hand(board, 'board')}</div>` +
+      playerArea(0),
+    message,
+    actions:
+      button('fold', 'Bỏ bài', 'danger-btn', game.turn !== 0) +
+      button('call', call, 'secondary', game.turn !== 0) +
+      button('raise', game.bets[1] ? 'Tố' : 'Cược', 'gold', game.turn !== 0 || !game.canRaise),
+  };
+}
+function tienMessage() {
+  if (game.turn > 0)
+    return game.passed.has(0) ? 'Bạn đã bỏ lượt · Đợi vòng mới' : player(game.turn) + ' đang đánh…';
+  if (selection.length) {
+    const move = Cards.combination(selection);
+    if (game.opening && !selection.includes(0)) return 'Lượt đầu cần có lá 3 bích.';
+    if (!move) return 'Những lá này không tạo thành bộ hợp lệ.';
+    if (!game.legal(move)) return 'Chọn bộ lớn hơn để chặn bài trên bàn.';
+    return move.name + ' · Đã chọn ' + selection.length + ' lá';
+  }
+  if (game.opening) return 'Bạn đi trước · Chọn bộ có 3 bích';
+  if (!game.table) return 'Bạn được đi trước · Chọn bài để đánh';
+  return game.options().length
+    ? 'Lượt của bạn · Chọn bài để chặn hoặc bỏ lượt'
+    : 'Không có bài để chặn · Hãy bỏ lượt';
+}
+function renderTienLen() {
+  const others = [1, 2, 3]
+    .map((i) => {
+      const count = game.hands[i].length;
+      const out = game.passed.has(i);
+      const label = out ? 'Bỏ lượt' : count ? count + ' lá' : 'Về nhất';
+      return `<div class="bot ${out ? 'passed' : ''}">
+      ${seat(i, label)}
+      <div class="mini">${Array.from({ length: Math.min(5, count) }, () => card(null)).join('')}</div>
+    </div>`;
+    })
+    .join('');
+  const center = game.table
+    ? `<div class="last-play">${player(game.owner)} · ${game.table.name}</div>${hand(game.table.cards, 'spread')}`
+    : '<span class="lead">' + (game.opening ? 'Mở đầu với 3♠' : player(game.turn) + ' đi trước') + '</span>';
+  return {
+    table: `<div class="others">${others}</div>
+      <div class="middle">${center}</div>
+      <div class="own">
+        ${hand(game.hands[0], 'spread', game.turn !== -1)}
+        <div class="own-info">${seat(0, game.hands[0].length + ' lá')}${stakeLabel('Mức chơi', game.stake)}</div>
+      </div>`,
+    message: tienMessage(),
+    actions:
+      button('hint', icon('hint') + 'Gợi ý', 'secondary', game.turn !== 0) +
+      button('pass', 'Bỏ lượt', 'danger-btn', game.turn !== 0 || !game.table) +
+      button('play', 'Đánh bài', 'gold', true),
+  };
+}
+function result() {
+  const won = game.delta > 0,
+    lost = game.delta < 0;
+  let heading = won ? 'Bạn thắng!' : lost ? 'Bạn thua' : 'Hòa bài';
+  if (game.id === 'tienlen' && lost) heading = player(game.owner) + ' về nhất';
+  if (game.id === 'poker' && game.folded !== undefined) heading = player(game.folded) + ' bỏ bài';
+  return `<div class="result ${won ? 'won' : ''}"><strong>${heading}</strong>
+    <span class="${lost ? 'minus' : 'plus'}">${coin}${signed(game.delta)} xu</span></div>`;
+}
+function updateSelection() {
+  if (game.turn !== 0) return;
+  const move = Cards.combination(selection);
+  const play = main.querySelector('[data-do="play"]');
+  play.disabled = !game.legal(move);
+  play.textContent = 'Đánh bài' + (selection.length ? ' (' + selection.length + ')' : '');
+  main.querySelector('.message').textContent = tienMessage();
+  main.querySelectorAll('[data-do="select"]').forEach((el) => {
+    el.setAttribute('aria-pressed', selection.includes(+el.dataset.c));
+  });
+}
+function renderGame(initial = false) {
+  const previous = new Set(
+    [...main.querySelectorAll('.hand .card[aria-label]')].map((el) => el.getAttribute('aria-label'))
+  );
+  const view = { xidach: renderXiDach, poker: renderPoker, tienlen: renderTienLen }[game.id]();
+  const done = game.turn === -1;
+  const actions = done
+    ? button('home', icon('back') + 'Về sảnh', 'secondary') +
+      button('again', icon('play') + 'Ván mới', 'gold')
+    : view.actions;
+  main.innerHTML = `<section class="felt ${initial ? 'dealing' : ''}" aria-label="Bàn ${games[game.id][0]}">${view.table}</section>
+    <div class="bottom-panel">
+      <div class="message" aria-live="polite">${done ? result() : view.message}</div>
+      <div class="actions">${actions}</div>
+    </div>`;
+  if (!initial && profile.motion) {
+    main.querySelectorAll('.hand .card[aria-label]').forEach((el) => {
+      if (!previous.has(el.getAttribute('aria-label'))) el.classList.add('revealed');
+    });
+  }
+  if (game.id === 'tienlen' && !done) updateSelection();
+  schedule();
+}
+
+const rules = {
+  xidach: [
+    ['Mục tiêu', 'Đấu với nhà cái. Cố gắng đạt gần 21 điểm nhất. Nếu vượt 21, bạn bị quắc và thua ngay.'],
+    [
+      'Cách tính điểm',
+      'Các lá 2–10 tính theo số trên lá. J, Q, K tính 10 điểm. Át (A) tính 1, 10 hoặc 11 để tổng cao nhất mà vẫn không quá 21.',
+    ],
+    [
+      'Đến lượt bạn',
+      'Rút thêm bài hoặc dằn (dừng rút) từ 16 điểm. Đủ 21 điểm hoặc 5 lá thì tự dừng. Nhà cái rút khi dưới 17 điểm.',
+    ],
+    [
+      'Bài đặc biệt',
+      'Xì bàng (hai Át) thắng Xì dách (một Át và một lá 10 điểm trong hai lá đầu). Tiếp theo là ngũ linh (5 lá không quá 21), rồi mới so điểm thường. Nếu cùng ngũ linh, tổng thấp hơn thắng.',
+    ],
+    ['Tính xu', 'Thắng hoặc thua một lần mức chơi. Hòa thì giữ nguyên xu.'],
+  ],
+  poker: [
+    [
+      'Texas Hold’em',
+      'Mỗi bên có 2 lá riêng. Ghép với 5 lá chung để lấy bộ 5 lá mạnh nhất. Bạn cũng thắng nếu đối thủ bỏ bài.',
+    ],
+    [
+      'Chia bài và cược',
+      'Vị trí D đặt cược nhỏ bằng nửa mức chơi, người kia đặt cược lớn bằng mức chơi. D hành động trước khi mở bài chung. Các vòng sau, người kia đi trước. Vị trí D đổi sau mỗi ván.',
+    ],
+    [
+      'Lựa chọn',
+      'Xem để chuyển lượt nếu không cần theo. Theo để trả đủ mức cược của đối thủ. Cược hoặc tố để tăng mức đối thủ cần theo. Bỏ bài sẽ mất số xu đã đưa vào bàn.',
+    ],
+    [
+      'Bài chung',
+      'Sau vòng đầu (Pre-flop), lần lượt mở 3 lá (Flop), lá thứ 4 (Turn) và lá thứ 5 (River). Mỗi lần mở bài có một vòng cược. Nếu cả hai tất tay, chia nốt bài rồi so.',
+    ],
+    [
+      'Từ mạnh đến yếu',
+      'Sảnh chúa (10 đến Át đồng chất), thùng phá sảnh (sảnh đồng chất), tứ quý, cù lũ (bộ ba và đôi), thùng (5 lá cùng chất), sảnh (5 lá liên tiếp), bộ ba, hai đôi, một đôi, mậu thầu. Át có thể đứng đầu sảnh A–5.',
+    ],
+    [
+      'Tính xu',
+      'Mỗi bên mang vào bàn tối đa 20 lần mức chơi, giới hạn theo số xu bạn có. Người thắng lấy tổng cược. Nếu hai bộ 5 lá bằng nhau, mỗi bên nhận lại phần mình đã cược.',
+    ],
+  ],
+  tienlen: [
+    [
+      'Tiến lên miền Nam',
+      'Bốn người, mỗi người 13 lá. Chạm để chọn bài, chạm lại để bỏ chọn. Người hết bài đầu tiên thắng. Nhấn Gợi ý nhiều lần để xem các cách đánh hợp lệ.',
+    ],
+    [
+      'Thứ tự lá',
+      'Tăng dần từ 3, 4, 5, 6, 7, 8, 9, 10, J, Q, K, A đến 2 (heo). Nếu cùng số thì so chất từ thấp đến cao là bích ♠, tép ♣, rô ♦, cơ ♥.',
+    ],
+    [
+      'Bắt đầu và chặn bài',
+      'Ván đầu phải đánh 3 bích, có thể kèm trong một bộ. Ván sau người thắng đi trước. Chặn bằng cùng loại, cùng số lá và lá cao nhất lớn hơn. Bỏ lượt thì chờ vòng mới. Nếu cả ba người kia đều bỏ, người đánh cuối mở vòng mới.',
+    ],
+    [
+      'Các bộ',
+      'Đánh lẻ, đôi, bộ ba, tứ quý hoặc sảnh từ 3 lá liên tiếp. Ba hoặc bốn đôi có số liên tiếp là đôi thông. Sảnh và đôi thông không chứa heo.',
+    ],
+    [
+      'Chặt theo lượt',
+      'Ba đôi thông chặt một heo. Tứ quý chặt một heo, đôi heo hoặc ba đôi thông. Bốn đôi thông chặt được các bộ trên và tứ quý.',
+    ],
+    [
+      'Tính xu',
+      'Người về nhất nhận 3 lần mức chơi, mỗi người còn lại mất một lần. Bàn này không tính tới trắng, thối heo hay phạt chặt.',
+    ],
+  ],
+};
+function popup(title, content, cls = '') {
+  clearTimeout(timer);
+  dialog.className = cls;
+  dialog.innerHTML = `<div class="modal-heading"><h2 id="dialog-title">${title}</h2>${tool('close', 'close', 'Đóng')}</div>
+    <div class="modal-content">${content}</div>`;
+  if (!dialog.open) dialog.showModal();
+  dialog.scrollTop = 0;
+}
+document.addEventListener('visibilitychange', schedule);
+dialog.addEventListener('close', () => {
+  pendingGame = null;
+  schedule();
+});
+dialog.addEventListener('click', (event) => {
+  if (event.target !== dialog) return;
+  const r = dialog.getBoundingClientRect();
+  if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom)
+    dialog.close();
+});
+function showHelp(id = game?.id || 'xidach') {
+  const tabs = Object.entries(games)
+    .map(
+      ([k, [name]]) =>
+        `<button class="${id === k ? 'active' : ''}" data-do="help" data-id="${k}">${name}</button>`
+    )
+    .join('');
+  const body = rules[id]
+    .map(([label, text]) => `<section><h3>${label}</h3><p>${text}</p></section>`)
+    .join('');
+  popup('Hướng dẫn', `<div class="tabs">${tabs}</div><div class="rules">${body}</div>`, 'wide');
+}
+function showSettings() {
+  const toggles = [
+    ['sound', 'Hiệu ứng âm thanh'],
+    ['motion', 'Chuyển động'],
+    ['fast', 'Máy đánh nhanh'],
+  ];
+  const options = [50, 100, 200, 500]
+    .map((n) => `<option ${n === profile.stake ? 'selected' : ''} value="${n}">${n} xu</option>`)
+    .join('');
+  popup(
+    'Cài đặt',
+    toggles
+      .map(
+        ([key, name]) => `
+    <label class="setting">${name}<input type="checkbox" role="switch" data-key="${key}" ${profile[key] ? 'checked' : ''}></label>`
+      )
+      .join('') +
+      `<label class="setting">Mức chơi mỗi ván<select data-key="stake">${options}</select></label>
+      <p class="note">Mức chơi áp dụng từ ván tiếp theo. Game chỉ dùng xu ảo, không quy đổi thành tiền.</p>` +
+      button('close', 'Xong', 'gold')
+  );
+}
+function showProfile() {
+  popup(
+    'Hồ sơ người chơi',
+    `<form id="edit-profile"><div class="avatars">
+    ${[0, 1, 2, 3]
+      .map(
+        (i) => `<label><input type="radio" name="avatar" value="${i}" ${profile.avatar === i ? 'checked' : ''}
+    aria-label="${['Mèo Cam', 'Gấu Trúc', 'Cáo Đỏ', 'Thỏ Trắng'][i]}">${mascot(i)}</label>`
+      )
+      .join('')}
+    </div><label class="field">Tên người chơi<input name="name" maxlength="18" autocomplete="off" required value="${safe(profile.name)}"></label>
+    <button class="btn gold" type="submit">Lưu thay đổi</button></form>`
+  );
+}
+function showGift() {
+  const rescue = profile.coins < profile.stake;
+  const claimed = !rescue && profile.gift === today();
+  popup(
+    rescue ? 'Bổ sung xu' : 'Quà hằng ngày',
+    `
+    <div class="prize">${art('gift')}<h3>${claimed ? 'Đã nhận quà hôm nay' : '+1.000 xu'}</h3>
+    <p>${claimed ? 'Hẹn bạn quay lại vào ngày mai!' : rescue ? 'Bạn chưa đủ xu cho ván mới. Nhận thêm xu miễn phí để chơi tiếp.' : 'Mỗi ngày bạn có thể nhận một phần quà miễn phí.'}</p></div>
+    ${button(claimed ? 'close' : 'claim', claimed ? 'Đã hiểu' : 'Nhận xu', 'gold')}
+    <p class="note centered">Xu ảo chỉ dùng trong trò chơi.</p>`
+  );
+}
+function showAwards() {
+  const wins = Object.values(profile.wins).reduce((a, b) => a + b, 0);
+  const rows = [
+    ['Ván đầu tiên', profile.played, 1, 'Hoàn thành 1 ván bất kỳ'],
+    ['Đủ bộ', Object.values(profile.wins).filter(Boolean).length, 3, 'Thắng cả 3 trò chơi'],
+    ['Tay bài cừ khôi', wins, 10, 'Thắng tổng cộng 10 ván'],
+    ['Cao thủ', wins, 50, 'Thắng tổng cộng 50 ván'],
+  ];
+  const badges = rows
+    .map(
+      ([name, n, total, condition]) => `
+    <div class="award ${n >= total ? 'earned' : ''}">${art('awards')}
+      <div><b>${name}</b><small>${condition}</small><progress max="${total}" value="${n}"></progress></div>
+      <strong>${n >= total ? icon('check') : n + '/' + total}</strong>
+    </div>`
+    )
+    .join('');
+  popup(
+    'Thành tích',
+    `<div class="stats"><span><b>${profile.played}</b>Số ván</span><span><b>${wins}</b>Ván thắng</span>
+    <span><b>${Math.round((wins / Math.max(1, profile.played)) * 100)}%</b>Tỉ lệ thắng</span></div>${badges}`
+  );
+}
+function showHistory() {
+  const items = profile.history
+    .map((item) => {
+      const date = new Date(item.at).toLocaleString('vi-VN', {
+        hour: '2-digit',
+        minute: '2-digit',
+        day: '2-digit',
+        month: '2-digit',
+      });
+      return `<div class="record"><img src="${covers[item.id]}" alt=""><div><b>${games[item.id][0]}</b><small>${date}</small></div>
+      <span>${item.delta > 0 ? 'Thắng' : item.delta < 0 ? 'Thua' : 'Hòa'}</span>
+      <strong class="${item.delta < 0 ? 'minus' : 'plus'}">${signed(item.delta)} ${coin}</strong></div>`;
+    })
+    .join('');
+  popup(
+    'Lịch sử chơi',
+    items
+      ? '<p class="note">Tối đa 50 ván gần nhất trên trình duyệt này.</p>' + items
+      : `<div class="prize">${art('history')}<h3>Chưa có ván nào</h3><p>Kết quả sẽ xuất hiện ở đây khi bạn chơi xong ván đầu tiên.</p></div>`
+  );
+}
+function showRaise() {
+  const min = game.minBet,
+    max = game.maxBet;
+  const potBet = (scale) =>
+    Math.max(min, Math.min(max, game.bets[1] + Math.floor((game.pot + game.cost) * scale)));
+  popup(
+    game.bets[1] ? 'Tố lên' : 'Đặt cược',
+    `
+    <div class="bet-amount">${coin}<output id="amount">${money(min)}</output></div>
+    <input id="size" type="range" min="${min}" max="${max}" value="${min}" step="1" aria-label="Tổng cược của bạn trong vòng">
+    <div class="tabs presets">${[
+      ['Tối thiểu', min],
+      ['½ Pot', potBet(0.5)],
+      ['Pot', potBet(1)],
+      ['Tất tay', max],
+    ]
+      .map(([label, n]) => `<button data-do="preset" data-n="${n}">${label}</button>`)
+      .join('')}</div>
+    <p id="price" class="note centered"></p>${button('confirm', 'Xác nhận', 'gold')}`
+  );
+  refreshBet();
+}
+function refreshBet() {
+  const amount = +dialog.querySelector('#size').value;
+  dialog.querySelector('#amount').textContent = money(amount);
+  dialog.querySelector('#price').textContent =
+    'Bạn sẽ đặt thêm ' + money(amount - game.bets[0]) + ' xu trong vòng này.';
+}
+dialog.addEventListener('input', (e) => {
+  if (e.target.id === 'size') refreshBet();
+});
+dialog.addEventListener('change', (e) => {
+  const key = e.target.dataset.key;
+  if (!key) return;
+  profile[key] = key === 'stake' ? +e.target.value : e.target.checked;
+  save();
+  renderHeader();
+  sound();
+});
+dialog.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const data = new FormData(e.target);
+  profile.name = data.get('name').trim() || 'Người chơi';
+  profile.avatar = +data.get('avatar');
+  save();
+  dialog.close();
+  renderHeader();
+  notify('Đã lưu hồ sơ');
+});
+function chooseCard(c) {
+  if (selection.includes(c)) selection = selection.filter((n) => n !== c);
+  else selection.push(c);
+  hintIndex = 0;
+  if (game.turn === 0) updateSelection();
+  else main.querySelector('[data-c="' + c + '"]').setAttribute('aria-pressed', selection.includes(c));
+}
+function suggest() {
+  const choices = game.options();
+  if (!choices.length) {
+    selection = [];
+    if (profile.motion)
+      main
+        .querySelector('[data-do="pass"]')
+        .animate([{ scale: 1 }, { scale: 1.06, filter: 'brightness(1.4)' }, { scale: 1 }], { duration: 460 });
+  } else {
+    selection = [...choices[hintIndex++ % choices.length].cards];
+  }
+  updateSelection();
+}
+function leave() {
+  if (dialog.open) dialog.close();
+  lobby();
+}
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('button[data-do]');
+  if (!el || el.disabled) return;
+  const { do: action, id, c } = el.dataset;
+  if (action !== 'sound' && action !== 'start') sound();
+  switch (action) {
+    case 'start':
+      return start(id);
+    case 'again':
+      return start(game.id, true);
+    case 'home':
+      if (game.turn === -1) return leave();
+      return popup(
+        'Rời bàn?',
+        '<p>Ván này chưa kết thúc. Nếu rời bàn, kết quả sẽ không được lưu và số xu của bạn giữ nguyên.</p>' +
+          '<div class="choices">' +
+          button('leave', 'Về sảnh', 'secondary') +
+          button('close', 'Chơi tiếp', 'gold') +
+          '</div>'
+      );
+    case 'leave':
+      return leave();
+    case 'close':
+      return dialog.close();
+    case 'sound':
+      profile.sound = !profile.sound;
+      save();
+      renderHeader();
+      sound();
+      return notify(profile.sound ? 'Đã bật âm thanh' : 'Đã tắt âm thanh');
+    case 'gift':
+      return showGift();
+    case 'claim': {
+      const next = pendingGame;
+      const rescue = profile.coins < profile.stake;
+      if (!rescue && profile.gift === today()) return dialog.close();
+      if (!rescue) profile.gift = today();
+      profile.coins += 1000;
+      save();
+      dialog.close();
+      renderHeader();
+      if (!rescue) document.querySelector('.badge')?.remove();
+      notify('Đã nhận 1.000 xu');
+      sound('win');
+      if (next) start(next, game?.turn === -1);
+      pendingGame = null;
+      return;
+    }
+    case 'settings':
+      return showSettings();
+    case 'profile':
+      return showProfile();
+    case 'help':
+      return showHelp(id);
+    case 'awards':
+      return showAwards();
+    case 'history':
+      return showHistory();
+    case 'select':
+      return chooseCard(+c);
+    case 'hint':
+      return suggest();
+    case 'preset':
+      dialog.querySelector('#size').value = el.dataset.n;
+      return refreshBet();
+    case 'raise':
+      return showRaise();
+    case 'confirm':
+      game.play('raise', +dialog.querySelector('#size').value);
+      dialog.close();
+      break;
+    case 'fold':
+    case 'call':
+    case 'hit':
+    case 'stand':
+      game.play(action);
+      break;
+    case 'play':
+    case 'pass':
+      game.play(action === 'pass' ? [] : selection);
+      selection = [];
+      break;
+    default:
+      return;
+  }
+  updateGame();
+});
+document.addEventListener('keydown', (e) => {
+  if (!dialog.open && game && e.key === 'Escape') {
+    if (selection.length && game.turn >= 0) {
+      selection = [];
+      main
+        .querySelectorAll('[aria-pressed=true]')
+        .forEach((card) => card.setAttribute('aria-pressed', 'false'));
+      if (game.turn === 0) updateSelection();
+    } else header.querySelector('[data-do=home]').click();
+  }
+});
+
+lobby();

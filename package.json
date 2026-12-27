@@ -1,0 +1,14 @@
+{
+  "name": "bai-vui",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "start": "npm run dev",
+    "dev": "vite",
+    "test": "node --test tests/*.test.js",
+    "build": "node build.js"
+  },
+  "devDependencies": {
+    "vite": "^7.3.0"
+  }
+}
