@@ -136,3 +136,10 @@ test('Classic Bass history, tickets and bonus lamps survive saves alongside old 
   assert.match(bass.history(current), /Cơ hội.*BAR ×120.*Táo ×3.*Nhỏ 2/);
   assert.equal(bass.history(legacy), 'Chuông');
 });
+
+test('Sâm accounting survives cloud progress serialization only when the ledger sums correctly',()=>{
+  const row={id:'sam',at:Date.now(),delta:-1000,baseDelta:-200,reportDelta:0,denDelta:-300,chopDelta:0,rotDelta:-500};
+  assert.deepEqual(progressOf({...progress,history:[row]}).history[0],row);
+  const invalid=progressOf({...progress,history:[{...row,denDelta:-200}]}).history[0];
+  assert.equal(invalid.denDelta,undefined);
+});

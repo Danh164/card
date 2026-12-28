@@ -359,6 +359,7 @@ function settle() {
     dice: game.dice,
     bassVersion: game.id === 'bass' ? Cards.bass.version : undefined,
     delta: game.delta,
+    ...(game.id==='sam'?{baseDelta:game.samBase[0],reportDelta:game.samReport[0],denDelta:game.samDenDeltas[0],chopDelta:game.samChopDeltas[0],rotDelta:game.samRotDeltas[0]}:{}),
     ...(game.id==='tienlen'?{baseDelta:game.baseDeltas[0],chopDelta:game.chopDeltas[0],rotDelta:game.rotDeltas[0],whiteDelta:game.whiteDeltas[0],white:game.white?.label}:{}),
     at: Date.now(),
   });
@@ -937,7 +938,7 @@ const repeatBetRule = [
   'Chơi lại giữ đúng số phỉnh từng cửa và bắt đầu ngay. Trong phòng online, cược cũ tự chốt khi ván mới bắt đầu. Muốn chỉnh cược, chọn Đặt mới rồi bấm Cược lại để lấy phỉnh cũ trước khi chốt.',
 ];
 const rules = {
-  sam: [['Sâm luyện tập','Mỗi người 10 lá. Đánh hết bài trước sẽ thắng. Lá cùng số bằng nhau, không phân biệt chất.'],['Bộ bài','Bài lẻ, đôi, sám, tứ quý, sảnh từ 3 lá không có 2. Chặn bằng cùng loại và số lá, tứ quý chặn 2 đơn. Bỏ lượt mở vòng mới cho người vừa đánh. Tính theo số lá còn lại ở cả bàn máy và online; chưa áp dụng báo Sâm hay luật đền.']],
+  sam: [['Sâm','Mỗi người 10 lá. Lá cùng số bằng nhau, không phân biệt chất. Đánh hết bài thắng, thu 1 mức mỗi lá đối thủ còn lại.'],['Bộ bài','Bài lẻ, đôi, sám, tứ quý, sảnh từ 3 lá không có 2. Chặn bằng cùng loại và số lá, tứ quý chặn 2 đơn. Bỏ lượt mở vòng mới cho người vừa đánh.'],['Báo Sâm','Trước khi đánh, từng ghế chọn báo hoặc không báo. Người báo được đánh trước; phải đánh hết và không bị chặn, kể cả bộ cuối. Thành công nhận 20 mức/đối thủ, thất bại trả 20 mức/đối thủ. Thay tiền lá và thối, khoản chặt đã phát sinh vẫn tính.'],['Đền làng','Nếu người kế tiếp còn 1 lá và thắng ngay vì bạn đánh lẻ quá nhỏ hoặc bỏ lượt dù có lá chặn cao hơn lá thắng, bạn trả thay tiền lá của toàn bộ người thua. Không trả thay phạt thối hoặc chặt.'],['Thối và chặt heo','Tứ quý chặt một heo: người bị chặt trả 5 mức. Khi kết thúc ván thường, mỗi heo còn lại của người thua trả 5 mức cho người thắng. Khoản này tính riêng.']],
   bala: [['Ba lá','Mỗi người 3 lá. Át là 1, lá 2–10 theo số, J Q K là 10. Lấy hàng đơn vị của tổng; ba lá J/Q/K được tính Ba tây, cao hơn 9. Bằng điểm cao nhất thì chia phần thắng.']],
   catte: [['Cát tê luyện tập','Mỗi người 6 lá. Người dẫn đánh một lá; đối thủ chặn bằng lá cùng chất có số cao hơn hoặc úp một lá. Người thắng dẫn vòng tiếp theo.'],['Tùng và vòng cuối','Sau vòng 4 loại người chưa thắng vòng nào. Nếu còn nhiều người có tùng, chơi vòng 5–6 theo lượt, thắng vòng 6 thắng ván. Bàn 2–4 người; chưa áp dụng tới trắng/chưng đồng thời.']],
   maubinh: [['Xếp ba chi','Chọn các lá rồi xếp vào chi đầu 3 lá, chi giữa 5 lá, chi cuối 5 lá. Chi cuối phải mạnh hơn hoặc bằng chi giữa, chi giữa không yếu hơn chi đầu.'],['So chi','So từng chi với từng đối thủ, mỗi chi thắng/thua một mức xu. Mở lần lượt chi đầu, giữa, cuối; có thể tạm dừng, xem lại hoặc chuyển chi thủ công. Tự xếp để gợi ý cách hợp lệ. Không áp dụng thưởng đặc biệt.']],
@@ -1306,6 +1307,7 @@ function showHistory(anchor) {
         month: '2-digit',
       });
       const roll =
+        item.id==='sam'&&Number.isSafeInteger(item.reportDelta)?'Tiền lá '+signed(item.baseDelta)+' · Báo Sâm '+signed(item.reportDelta)+' · Đền làng '+signed(item.denDelta)+' · Chặt '+signed(item.chopDelta)+' · Thối '+signed(item.rotDelta):
         item.id==='tienlen'&&Number.isSafeInteger(item.chopDelta)?'Tiền ván '+signed(item.baseDelta)+' · Chặt '+signed(item.chopDelta)+' · Thối '+signed(item.rotDelta||0)+' · Trắng '+signed(item.whiteDelta||0):
         item.id === 'bass' && Array.isArray(item.dice)
           ? Cards.bass.history(item)

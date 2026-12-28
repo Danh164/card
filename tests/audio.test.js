@@ -296,5 +296,13 @@ test('distinct Tiến Lên chop cues synthesize stronger impacts and respect the
   assert.ok(small>=2);
   api.play('tien-chop-5');assert.ok(oscillators.length-small>small);
   const before=oscillators.length;ctx.profile.effects=false;api.play('tien-chop-4');assert.equal(oscillators.length,before);
-  ctx.profile.effects=true;ctx.game={id:'sam'};api.play('tien-chop-4');assert.equal(oscillators.length,before);
+  ctx.profile.effects=true;ctx.game={id:'bala'};api.play('tien-chop-4');assert.equal(oscillators.length,before);
+});
+
+test('Sâm declaration, failure and chop cues use the table bus and respect mute',()=>{
+  const {ctx,api,oscillators}=setup();ctx.game={id:'sam'};ctx.profile.effects=true;
+  api.play('sam-report');assert.equal(oscillators.length,2);
+  api.play('tien-chop-3');assert.ok(oscillators.length>=5);
+  const count=oscillators.length;api.play('sam-report-fail');assert.ok(oscillators.length>count);
+  const muted=oscillators.length;ctx.profile.effects=false;api.play('sam-report-win');assert.equal(oscillators.length,muted);
 });

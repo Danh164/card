@@ -69,6 +69,9 @@ function progressOf(input) {
       entry.baseDelta=item.baseDelta;entry.chopDelta=item.chopDelta;entry.rotDelta=item.rotDelta??0;entry.whiteDelta=item.whiteDelta??0;
       if(Cards.whiteLabels.includes(item.white))entry.white=item.white;
     }
+    if(id==='sam'&&[item.baseDelta,item.reportDelta,item.denDelta,item.chopDelta,item.rotDelta].every(Number.isSafeInteger)&&item.baseDelta+item.reportDelta+item.denDelta+item.chopDelta+item.rotDelta===delta){
+      Object.assign(entry,{baseDelta:item.baseDelta,reportDelta:item.reportDelta,denDelta:item.denDelta,chopDelta:item.chopDelta,rotDelta:item.rotDelta});
+    }
     if (id === 'bass' && item.bassVersion !== Cards.bass.version) {
       if (
         Array.isArray(dice) &&

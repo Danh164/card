@@ -128,7 +128,7 @@ Cả năm bàn dùng chung giao diện bàn nỉ viền vàng, bộ lá bài, hi
 
 Online: Sâm, Cát tê, Mậu binh và Phỏm có 2–4 ghế; Ba lá có 2–6 ghế. Phòng dùng cùng kết quả và mức tính, có 30 giây mỗi lượt, chỉ truyền bài của chính người nhận (bài đối thủ được úp đến kết thúc). Người chơi xác nhận chơi tiếp để mở ván mới. Số điểm ảo lãi/lỗ cộng dồn trong phòng, không cộng vào ví xu tài khoản; chủ phòng WebRTC phải giữ trang mở. Máy chủ Node là trọng tài độc lập nếu dùng WebSocket.
 
-Luật cho cả bàn AI và online theo biến thể đơn giản sau, chưa có báo Sâm, đền, tới trắng, gửi bài, tái hoặc thưởng đặc biệt:
+Luật cho cả bàn AI và online theo biến thể sau; Sâm có luật đặc biệt mô tả bên dưới. Các game khác chỉ áp dụng những luật đã liệt kê:
 
 - Sâm: đánh bộ hợp lệ, bỏ lượt đến vòng mới. Người hết bài nhận mức phòng × số lá còn lại của từng đối thủ.
 - Ba lá: lần lượt lật bài; điểm cao nhất thắng. Người thua trả một mức phòng, chia đều cho người đồng hạng cao nhất.
@@ -154,3 +154,10 @@ Các bàn có nhạc nền nguyên bản riêng. Bản web chỉ tải MP3 phù 
 
 - Tiến lên: hiệu ứng va đập và chuông riêng theo loại bộ bị chặt (heo đen/đỏ, đôi heo, ba/bốn đôi thông, tứ quý). Phát theo sự kiện mới, không phát lại lịch sử phòng; tôn trọng công tắc hiệu ứng âm thanh.
 - Sâm: tô sáng lá hợp lệ, làm mờ lá không chặn được, gợi ý bộ theo bài đã chọn, tự ghép bộ chặn cùng loại và luân phiên gợi ý như Tiến lên. Năm bàn bài mới có bàn và lá bài lớn hơn; tay bài dài xếp chồng trên màn hẹp.
+
+### Sâm — báo Sâm, đền làng, chặt và thối heo
+
+- Trước ván, lần lượt chọn báo Sâm hoặc không báo. Người đầu tiên báo sẽ đi trước. Mỗi đối thủ trả 20 mức khi báo thành công (không bị chặn, kể cả bộ cuối); nếu bị chặn, người báo trả 20 mức cho từng đối thủ. Không cộng tiền lá/thối khi kết thúc do báo Sâm; tiền chặt phát sinh vẫn tính.
+- Nếu người kế tiếp còn một lá, đánh lẻ quá thấp hoặc bỏ lượt dù giữ lá hợp lệ cao hơn lá thắng khiến người đó hết bài ngay thì phải trả thay tiền lá của các người thua. Phạt thối/chặt vẫn tính riêng từng người. Không thay đổi luật kết thúc bằng heo đang có.
+- Tứ quý chặt một heo và mỗi heo thối ở ván thường: 5 mức/lá, không phân biệt chất. Tiền lá, báo Sâm, đền làng, chặt và thối có sổ riêng, được cộng một lần ở cuối ván. Ví chơi máy dự phòng tối đa 80 mức cho bàn 4 người để không âm xu; phòng online vẫn dùng điểm/xu ảo của phòng.
+- Bàn báo Sâm trong phòng có 12 giây mỗi ghế, hết giờ tự chọn không báo. Âm thanh riêng khi báo, báo thành công/thất bại, chặt và phạt; bảng chi tiết xu và lịch sử ví lưu các khoản.

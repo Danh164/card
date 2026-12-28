@@ -378,7 +378,7 @@ const soundtrack = (() => {
     else if (local || !ctx || ctx.state === 'suspended') sync();
     if (!profile.effects) return;
     if (kind.startsWith('tien-chop-')) {
-      if (game?.id !== 'tienlen') return;
+      if (!['tienlen','sam'].includes(game?.id)) return;
       // Short original impact cues, not a musical quotation. A stronger
       // combination adds a second hit and a brighter cabinet chime.
       if (!ctx || !tableEffects) { sample('chips', 0.75); return; }
@@ -391,6 +391,15 @@ const soundtrack = (() => {
       if(level>=3) cabinetTone(880,1180,0.14,0.12,0.06,'triangle',tableEffects);
       if(level>=4) cabinetTone(1170,1550,0.19,0.21,0.065,'triangle',tableEffects);
       if(level===5) cabinetTone(1760,920,0.26,0.31,0.065,'square',tableEffects);
+      return;
+    }
+    if(kind.startsWith('sam-')){
+      if(game?.id!=='sam')return;
+      if(!ctx||!tableEffects){sample(kind==='sam-report-win'?'coins':'card',0.55);return;}
+      const beep=(a,b,d,t=0,v=.055,w='triangle')=>cabinetTone(a,b,d,t,v,w,tableEffects);
+      if(kind==='sam-report'){beep(420,640,.12);beep(640,960,.18,.13);}
+      if(kind==='sam-report-win'){beep(520,780,.12);beep(780,1170,.16,.13);beep(1170,1560,.25,.30);sample('coins',.6,1,.32);}
+      if(kind==='sam-report-fail'||kind==='sam-penalty'){cabinetClick(.09,0,.12,1200,tableEffects);beep(500,250,.16);beep(250,90,.24,.16,.07);}
       return;
     }
     if (kind.startsWith('horse-')) {

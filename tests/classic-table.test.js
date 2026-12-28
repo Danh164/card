@@ -22,8 +22,8 @@ test('Each game deals 4 seats or 6 for Ba lá and renders shared card actions',(
     assert.match(m.main.innerHTML,/class="felt classic-felt"/);
     assert.match(m.main.innerHTML,/data-fx-zone="0"/);
     assert.match(m.main.innerHTML,/data-seat="0"/);
-    assert.match(m.main.innerHTML,/Lượt bạn/);
-    assert.match(m.main.innerHTML,new RegExp('classic-'+({sam:'play',bala:'reveal',catte:'play',maubinh:'submit',phom:'discard'}[id])));
+    assert.match(m.main.innerHTML,id==='sam'?/Báo Sâm/:/Lượt bạn/);
+    assert.match(m.main.innerHTML,new RegExp('classic-'+({sam:'report',bala:'reveal',catte:'play',maubinh:'submit',phom:'discard'}[id])));
     const count=ClassicRoom.soloSeats(id);
     assert.equal(m.ctx.game.hands.length,count);
     assert.equal((m.main.innerHTML.match(/class="classic-seat /g)||[]).length,count-1);
@@ -66,7 +66,7 @@ test('3-device room views render opponent seats and send only legal move intents
     m.api.renderOnline(true);
     assert.equal((m.main.innerHTML.match(/class="classic-seat /g)||[]).length,2);
     assert.match(m.main.innerHTML,/Phòng ABCDEF/);
-    if(id==='sam'){m.api.click('hint');m.api.click('play');assert.equal(moves.at(-1).action,'play');assert.ok(moves.at(-1).hand.every(c=>game.hands[0].includes(c)));}
+    if(id==='sam'){for(let i=0;i<3;i++)game.move(i,{action:'decline'});m.ctx.game=game.view(0);m.api.renderOnline(true);m.api.click('hint');m.api.click('play');assert.equal(moves.at(-1).action,'play');assert.ok(moves.at(-1).hand.every(c=>game.hands[0].includes(c)));}
     if(id==='bala'){m.api.click('reveal');assert.equal(moves.at(-1).action,'reveal');}
     if(id==='maubinh'){m.api.click('auto');m.api.click('submit');assert.equal(moves.at(-1).action,'submit');assert.ok(ClassicRules.binhValid(moves.at(-1).groups));}
     if(id==='catte'||id==='phom'){m.api.click('select',game.hands[0][0]);m.api.click(id==='catte'?'play':'discard');assert.equal(moves.at(-1).c,game.hands[0][0]);}
@@ -117,6 +117,7 @@ test('Cát Tê renders six separate public slots per player including card backs
 
 test('Sâm auto-completes a matching pair and sends a legal selected combination',()=>{
   const m=setup(),g=new ClassicRoom.Table('sam',100,3),moves=[];
+  for(let i=0;i<3;i++)g.move(i,{action:'decline'});
   g.hands[0]=[4,5,8,9,10,12,16,20,24,48];g.table=ClassicRules.samCombo([0,1]);
   Object.assign(m.ctx,{online:{code:'SAMABC',round:1,remaining:30000,revision:1},memberAt:i=>({name:'P'+i,avatar:0,score:0}),Rooms:{turnTime:30000},startClock(){},roomAction:(type,msg)=>moves.push(msg),rematchActions:()=>''});
   m.ctx.game=g.view(0);m.api.renderOnline(true);

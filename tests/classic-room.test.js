@@ -41,6 +41,7 @@ for(const id of Rules.ids)test(id+' multiplayer, 2–'+RoomRules.capacity(id)+' 
 });
 test('Sâm pass cycles back to last owner; payout per remaining card',()=>{
   const g=new RoomRules.Table('sam',100,3,0);
+  for(let i=0;i<3;i++)assert.ok(g.move(i,{action:'decline'}));
   g.hands=[[0],[4,8],[12,16,20]];
   assert.equal(g.move(0,{action:'play',hand:[51]}),false);
   assert.ok(g.move(0,{action:'play',hand:[0]}));
@@ -148,4 +149,68 @@ test('Phỏm public discard ledger records the source and when a card is eaten',
   assert.ok(g.move(1,{action:'eat'}));
   assert.deepEqual(g.view(1).discardHistory[1],[{c:0,eaten:0}]);
   assert.equal(g.view(1).discardOwner,null);
+});
+
+function samTable(n=3,first=0){return new RoomRules.Table('sam',100,n,first);}
+function samNormal(g){for(let i=0;i<g.count;i++)assert.ok(g.move(g.turn,{action:'decline'}));return g;}
+function checkSam(g){for(let i=0;i<g.count;i++)assert.ok(RoomRules.valid(g.view(i,g.turn<0?g.deltas[i]:undefined),g.count));assert.equal(g.deltas.reduce((a,b)=>a+b,0),0);}
+test('Sâm declaration is before play, first reporter leads; final combination must survive all responses',()=>{
+  const g=samTable();
+  assert.equal(g.move(0,{action:'play',hand:[g.hands[0][0]]}),false);
+  assert.ok(g.move(0,{action:'decline'}));
+  assert.equal(g.move(0,{action:'report'}),false);
+  assert.ok(g.move(1,{action:'report'}));assert.equal(g.turn,1);
+  g.hands=[[0,1],[44],[4,5]];
+  assert.ok(g.move(1,{action:'play',hand:[44]}));assert.equal(g.turn,2);
+  assert.ok(g.move(2,{action:'pass'}));assert.ok(g.move(0,{action:'pass'}));
+  assert.equal(g.turn,-1);assert.equal(g.samReportResult,'win');
+  assert.deepEqual(g.samReport,[-2000,4000,-2000]);assert.deepEqual(g.deltas,g.samReport);
+  checkSam(g);
+});
+test('Sâm report fails even when the reporter played the final card; independent heo chop is charged once',()=>{
+  const g=samTable();assert.ok(g.move(0,{action:'report'}));
+  g.hands=[[50],[0,1,2,3,4],[8,9]];
+  assert.ok(g.move(0,{action:'play',hand:[50]}));
+  assert.ok(g.move(1,{action:'play',hand:[0,1,2,3]}));
+  assert.equal(g.samReportResult,'fail');assert.equal(g.turn,-1);
+  assert.deepEqual(g.samReport,[-4000,2000,2000]);
+  assert.deepEqual(g.samChopDeltas,[-500,500,0]);
+  assert.deepEqual(g.deltas,[-4500,2500,2000]);checkSam(g);
+  assert.equal(g.move(2,{action:'pass'}),false);
+});
+test('Sâm đền làng pays all remaining-card losses, thối heo remains personal',()=>{
+  const g=samNormal(samTable());
+  g.hands=[[4,40,48],[20],[8,12,50]];
+  assert.ok(g.move(0,{action:'play',hand:[4]}));
+  assert.ok(g.move(1,{action:'play',hand:[20]}));
+  assert.equal(g.samDen,0);assert.deepEqual(g.samBase,[-200,500,-300]);
+  assert.deepEqual(g.samDenDeltas,[-300,0,300]);assert.deepEqual(g.samRotDeltas,[-500,1000,-500]);
+  assert.deepEqual(g.deltas,[-1000,1500,-500]);checkSam(g);
+  const v=g.view(2,g.deltas[2]);assert.equal(v.den,1);assert.equal(v.samRots.length,2);
+  v.samDenDeltas[0]+=100;assert.equal(RoomRules.valid(v,3),false);
+});
+test('Sâm no đền when prior single was strongest or no legal blocker, detects a voluntary pass',()=>{
+  const g=samNormal(samTable());g.hands=[[4,8],[20],[12,16]];
+  g.move(0,{action:'play',hand:[8]});g.move(1,{action:'play',hand:[20]});
+  assert.equal(g.samDen,null);checkSam(g);
+  const p=samNormal(samTable(3,2));p.hands=[[40,44],[20],[0,4,8]];
+  p.move(2,{action:'play',hand:[0]});p.move(0,{action:'pass'});p.move(1,{action:'play',hand:[20]});
+  assert.equal(p.samDen,0);checkSam(p);
+});
+test('Sâm regular chop ledger rotates publicly without revealing remaining hidden cards',()=>{
+  const g=samNormal(samTable());g.hands=[[48,8],[0,1,2,3,12],[16,50]];
+  g.move(0,{action:'play',hand:[48]});g.move(1,{action:'play',hand:[0,1,2,3]});
+  assert.deepEqual(g.samChopDeltas,[-500,500,0]);assert.equal(g.turn,2);
+  const v=g.view(2);assert.deepEqual(v.samChops,[{from:1,to:2,c:48,amount:500}]);
+  assert.ok(v.hands.slice(1).every(h=>h.every(c=>c===null)));checkSam(g);
+  g.move(2,{action:'pass'});g.move(0,{action:'pass'});g.move(1,{action:'play',hand:[12]});
+  assert.equal(g.turn,-1);assert.deepEqual(g.samRotDeltas,[0,500,-500]);checkSam(g);
+});
+test('Đền làng also detects an avoidable pass that leaves a one-card leader to open and finish',()=>{
+  const g=samNormal(samTable(3,1));g.hands=[[44,36],[8,20],[0,4]];
+  assert.ok(g.move(1,{action:'play',hand:[8]}));
+  assert.ok(g.move(2,{action:'pass'}));
+  assert.ok(g.move(0,{action:'pass'}));
+  assert.equal(g.turn,1);assert.equal(g.table,null);
+  assert.ok(g.move(1,{action:'play',hand:[20]}));assert.equal(g.samDen,0);checkSam(g);
 });

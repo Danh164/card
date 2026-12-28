@@ -384,7 +384,7 @@ const Rooms = ((cards, classic, classicRules) => {
         });
       } else {
         this.fastPass = g.id === 'tienlen' && g.mustPass();
-        const delay = this.fastPass ? passTime : turnTime;
+        const delay = g.id==='sam'&&g.samPhase==='declare'?12000:this.fastPass ? passTime : turnTime;
         this.deadline = Date.now() + delay;
         this.timer = setTimeout(() => this.timeout(), delay);
       }

@@ -353,3 +353,11 @@
   .binh-show .felt.classic-felt{height:clamp(590px,calc(100svh - 215px),740px);min-height:590px}
   .binh-show .binh-rows,.binh-show .classic-player .binh-rows{--cw:clamp(21px,min(3.9svh,2.75vw),40px)}
 }
+
+.sam-special{display:grid;gap:5px;justify-items:center;text-align:center;width:min(100%,520px);border:1px solid #f8cd7c80;background:#19172be8;border-radius:12px;padding:9px 12px;color:#ffe7ae;font-size:clamp(12px,2.8vw,16px)}
+.sam-special small{color:#e3e9f6;font-size:12px;font-weight:650}
+.sam-special .classic-meters{gap:4px}
+.sam-special .classic-pill{padding:4px 7px;min-width:0}
+.sam-special .classic-pill b{font-size:12px}
+.sam-special .sam-detail{background:#ffda7c26;border:1px solid #ffda7c88;color:#ffe4a3;border-radius:16px;padding:4px 12px;font-size:12px;font-weight:800;cursor:pointer}
+.sam-declare strong{color:#ffce65;font-size:clamp(20px,4vw,32px)}
