@@ -1,0 +1,141 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const vm = require('node:vm');
+const fs = require('node:fs');
+const path = require('node:path');
+const code = fs.readFileSync(path.join(__dirname, '../audio.js'), 'utf8');
+const lounge = 'assets/audio/lounge.mp3';
+const arcade = 'assets/audio/bass-arcade.mp3';
+const flush = () => new Promise(setImmediate);
+
+function setup({ local = false, webAudio = true, delayedBass } = {}) {
+  const sources = [], media = [], gains = [], listeners = {};
+  class Gain {
+    constructor() {
+      this.gain = {
+        value: 0,
+        setValueAtTime: (v) => { this.gain.value = v; },
+        setTargetAtTime: (v) => { this.gain.value = v; },
+        cancelScheduledValues() {},
+      };
+      gains.push(this);
+    }
+    connect(next) { return next; }
+    disconnect() {}
+  }
+  class AudioContext {
+    constructor() { this.currentTime = 1; this.state = 'running'; this.destination = {}; }
+    createGain() { return new Gain(); }
+    createBufferSource() {
+      const source = {
+        connect(next) { return next; }, disconnect() {},
+        start() { sources.push(this); },
+        stop() { this.stopped = true; },
+      };
+      return source;
+    }
+    decodeAudioData(asset) { return Promise.resolve(asset); }
+    resume() { this.state = 'running'; return Promise.resolve(); }
+  }
+  class Audio {
+    constructor(url) { this.url = url; this.paused = true; media.push(this); }
+    play() { this.paused = false; return Promise.resolve(); }
+    pause() { this.paused = true; }
+  }
+  const ctx = vm.createContext({
+    window: webAudio ? { AudioContext } : {},
+    location: { protocol: local ? 'file:' : 'https:' },
+    document: { hidden: false, addEventListener: (key, fn) => { listeners[key] = fn; } },
+    profile: { sound: true, music: true, effects: false },
+    game: null, Audio,
+    fetch: (url) => Promise.resolve({
+      ok: true,
+      arrayBuffer: () => url === arcade && delayedBass ? delayedBass : Promise.resolve(url),
+    }), setTimeout, console,
+  });
+  vm.runInContext(code + '\nthis.soundtrackAPI = soundtrack;', ctx);
+  return { ctx, api: ctx.soundtrackAPI, sources, media, gains, listeners };
+}
+
+test('Bass has its own looping track, other screens keep lounge music', async () => {
+  const { ctx, api, sources, gains, listeners } = setup();
+  api.play();
+  await flush();
+  assert.equal(sources.length, 1);
+  assert.equal(sources[0].buffer, lounge);
+  assert.equal(sources[0].loop, true);
+
+  ctx.game = { id: 'bass' };
+  api.sync();
+  await flush();
+  assert.equal(sources.length, 2);
+  assert.equal(sources[0].stopped, true);
+  assert.equal(sources[1].buffer, arcade);
+  assert.equal(sources[1].loop, true);
+  api.sync();
+  await flush();
+  assert.equal(sources.length, 2, 'same scene must not create duplicate loops');
+
+  ctx.profile.music = false;
+  api.sync();
+  assert.equal(gains[1].gain.value, 0);
+  ctx.profile.music = true;
+  api.sync();
+  assert.equal(gains[1].gain.value, 0.3);
+  ctx.document.hidden = true;
+  listeners.visibilitychange();
+  assert.equal(gains[1].gain.value, 0);
+  ctx.document.hidden = false;
+  listeners.visibilitychange();
+  assert.equal(gains[1].gain.value, 0.3);
+
+  ctx.game = null;
+  api.sync();
+  await flush();
+  assert.equal(sources[1].stopped, true);
+  assert.equal(sources[2].buffer, lounge);
+  assert.equal(gains[1].gain.value, 0.24);
+});
+
+test('a stale Bass fetch cannot start after leaving the table', async () => {
+  let resolveBass;
+  const delayedBass = new Promise((resolve) => { resolveBass = resolve; });
+  const { ctx, api, sources } = setup({ delayedBass });
+  api.play();
+  await flush();
+  ctx.game = { id: 'bass' };
+  api.sync();
+  await flush();
+  ctx.game = { id: 'poker' };
+  api.sync();
+  await flush();
+  resolveBass(arcade);
+  await flush();
+  assert.equal(sources.some((s) => s.buffer === arcade), false);
+  assert.equal(sources.at(-1).buffer, lounge);
+});
+
+test('local and no-WebAudio fallback switch music and respect mute', () => {
+  for (const options of [{ local: true }, { webAudio: false }]) {
+    const { ctx, api, media } = setup(options);
+    api.play();
+    assert.equal(media[0].url, lounge);
+    assert.equal(media[0].paused, false);
+    ctx.game = { id: 'bass' };
+    api.sync();
+    assert.equal(media[0].paused, true);
+    assert.equal(media[1].url, arcade);
+    assert.equal(media[1].loop, true);
+    ctx.profile.sound = false;
+    api.sync();
+    assert.equal(media[1].paused, true);
+    ctx.profile.sound = true;
+    api.sync();
+    assert.equal(media[1].paused, false);
+    ctx.game = null;
+    api.sync();
+    assert.equal(media[1].paused, true);
+    assert.equal(media[2].url, lounge);
+  }
+});

@@ -6,65 +6,123 @@ const soundtrack = (() => {
     chips: 'assets/audio/chips.wav',
     coins: 'assets/audio/coins.wav',
     music: 'assets/audio/lounge.mp3',
+    bassMusic: 'assets/audio/bass-arcade.mp3',
   };
   let ctx,
     effects,
     music,
-    started = false;
+    started = false,
+    musicKey,
+    musicSource,
+    mediaTrack,
+    revision = 0;
   const buffers = {};
   // Browsers block fetch(file:). The original unbuilt folder still supports
   // playback using media elements. Built HTML has embedded data URLs.
   const local = location.protocol === 'file:' && !files.card.startsWith('data:');
-  const track = local ? new Audio(files.music) : null;
   const active = new Set();
+  const trackKey = () => game?.id === 'bass' ? 'bassMusic' : 'music';
+  const trackVolume = (key) => key === 'bassMusic' ? 0.3 : 0.24;
+
+  function buffer(id) {
+    if (!buffers[id]) {
+      buffers[id] = fetch(files[id])
+        .then((res) => {
+          if (!res.ok) throw new Error('Audio unavailable');
+          return res.arrayBuffer();
+        })
+        .then((data) => ctx.decodeAudioData(data))
+        .catch(() => null);
+    }
+    return buffers[id];
+  }
+
+  // Only one scene soundtrack is active; old sources are faded and stopped.
+  // A revision guard prevents an old asynchronous decode from starting later.
+  function switchMusic(key) {
+    if (musicKey === key) return;
+    musicKey = key;
+    const version = ++revision;
+    if (musicSource) {
+      const now = ctx.currentTime;
+      musicSource.level.gain.cancelScheduledValues(now);
+      musicSource.level.gain.setTargetAtTime(0, now, 0.025);
+      musicSource.loop.stop(now + 0.16);
+      musicSource = null;
+    }
+    buffer(key).then((asset) => {
+      if (!asset || version !== revision || musicKey !== key) return;
+      const loop = ctx.createBufferSource(),
+        level = ctx.createGain();
+      const now = ctx.currentTime;
+      loop.buffer = asset;
+      loop.loop = true;
+      level.gain.setValueAtTime(0, now);
+      level.gain.setTargetAtTime(1, now, 0.06);
+      loop.connect(level).connect(music);
+      loop.onended = () => {
+        loop.disconnect();
+        level.disconnect();
+      };
+      loop.start();
+      musicSource = { loop, level };
+    });
+  }
+
+  function syncMedia(key, enabled, musicEnabled) {
+    if (musicKey !== key || !mediaTrack) {
+      if (mediaTrack) mediaTrack.pause();
+      musicKey = key;
+      mediaTrack = new Audio(files[key]);
+      mediaTrack.loop = true;
+      mediaTrack.volume = trackVolume(key);
+    }
+    if (musicEnabled) mediaTrack.play().catch(() => {});
+    else mediaTrack.pause();
+    if (!enabled || !profile.effects) {
+      for (const clip of active) clip.pause();
+      active.clear();
+    }
+  }
+
   function sync() {
     if (!started) return;
     const enabled = profile.sound && !document.hidden;
-    if (local) {
-      track.loop = true;
-      track.volume = 0.24;
-      if (enabled && profile.music) track.play().catch(() => {});
-      else track.pause();
-      if (!enabled || !profile.effects) {
-        for (const clip of active) clip.pause();
-        active.clear();
-      }
+    const key = trackKey();
+    const musicEnabled = enabled && profile.music;
+    if (local || !ctx) {
+      syncMedia(key, enabled, musicEnabled);
+    } else {
+      switchMusic(key);
+      music.gain.setTargetAtTime(musicEnabled ? trackVolume(key) : 0, ctx.currentTime, 0.10);
     }
     if (!ctx) return;
     effects.gain.setTargetAtTime(enabled && profile.effects ? 0.68 : 0, ctx.currentTime, 0.012);
-    music.gain.setTargetAtTime(enabled && profile.music ? 0.24 : 0, ctx.currentTime, 0.15);
     if (enabled && ctx.state === 'suspended') ctx.resume().catch(() => {});
   }
+
   function load() {
     started = true;
-    if (window.AudioContext) {
-      ctx = new AudioContext();
-      effects = ctx.createGain();
-      music = ctx.createGain();
-      effects.gain.value = music.gain.value = 0;
-      effects.connect(ctx.destination);
-      music.connect(ctx.destination);
+    const Context = window.AudioContext || window.webkitAudioContext;
+    if (Context) {
+      try {
+        ctx = new Context();
+        effects = ctx.createGain();
+        music = ctx.createGain();
+        effects.gain.value = music.gain.value = 0;
+        effects.connect(ctx.destination);
+        music.connect(ctx.destination);
+      } catch {
+        ctx = null;
+      }
     }
     if (!local && ctx) {
-      for (const [key, url] of Object.entries(files)) {
-        buffers[key] = fetch(url)
-          .then((res) => res.arrayBuffer())
-          .then((data) => ctx.decodeAudioData(data))
-          .catch(() => null);
-      }
-      buffers.music.then((asset) => {
-        if (!asset) return;
-        const loop = ctx.createBufferSource();
-        loop.buffer = asset;
-        loop.loop = true;
-        loop.connect(music);
-        loop.start();
-      });
+      for (const key of ['card', 'chips', 'coins']) buffer(key);
     }
     sync();
   }
   function sample(id, gain, speed = 1, delay = 0) {
-    if (local) {
+    if (local || !ctx) {
       const clip = new Audio(files[id]);
       clip.volume = gain * 0.68;
       clip.playbackRate = speed;
@@ -74,8 +132,8 @@ const soundtrack = (() => {
         active.add(clip);
         clip.play().catch(() => active.delete(clip));
       }, delay * 1000);
-    } else if (ctx) {
-      buffers[id].then((asset) => {
+    } else {
+      buffer(id).then((asset) => {
         if (!asset) return;
         const src = ctx.createBufferSource(),
           level = ctx.createGain();
@@ -104,7 +162,7 @@ const soundtrack = (() => {
   function play(kind = 'tap') {
     if (!profile.sound || document.hidden) return;
     if (!started) load();
-    else if (ctx?.state === 'suspended') sync();
+    else if (local || !ctx || ctx.state === 'suspended') sync();
     if (!profile.effects) return;
     switch (kind) {
       case 'deal':

@@ -162,6 +162,8 @@ function renderHeader() {
     </div>
   </div>`;
   positionPanel();
+  // Match the background track to the current solo or online game.
+  soundtrack.sync();
 }
 function lobby() {
   clearSoloClock();
