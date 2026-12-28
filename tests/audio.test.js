@@ -288,3 +288,13 @@ test('Payout plays layered chip and coin foley, respecting effect preference',as
   const before=sources.length;ctx.profile.effects=false;api.play('collect');await flush();
   assert.equal(sources.length,before);
 });
+
+test('distinct Tiến Lên chop cues synthesize stronger impacts and respect the effects switch',()=>{
+  const {ctx,api,oscillators}= setup();
+  ctx.game={id:'tienlen'};ctx.profile.effects=true;
+  api.play('tien-chop-1');const small=oscillators.length;
+  assert.ok(small>=2);
+  api.play('tien-chop-5');assert.ok(oscillators.length-small>small);
+  const before=oscillators.length;ctx.profile.effects=false;api.play('tien-chop-4');assert.equal(oscillators.length,before);
+  ctx.profile.effects=true;ctx.game={id:'sam'};api.play('tien-chop-4');assert.equal(oscillators.length,before);
+});

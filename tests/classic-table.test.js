@@ -114,3 +114,15 @@ test('Cát Tê renders six separate public slots per player including card backs
   assert.match(m.main.innerHTML,/Vòng 1: Úp bài/);
   assert.match(m.main.innerHTML,/catte-slot tung/);
 });
+
+test('Sâm auto-completes a matching pair and sends a legal selected combination',()=>{
+  const m=setup(),g=new ClassicRoom.Table('sam',100,3),moves=[];
+  g.hands[0]=[4,5,8,9,10,12,16,20,24,48];g.table=ClassicRules.samCombo([0,1]);
+  Object.assign(m.ctx,{online:{code:'SAMABC',round:1,remaining:30000,revision:1},memberAt:i=>({name:'P'+i,avatar:0,score:0}),Rooms:{turnTime:30000},startClock(){},roomAction:(type,msg)=>moves.push(msg),rematchActions:()=>''});
+  m.ctx.game=g.view(0);m.api.renderOnline(true);
+  m.api.click('select',8);
+  assert.match(m.main.innerHTML,/Đôi 5 · 2 lá · Có thể đánh/);
+  assert.match(m.main.innerHTML,/classic-complete/);
+  m.api.click('play');assert.deepEqual(Array.from(moves[0].hand),[8,9]);
+  m.api.click('hint');m.api.click('play');assert.ok(ClassicRules.samBeats(ClassicRules.samCombo(moves.at(-1).hand),g.table));
+});

@@ -493,7 +493,7 @@ function card(c, clickable = false, options = null) {
   const action = clickable ? `data-do="${options?.classic?'classic-select':'select'}" ${options?.classic?'data-i':'data-c'}="${Number(c)}" aria-pressed="${selected}" ${options?.disabled?'disabled':''}` : '';
   const corner = `<span class="corner">${r}<small>${suit}</small></span>`;
   const pip = cardCenter(r, suit, game.id === 'tienlen');
-  return `<${tag} class="card ${options?.classic?'classic-select':''} ${red} ${r === '10' ? 'ten' : r === 'A' ? 'ace' : ''}" data-value="${Number(c)}" aria-label="${r} ${suitNames[c % 4]}" ${action}>${corner}${pip}${corner}</${tag}>`;
+  return `<${tag} class="card ${options?.classic?'classic-select':''} ${options?.hintClass||''} ${red} ${r === '10' ? 'ten' : r === 'A' ? 'ace' : ''}" data-value="${Number(c)}" aria-label="${r} ${suitNames[c % 4]}" ${action}>${corner}${pip}${corner}</${tag}>`;
 }
 function hand(cards, cls = '', clickable = false) {
   return `<div class="hand ${cls} ${cards.length >= 8 ? 'dense' : cards.length === 5 ? 'five' : ''}" style="--n:${cards.length}">${cards.map((c) => card(c, clickable)).join('')}</div>`;
@@ -822,6 +822,20 @@ function updateSelection() {
   });
   showCardChoices(move);
 }
+// Only newly committed chop events make a sound. Online snapshots are
+// replaced on each packet, so use the room/round key instead of object identity.
+let chopRoundKey=null, heardChops=0;
+function tienChopSound(initial=false) {
+  if(game?.id!=='tienlen'){chopRoundKey=null;heardChops=0;return;}
+  const key=online?online.code+':'+online.round:game, events=game.chops||[];
+  if(initial||chopRoundKey!==key){chopRoundKey=key;heardChops=events.length;return;}
+  const levels={'Heo đen':1,'Heo đỏ':2,'Đôi heo':3,'Ba đôi thông':3,'Tứ quý':4,'Bốn đôi thông':5};
+  const fresh=events.slice(heardChops);
+  heardChops=events.length;
+  // A reconnect can deliver several actions in a single snapshot. Play only
+  // the latest, rather than bursting multiple samples at once.
+  if(fresh.length){const last=fresh.at(-1),level=levels[last.label];if(level)sound('tien-chop-'+level);}
+}
 function renderGame(initial = false) {
   if (ClassicRules.has(game.id)) return online ? classicTable.renderOnline(initial) : classicTable.render();
   if (Cards.isBetting(game.id)) return diceTable.render(initial);
@@ -879,6 +893,7 @@ function renderGame(initial = false) {
     });
   }
   tableFX.play(previous, initial);
+  tienChopSound(initial);
   if (online) startClock();
   else startSoloClock();
   schedule();

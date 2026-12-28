@@ -377,6 +377,22 @@ const soundtrack = (() => {
     if (!started) load();
     else if (local || !ctx || ctx.state === 'suspended') sync();
     if (!profile.effects) return;
+    if (kind.startsWith('tien-chop-')) {
+      if (game?.id !== 'tienlen') return;
+      // Short original impact cues, not a musical quotation. A stronger
+      // combination adds a second hit and a brighter cabinet chime.
+      if (!ctx || !tableEffects) { sample('chips', 0.75); return; }
+      const level = Number(kind.slice(10));
+      if (![1,2,3,4,5].includes(level)) return;
+      cabinetClick(0.075,0,0.13,1350,tableEffects);
+      cabinetTone(250,68,0.15,0,0.12,'triangle',tableEffects);
+      cabinetTone(660,420,0.085,0.045,0.062,'square',tableEffects);
+      if(level>=2) cabinetClick(0.055,0.115,0.11,2050,tableEffects);
+      if(level>=3) cabinetTone(880,1180,0.14,0.12,0.06,'triangle',tableEffects);
+      if(level>=4) cabinetTone(1170,1550,0.19,0.21,0.065,'triangle',tableEffects);
+      if(level===5) cabinetTone(1760,920,0.26,0.31,0.065,'square',tableEffects);
+      return;
+    }
     if (kind.startsWith('horse-')) {
       if (game?.id === 'duangua') horseSound(kind);
       return;

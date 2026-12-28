@@ -53,3 +53,14 @@ test('Bầu cua can inspect the settled ticket without changing its result',()=>
   assert.match(m.ctx.popupArgs[1],/400/);
   assert.equal(m.game.delta,400);
 });
+
+test('Tiến Lên chop cues fire once for a new solo or online event, never for old room history',()=>{
+  const code=file('app.js'),heard=[];
+  const ctx=vm.createContext({game:{id:'tienlen',chops:[]},online:null,sound:k=>heard.push(k)});
+  vm.runInContext(code.slice(code.indexOf('let chopRoundKey='),code.indexOf('function renderGame(initial'))+'\nthis.cue=tienChopSound;',ctx);
+  ctx.cue(true);ctx.game.chops.push({label:'Heo đỏ'});ctx.cue();ctx.cue();assert.deepEqual(heard,['tien-chop-2']);
+  ctx.online={code:'ROOM',round:2};ctx.game={id:'tienlen',chops:[{label:'Tứ quý'}]};ctx.cue(true);assert.equal(heard.length,1);
+  ctx.game={id:'tienlen',chops:[{label:'Tứ quý'},{label:'Bốn đôi thông'}]};ctx.cue();ctx.cue();assert.deepEqual(heard,['tien-chop-2','tien-chop-5']);
+  ctx.online.round++;ctx.game={id:'tienlen',chops:[]};ctx.cue(true);
+  ctx.game.chops.push({label:'Ba đôi thông'});ctx.cue();assert.equal(heard.at(-1),'tien-chop-3');
+});

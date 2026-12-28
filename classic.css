@@ -314,3 +314,42 @@
   .binh-show .classic-middle{grid-row:2}
   .binh-show .classic-player{grid-row:3}
 }
+
+/* Full-size classic games: share the scale of the original salon tables.
+   The player's hand grows; opponent card backs remain compact to free space. */
+@media(min-width:761px){
+  .room.classic-around{width:min(96vw,1560px);--cw:clamp(57px,min(10.5svh,7.3vw),110px);gap:clamp(8px,1.4vh,18px)}
+  .classic-around .felt.classic-felt:not(.binh-show .felt){min-height:clamp(465px,66svh,840px);padding:clamp(16px,2vw,32px);grid-template-columns:minmax(0,1.2fr) minmax(0,3.2fr) minmax(0,1.2fr)}
+  .classic-around .classic-seat{--cw:clamp(34px,min(6.1svh,3.8vw),62px)}
+  .classic-around .classic-seat .seat,.classic-around .classic-player .seat{font-size:clamp(14px,1.4vw,18px)}
+  .classic-around .classic-group{--cw:clamp(32px,min(5.6svh,3.45vw),53px)}
+  .classic-around .classic-hand.own{gap:0;flex-wrap:nowrap;padding:18px 0 7px;width:100%}
+  .classic-around .classic-hand.own .card+.card{margin-left:min(5px,calc((100% - var(--cw))/max(1,var(--n) - 1) - var(--cw)))}
+  .classic-around .classic-actions .btn{min-height:48px;min-width:110px;font-size:16px}
+  .binh-show .classic-seat,.binh-show .classic-player{width:min(29%,310px)}
+  .binh-show .binh-rows,.binh-show .classic-player .binh-rows{--cw:clamp(23px,min(4.4svh,2.75vw),40px)}
+}
+@media(max-width:760px){
+  .room.classic-around{--cw:clamp(44px,14vw,73px);width:100%}
+  .classic-around .felt.classic-felt{width:calc(100% - 16px)}
+  .classic-around .classic-hand.own{gap:0;flex-wrap:nowrap;width:100%;padding:16px 0 6px}
+  .classic-around .classic-hand.own .card+.card{margin-left:min(3px,calc((100% - var(--cw))/max(1,var(--n) - 1) - var(--cw)))}
+}
+.sam .classic-hand .card{transition:filter .14s,translate .14s,box-shadow .14s}
+.sam .classic-hand .card.muted{filter:brightness(.67) saturate(.68)}
+.sam .classic-hand .card.playable{box-shadow:0 0 0 1px #ffe29a,0 -2px 10px #ffd07b65,var(--paper-shadow)}
+.sam .classic-hand .card.complement{translate:0 -9%;background:linear-gradient(#c0fff0,#fffef7 60%);box-shadow:0 0 0 2px #8effd8,0 -3px 13px #24ffd0a6,var(--paper-shadow)}
+.sam .classic-hand .card.complement:before{content:'+';position:absolute;top:-.65em;left:0;font:900 .21em/1.3 Nunito,sans-serif;width:1.3em;border-radius:50%;background:#87ffda;color:#074535;text-align:center;z-index:2}
+.sam-choices{display:flex;align-items:center;gap:8px;max-width:100%;margin:0 auto 6px;justify-content:center}
+.sam-choices>span{color:#ffdf9d;font-size:12px;font-weight:850;flex-shrink:0}
+.sam-choices .combinations{width:auto;max-width:100%;min-width:0;display:flex;overflow-x:auto}
+.sam-choices .combinations button{flex-shrink:0}
+@media(max-width:540px){.sam-choices{gap:4px;justify-content:flex-start}.sam-choices>span{font-size:10px}}
+@media(max-width:760px) and (min-height:541px){
+  .classic-around:not(.binh-show) .felt.classic-felt{min-height:clamp(423px,66svh,680px)}
+}
+@media(min-width:761px){
+  /* Leave room between the larger showdown rows and the central score. */
+  .binh-show .felt.classic-felt{height:clamp(590px,calc(100svh - 215px),740px);min-height:590px}
+  .binh-show .binh-rows,.binh-show .classic-player .binh-rows{--cw:clamp(21px,min(3.9svh,2.75vw),40px)}
+}

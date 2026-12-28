@@ -3,6 +3,7 @@
 const classicTable = (() => {
   let selected = [], botTimer, owner, roomKey, roomGroups=[[],[],[]], roomUntil=0, lastOnlineRound=-1, lastRoomRevision=null, settled=null, localRound=0, localFirst=0;
   let reviewStage=-1,reviewAuto=true,reviewTimer=null,reviewPaid=false,handSort='rank',hintIndex=0;
+  let samAnchor, samOffers=[], samCacheKey='', samOptions=[], samHints=null;
   const chiNames=['Chi đầu','Chi giữa','Chi cuối'];
   const config = {
     sam: {hint:'Chọn bài lẻ, đôi, sám, tứ quý hoặc sảnh để đánh.'},
@@ -15,7 +16,28 @@ const classicTable = (() => {
     `<button class="btn ${cls}" data-do="classic-${action}" ${disabled?'disabled':''} ${extra}>${label}</button>`;
   const faces = (list,zone='') => `<div class="classic-cards ${list.length&&list.every(c=>c===null)?'classic-hidden':''}" ${zone!==''?'data-fx-zone="'+zone+'"':''}>${list.map(c=>card(c)).join('')}</div>`;
   const score = n=> n===10?'Ba tây':n+' nút';
+  function resetSam(all=false){
+    samAnchor=undefined;samOffers=[];samHints=null;hintIndex=0;
+    if(all){samCacheKey='';samOptions=[];}
+  }
+  function samLegal(){
+    if(game?.id!=='sam'||game.turn!==0)return [];
+    const key=game.hands[0].join()+':'+JSON.stringify(game.table);
+    if(key!==samCacheKey){samCacheKey=key;samOptions=ClassicRules.samMoves(game.hands[0],game.table);samHints=null;hintIndex=0;}
+    return samOptions;
+  }
+  const samLabel=m=>{
+    const low=Cards.ranks[Cards.rank(m.cards[0])],high=Cards.ranks[m.high];
+    if(m.n===1)return 'Lẻ '+high+Cards.suits[m.cards[0]%4];
+    return m.type+' '+(low===high?high:low+'–'+high);
+  };
+  function samChoices(guide){
+    samOffers=guide.choices;
+    if(!samOffers.length)return '';
+    return '<div class="sam-choices"><span>Ghép bài</span><div class="combinations" role="group" aria-label="Gợi ý ghép bài Sâm">'+samOffers.map((m,i)=>'<button data-do="classic-complete" data-i="'+i+'">'+safe(samLabel(m))+(['Đôi','Sám'].includes(m.type)?' '+m.cards.map(c=>Cards.suits[c%4]).join(''):'')+'</button>').join('')+'</div></div>';
+  }
   function stop(){
+    resetSam(true);
     clearTimeout(botTimer);clearTimeout(reviewTimer);reviewTimer=null;reviewStage=-1;reviewAuto=true;reviewPaid=false;handSort='rank';hintIndex=0;botTimer=null;owner=null;selected=[];roomKey=null;
     roomGroups=[[],[],[]];lastOnlineRound=-1;lastRoomRevision=null;settled=null;
     localRound=0;localFirst=0;
@@ -28,9 +50,13 @@ const classicTable = (() => {
     localRound=round;localFirst=first;owner=new ClassicRoom.Table(id,profile.stake,count,first);
     syncSolo(false);renderHeader();window.scrollTo(0,0);render(true);
   }
-  function hand(h,enabled){
+  function hand(h,enabled,guide=null){
     h=Cards.arrangeHand(h,handSort);
-    return `<div class="classic-cards classic-hand own" data-fx-zone="0" style="--n:${h.length}">${h.map(c=>card(c,true,{classic:true,selected:selected.includes(c),disabled:!enabled})).join('')}</div>`;
+    return `<div class="classic-cards classic-hand own" data-fx-zone="0" style="--n:${h.length}">${h.map(c=>{
+      const picked=selected.includes(c),possible=guide?.next.has(c),alternate=guide?.alternatives.has(c);
+      const hintClass=!guide||picked?'':alternate?'playable':possible?(selected.length?'complement':'playable'):'muted';
+      return card(c,true,{classic:true,selected:picked,disabled:!enabled,hintClass});
+    }).join('')}</div>`;
   }
   const pill=(label,value)=>`<div class="classic-pill"><small>${label}</small><b>${value}</b></div>`;
   function melds(r){return r.groups.length?r.groups.map(g=>faces(g)).join(''):'<span class="classic-empty">Chưa có phỏm</span>';}
@@ -75,7 +101,7 @@ const classicTable = (() => {
   function sendMove(data){
     if(online)return roomAction('move',data);
     if(!owner||!owner.move(0,data)){notify('Thao tác chưa hợp lệ');return;}
-    selected=[];hintIndex=0;syncSolo();
+    selected=[];resetSam();syncSolo();
   }
   function botMember(i){
     const name=i===0?'Bạn':i<4?['Mèo Cam','Gấu Trúc','Cáo Đỏ','Thỏ Trắng'][((profile.avatar||0)+i)%4]:['Sói Bạc','Hổ Vàng'][i-4];
@@ -126,8 +152,8 @@ const classicTable = (() => {
     const initial=key!==roomKey;
     const animate=initial||packet||localAnimation;
     const before=animate?tableFX.capture(initial):(tableFX.stop(),undefined);
-    if(initial){clearTimeout(reviewTimer);reviewTimer=null;reviewStage=-1;reviewAuto=true;reviewPaid=false;hintIndex=0;roomKey=key;roomGroups=[[],[],[]];selected=[];lastOnlineRound=-1;lastRoomRevision=null;}
-    if(packet&&live){hintIndex=0;roomUntil=Date.now()+Math.max(0,Math.min(Rooms.turnTime,Number(online.remaining)||0));selected=[];}
+    if(initial){resetSam(true);clearTimeout(reviewTimer);reviewTimer=null;reviewStage=-1;reviewAuto=true;reviewPaid=false;hintIndex=0;roomKey=key;roomGroups=[[],[],[]];selected=[];lastOnlineRound=-1;lastRoomRevision=null;}
+    if(packet&&live){resetSam();roomUntil=Date.now()+Math.max(0,Math.min(Rooms.turnTime,Number(online.remaining)||0));selected=[];}
     if(packet&&live)lastRoomRevision=online.revision;
     const done=g.turn===-1, active=g.turn===0, name=games[g.id][0], who=i=>i===0?'Bạn':safe(member(i).name);
     const review=g.id==='maubinh'&&done;
@@ -146,11 +172,17 @@ const classicTable = (() => {
     }).join('');
     if(g.id==='sam'){
       context=g.table?`<div class="classic-caption">${who(g.owner)} · ${safe(g.table.type)}</div>${faces(g.table.cards,'pile')}`:'<div class="classic-empty">Vòng mới · Ra bài trước</div>';
-      own=hand(g.hands[0],active);
-      const combo=ClassicRules.samCombo(selected),valid=ClassicRules.samBeats(combo,g.table);
-      if(active&&selected.length)message=valid?combo.type+' · '+selected.length+' lá · Có thể đánh':'Bộ bài chưa hợp lệ';
+      const moves=samLegal(),guide=ClassicRules.samGuide(moves,g.table,selected,samAnchor),valid=!!guide.exact;
+      own=(active?samChoices(guide):'')+hand(g.hands[0],active,active?guide:null);
+      if(active){
+        if(!moves.length)message='Không có bài chặn · Bỏ lượt để tiếp tục';
+        else if(valid)message=samLabel(guide.exact)+' · '+selected.length+' lá · Có thể đánh';
+        else if(guide.choices.length)message='Chọn cách ghép bài hoặc lá đang sáng';
+        else if(selected.length)message=g.table?'Bộ này không chặn được':'Các lá này không ghép được';
+        else message=g.table?'Chọn lá sáng để chặn hoặc bấm Gợi ý':'Chọn một lá để xem cách ghép bộ';
+      }
       if(g.passed.includes(0)&&!done)message='Bạn đã bỏ lượt · Chờ vòng mới';
-      actions=act('hint','Gợi ý','secondary',!active)+act('sort','Xếp bài')+act('clear','Bỏ chọn','secondary',!selected.length)+act('pass','Bỏ lượt','secondary',!active||!g.table)+act('play','Đánh'+(selected.length?' ('+selected.length+')':''),'gold',!active||!valid);
+      actions=act('hint','Gợi ý','secondary',!active)+act('sort','Xếp bài')+act('clear','Bỏ chọn','secondary',!selected.length)+act('pass','Bỏ lượt','secondary',!active||!g.table)+act('play','Đánh'+(selected.length?' ('+selected.length+')':' bài'),'gold',!active||!valid);
     }else if(g.id==='bala'){
       own=(!done&&!g.revealed[0])?faces(g.hands[0].map(()=>null),'0'):faces(g.hands[0],'0');
       context=done?`<div class="classic-meters">${g.scores.map((s,i)=>pill(who(i),score(s))).join('')}</div>`:`<div class="classic-meters">${g.revealed.map((s,i)=>pill(who(i),s?score(g.scores[i]):'Chờ lật')).join('')}</div>`;
@@ -208,10 +240,20 @@ const classicTable = (() => {
     const g=game;if(!g||g.turn<0)return;
     const active=g.turn===0, arrange=g.id==='maubinh'&&!g.submitted[0];
     if(action==='sort'){handSort=handSort==='rank'?'suit':'rank';sound('tap');return render();}
-    if(action==='clear'){selected=[];return render();}
+    if(action==='clear'){selected=[];resetSam();return render();}
     if(action==='select'&&(active||arrange)&&g.hands[0].includes(i)){
       if(arrange&&roomGroups.flat().includes(i))return;
-      if(['catte','phom'].includes(g.id))selected=selected.includes(i)?[]:[i];
+      if(g.id==='sam'){
+        const moves=samLegal(),replies=g.table&&g.table.n>1?moves.filter(m=>m.type===g.table.type&&m.n===g.table.n&&m.cards.includes(i)):[];
+        if(selected.includes(i)){
+          const whole=replies.some(m=>m.n===selected.length&&m.cards.every(c=>selected.includes(c)));
+          selected=whole?[]:selected.filter(c=>c!==i);
+        }else{
+          const reply=replies.find(m=>m.cards.includes(samAnchor))||replies[0];
+          selected=reply?[...reply.cards]:[...selected,i];
+        }
+        resetSam();samAnchor=selected.includes(i)?i:selected.at(-1);
+      }else if(['catte','phom'].includes(g.id))selected=selected.includes(i)?[]:[i];
       else selected=selected.includes(i)?selected.filter(c=>c!==i):[...selected,i];
       sound('select');return render();
     }
@@ -222,7 +264,22 @@ const classicTable = (() => {
       if(action==='group'&&[0,1,2].includes(i)&&selected.length&&roomGroups[i].length+selected.length<=[3,5,5][i]){roomGroups[i].push(...selected);selected=[];return render(true);}
     }
     if(!active)return;
-    if(action==='hint'&&g.id==='sam'){const moves=ClassicRules.samMoves(g.hands[0],g.table);selected=moves.length?moves[hintIndex++%moves.length].cards:[];return render();}
+    if(action==='complete'&&g.id==='sam'){
+      const move=samOffers[i];if(!move||!samLegal().some(m=>m.cards.join()===move.cards.join()))return;
+      selected=[...move.cards];resetSam();samAnchor=selected[0];sound('select');return render();
+    }
+    if(action==='hint'&&g.id==='sam'){
+      const moves=samLegal();
+      if(!samHints){
+        const guide=ClassicRules.samGuide(moves,g.table,selected,samAnchor);
+        const others=moves.filter(m=>!guide.matches.includes(m));
+        samHints=guide.exact&&guide.matches.length===1?[...others,guide.exact]:[...guide.choices,...guide.matches,...others];
+        samHints=[...new Map(samHints.map(m=>[m.cards.join(),m])).values()];
+        hintIndex=0;
+      }
+      selected=samHints.length?[...samHints[hintIndex++%samHints.length].cards]:[];
+      samAnchor=selected.includes(samAnchor)?samAnchor:selected[0];sound('table-hint');return render();
+    }
     if(action==='hint'&&g.id==='phom'&&g.phase==='discard'){const h=g.hands[0];selected=[h.slice().sort((a,b)=>ClassicRules.phomBest(h.filter(c=>c!==a)).points-ClassicRules.phomBest(h.filter(c=>c!==b)).points||Cards.value(b)-Cards.value(a))[0]];return render();}
     if(action==='submit'&&arrange)return sendMove({action,groups:roomGroups});
     if(g.id==='sam'&&['play','pass'].includes(action))return sendMove({action,hand:selected});

@@ -27,6 +27,28 @@ const ClassicRules = ((C) => {
       if(samBeats(a,b))out.push(a);
     }return out.sort((a,b)=>b.n-a.n||a.high-b.high);
   }
+  // Same guide semantics as Tiến Lên, with Sâm's own rank/combination rules.
+  function samGuide(moves,table,selected,anchor){
+    const matches=moves.filter(m=>selected.every(c=>m.cards.includes(c)));
+    const exact=matches.find(m=>m.n===selected.length);
+    const next=new Set(matches.flatMap(m=>m.cards).filter(c=>!selected.includes(c)));
+    const replies=table&&table.n>1?moves.filter(m=>m.type===table.type&&m.n===table.n&&m.cards.includes(anchor)):[];
+    const alternatives=exact&&table&&exact.type===table.type&&table.n>1?new Set(moves.filter(m=>m.type===table.type&&m.n===table.n).flatMap(m=>m.cards)):new Set();
+    const options=new Map();
+    if(selected.length){
+      for(const m of matches){
+        if(m===exact)continue;
+        const key=m.type+':'+m.n+':'+m.high;
+        if(!options.has(key))options.set(key,m);
+      }
+      for(const m of replies){
+        if(m===exact)continue;
+        const key=m.type+':'+m.n+':'+m.high+':'+(m.type==='Sảnh'?'':m.cards.join());
+        if(!options.has(key)&&![...options.values()].includes(m))options.set(key,m);
+      }
+    }
+    return {matches,exact,next,alternatives,choices:[...options.values()].sort((a,b)=>a.n-b.n||a.high-b.high)};
+  }
   function baScore(h){return h.every(c=>[11,12,13].includes(C.value(c))) ? 10 : h.reduce((n,c)=>n+Math.min(10,value(c)),0)%10;}
   function lex(a,b){for(let i=0;i<Math.max(a.length,b.length);i++){const d=(a[i]||0)-(b[i]||0);if(d)return Math.sign(d);}return 0;}
   function binhValid(groups){return groups.map(g=>g.length).join()==='3,5,5' && new Set(groups.flat()).size===13 && lex(C.evaluate(groups[2]),C.evaluate(groups[1]))>=0 && lex(C.evaluate(groups[1]),C.evaluate(groups[0]))>=0;}
@@ -161,6 +183,6 @@ const ClassicRules = ((C) => {
       return false;
     }
   }
-  return {ids,has,Game,samCombo,samBeats,samMoves,baScore,binhValid,binhArrange,phomBest,isMeld};
+  return {ids,has,Game,samCombo,samBeats,samMoves,samGuide,baScore,binhValid,binhArrange,phomBest,isMeld};
 })(typeof module==='undefined'?Cards:require('./games'));
 if(typeof module!=='undefined')module.exports=ClassicRules;

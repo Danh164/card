@@ -53,3 +53,16 @@ test('Sâm, Cát tê and Phỏm finish many randomized solo rounds with legal ac
     }
   }
 });
+
+test('Sâm guide matches legal replies and suggests completions for a partial hand',()=>{
+  const h=[0,4,5,8,9,10,12,16,48,49],table=R.samCombo([0,1]),moves=R.samMoves(h,table);
+  const open=R.samGuide(moves,table,[],undefined);
+  assert.equal(open.next.has(0),false);assert.equal(open.next.has(4),true);
+  const partial=R.samGuide(moves,table,[8],8);
+  assert.equal(partial.next.has(9),true);assert.equal(partial.next.has(10),true);
+  assert.ok(partial.choices.every(m=>R.samBeats(m,table)&&m.cards.includes(8)));
+  const exact=R.samGuide(moves,table,[8,9],8);
+  assert.equal(exact.exact.type,'Đôi');assert.equal(exact.alternatives.has(4),true);
+  const lead=R.samGuide(R.samMoves(h,null),null,[8],8);
+  assert.ok(lead.choices.some(m=>m.type==='Sảnh'));assert.ok(lead.choices.some(m=>m.type==='Sám'));
+});
