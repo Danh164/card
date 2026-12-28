@@ -276,7 +276,8 @@ function updateStakeInfo() {
   const unit = room ? ' điểm' : ' xu';
   const amount = money(stake) + unit;
   let text;
-  if (Cards.isBetting(id)) text = 'Mỗi phỉnh ' + amount + ' · Tối đa 10 phỉnh';
+  if (id === 'bass') text = 'Mỗi phỉnh ' + amount + (room ? ' · Không giới hạn phỉnh' : ' · Đặt theo số dư');
+  else if (Cards.isBetting(id)) text = 'Mỗi phỉnh ' + amount + ' · Tối đa 10 phỉnh';
   else if (id === 'poker') text = 'Cược nhỏ ' + money(stake / 2) + ' · Cược lớn ' + amount;
   else if (id === 'tienlen')
     text =
@@ -891,7 +892,7 @@ const rules = {
   bass: [
     [
       'Bấm phím máy xèng',
-      'Chọn một hoặc nhiều hình, tối đa 10 phỉnh. Các số đỏ đếm phỉnh từng cửa. Bấm −1 để rút một phỉnh, XÓA để xóa hết, WIN để xem bảng thưởng và START để quay hoặc chốt online. Trên máy tính, phím 1–8 chọn cửa từ trái qua phải, phím cách để quay.',
+      'Chọn một hoặc nhiều hình, không giới hạn số phỉnh ngoài số dư khi chơi với máy. Các số đỏ đếm phỉnh từng cửa. Bấm −1 để rút một phỉnh, XÓA để xóa hết, WIN để xem bảng thưởng và START để quay hoặc chốt online. Trên máy tính, phím 1–8 chọn cửa từ trái qua phải, phím cách để quay.',
     ],
     [
       'Đèn và hệ số trả thưởng',

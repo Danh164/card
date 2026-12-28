@@ -682,15 +682,23 @@ const Cards = (() => {
       if (id === 'bass') this.guesses = Array(count).fill(null);
       this.turn = 0;
     }
+    // Bass has no gameplay chip cap; keep calculations within safe integer
+    // range even for an online ticket, the largest stake and bonus + guess.
+    static chipLimit(id) {
+      if (id !== 'bass') return 10;
+      const maxPay = Math.max(...bass.ring.map((tile) => tile.pay || 0));
+      return Math.floor(Number.MAX_SAFE_INTEGER / (500 * (6 * maxPay + 1)));
+    }
     static validBet(id, bet) {
+      const cap = BettingGame.chipLimit(id);
       return (
         isBetting(id) &&
         Array.isArray(bet) &&
         // Two-slot Tài xỉu bets are still valid in existing profiles.
         (bet.length === spots[id].length || (id === 'taixiu' && bet.length === 2)) &&
-        Array.from(bet).every((n) => Number.isInteger(n) && n >= 0 && n <= 10) &&
+        Array.from(bet).every((n) => Number.isSafeInteger(n) && n >= 0 && n <= cap) &&
         bet.some(Boolean) &&
-        bet.reduce((a, b) => a + b, 0) <= 10
+        bet.reduce((a, b) => a + b, 0) <= cap
       );
     }
     place(i, bet) {

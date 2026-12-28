@@ -222,7 +222,7 @@ const bassMachine = (() => {
       status.textContent = locked
         ? 'Đã chốt · Chờ ' + game.locked.filter((x) => !x).length + ' người'
         : count
-          ? count + '/' + limit + ' phỉnh · START để ' + (online ? 'chốt' : 'quay')
+          ? money(count) + ' phỉnh · START để ' + (online ? 'chốt' : 'quay')
           : 'Bấm phím trái cây để đặt';
       if (last && !locked)
         actions.innerHTML = `<button data-do="dice-repeat">Cược lại ${money(diceTable.total(last))}</button>`;

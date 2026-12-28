@@ -54,7 +54,7 @@ Cả ba trò bài đều có đồng hồ 30 giây mỗi lượt khi chơi với
 - **Bass** là máy xèng trái cây có 24 ô đèn, 8 phím chọn cửa và hai ô thưởng. Chọn hình rồi nhấn **START**. Xem [bảng thưởng và cách chơi](#xèng-trái-cây-cổ-điển).
 - **Đua ngựa** có 6 ngựa với cơ hội như nhau. Chọn **Về nhất** hoặc **Top 3**, chạm vào làn hoặc tên ngựa rồi nhấn **Đua ngay**. Ngựa về nhất lãi ×5 ở cửa Về nhất. Ngựa đứng hạng 1–3 lãi ×1 ở cửa Top 3. Có thể đặt cả hai loại vé cho cùng một ngựa.
 
-Ở bốn trò đặt phỉnh, mỗi lần chạm thêm một phỉnh bằng mức chơi đã chọn, tối đa 10 phỉnh mỗi ván. Chuyển nhóm cửa vẫn giữ các phỉnh đã đặt. **Hoàn tác** rút phỉnh gần nhất, **Xóa hết** bỏ tất cả. Hệ số × ở Bass tính cả vốn, ở các trò còn lại chỉ tính lãi trên phần đặt đúng. Cửa trượt mất phần đã đặt. Tài xỉu, Bass và Đua ngựa có **Phiếu cược** để xem lãi lỗ từng cửa.
+Ở bốn trò đặt phỉnh, mỗi lần chạm thêm một phỉnh bằng mức chơi đã chọn. Riêng Bass không giới hạn số phỉnh (chơi với máy vẫn cần đủ xu); Tài xỉu, Bầu cua và Đua ngựa tối đa 10 phỉnh mỗi ván. Chuyển nhóm cửa vẫn giữ các phỉnh đã đặt. **Hoàn tác** rút phỉnh gần nhất, **Xóa hết** bỏ tất cả. Hệ số × ở Bass tính cả vốn, ở các trò còn lại chỉ tính lãi trên phần đặt đúng. Cửa trượt mất phần đã đặt. Tài xỉu, Bass và Đua ngựa có **Phiếu cược** để xem lãi lỗ từng cửa.
 
 Ở màn hình kết quả, **Chơi lại** dùng đúng số phỉnh và từng cửa của ván vừa xong. Khi chơi với máy, bấm một lần để chơi ngay. Nút **Chơi lại** tại sảnh cũng dùng mức cũ. Khi chơi online, lựa chọn này tự chốt cược cũ ở ván tiếp theo. Nếu mọi người đều chơi lại, phòng bắt đầu ngay. Nếu có người chọn **Đặt mới**, phòng đợi họ chốt hoặc hết giờ.
 

@@ -12,12 +12,36 @@ const diceTable = (() => {
     [0, 180],
   ];
   let picks = [];
+  let pickCount = 0;
   let roomBet;
   let group = 0;
   const spots = () => Cards.spots[game.id];
   const symbol = (i) => `<i class="animal a-${i}" aria-hidden="true"></i>`;
-  const limit = () => (online ? 10 : Math.min(10, Math.floor(profile.coins / game.stake)));
-  const draft = () => spots().map((_, i) => picks.filter((n) => n === i).length);
+  const limit = () => {
+    const cap = Cards.BettingGame.chipLimit(game.id);
+    return online ? cap : Math.min(cap, Math.floor(profile.coins / game.stake));
+  };
+  // Store consecutive picks as runs. Repeating a large Bass ticket must not
+  // allocate an array with one entry per chip.
+  function draft() {
+    const bet = spots().map(() => 0);
+    for (const { i, n } of picks) bet[i] += n;
+    return bet;
+  }
+  function clearPicks() {
+    picks = [];
+    pickCount = 0;
+  }
+  function addPick(i, n = 1) {
+    if (picks.at(-1)?.i === i) picks.at(-1).n += n;
+    else picks.push({ i, n });
+    pickCount += n;
+  }
+  function undoPick() {
+    if (!pickCount) return;
+    if (--picks.at(-1).n === 0) picks.pop();
+    pickCount--;
+  }
   const amount = (n) => money(n * game.stake) + (online ? ' điểm' : ' xu');
 
   // Room bets stay local to this connection. Solo bets belong to the active profile.
@@ -65,7 +89,8 @@ const diceTable = (() => {
     if (!online && total(last) > profile.coins)
       return notify('Không đủ xu để cược lại ' + money(total(last)) + ' xu.');
     group = spots()[bet.findIndex(Boolean)].group || 0;
-    picks = bet.flatMap((n, i) => Array(n).fill(i));
+    clearPicks();
+    bet.forEach((n, i) => { if (n) addPick(i, n); });
     if (game.id !== 'bass') sound('chips');
     panel();
   }
@@ -225,22 +250,22 @@ const diceTable = (() => {
         true
       );
     } else {
-      status.textContent = picks.length
-        ? 'Đã đặt ' + amount(picks.length) + ' · ' + picks.length + '/' + limit() + ' phỉnh'
+      status.textContent = pickCount
+        ? 'Đã đặt ' + amount(pickCount) + ' · ' + pickCount + '/' + limit() + ' phỉnh'
         : 'Chạm vào cửa để đặt ' + amount(1) + ' mỗi lần';
-      if (picks.length > 1)
+      if (pickCount > 1)
         status.insertAdjacentHTML(
           'beforeend',
           '<button class="clear-chips" data-do="dice-clear">Xóa hết</button>'
         );
       controls.innerHTML =
-        button('dice-undo', 'Hoàn tác', 'secondary', !picks.length) +
+        button('dice-undo', 'Hoàn tác', 'secondary', !pickCount) +
         repeatButton() +
         button(
           'dice-roll',
           online ? 'Chốt cược' : game.id === 'duangua' ? 'Đua ngay' : 'Lắc ngay',
           'gold',
-          !picks.length
+          !pickCount
         );
     }
   }
@@ -248,13 +273,13 @@ const diceTable = (() => {
     const id = game.id;
     if (initial) {
       tableFX.stop();
-      picks = [];
+      clearPicks();
       group = 0;
       if (game.turn >= 0) sound('turn');
     }
     const done = game.turn < 0;
     if (done) {
-      picks = [];
+      clearPicks();
       if (online) roomBet = game.bets[0] && { id, connection, stake: game.stake, bet: game.bets[0] };
     }
     const bet = game.bets[0];
@@ -338,21 +363,24 @@ const diceTable = (() => {
     if (action === 'dice-repeat') return repeat();
     if (game.turn < 0 || game.bets[0]) return;
     if (action === 'dice-roll') {
-      if (!picks.length || picks.length > limit()) return;
+      if (!pickCount || pickCount > limit()) return;
       if (online) return roomAction('move', { action: 'bet', bet: draft() });
       if (game.place(0, draft())) updateGame();
       return;
     }
     if (action === 'dice-pick') {
       if (!spots()[i]) return;
-      if (picks.length >= limit()) return notify('Đã đạt mức tối đa ' + limit() + ' phỉnh');
-      picks.push(i);
+      if (pickCount >= limit())
+        return notify(game.id === 'bass' && !online && (pickCount + 1) * game.stake > profile.coins
+          ? 'Không đủ xu để đặt thêm'
+          : 'Đã đạt mức tối đa ' + money(limit()) + ' phỉnh');
+      addPick(i);
       if (game.id !== 'bass') sound('chips');
     } else if (action === 'dice-clear') {
-      picks = [];
+      clearPicks();
       if (game.id !== 'bass') sound('tap');
     } else if (action === 'dice-undo') {
-      picks.pop();
+      undoPick();
       if (game.id !== 'bass') sound('tap');
     }
     panel();
