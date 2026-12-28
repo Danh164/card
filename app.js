@@ -295,7 +295,10 @@ function updateStakeInfo() {
       form.elements.mode.value === 'count'
         ? amount + ' mỗi lá · Tối đa ' + money(13 * stake) + unit
         : 'Mỗi người thua trả ' + amount + ' mỗi ván';
-  else if (ClassicRules.has(id)) text = room ? amount + (id==='sam'?' mỗi lá còn lại':id==='maubinh'?' mỗi chi so với từng đối thủ':' mỗi người thua') : 'Thắng hoặc thua ' + amount + ' mỗi ván';
+  else if (ClassicRules.has(id)) {
+    text = amount + (id==='sam'?' mỗi lá còn lại':id==='maubinh'?' mỗi chi so với từng đối thủ':' mỗi người thua');
+    if(!room) text += ' · '+(ClassicRoom.soloSeats(id)-1)+' máy · Cần '+money(ClassicRoom.soloMinimum(id,stake))+' xu';
+  }
   else text = room ? 'Mỗi cửa ' + amount : 'Thắng hoặc thua ' + amount + ' mỗi ván';
   picker.querySelector('output').textContent = text;
 }
@@ -317,13 +320,13 @@ function start(id, replay = false, mode = replay ? game.mode : 'round', lastBet 
   document.querySelector('#toast').classList.remove('show');
   const minimum = lastBet
     ? diceTable.total(lastBet)
-    : profile.stake * (id === 'tienlen' && mode === 'count' ? 13 : 1);
+    : ClassicRules.has(id) ? ClassicRoom.soloMinimum(id,profile.stake) : profile.stake * (id === 'tienlen' && mode === 'count' ? 13 : 1);
   if (profile.coins < minimum) {
     pendingGame = { id, replay, mode, minimum, lastBet };
     showGift();
     return;
   }
-  if (ClassicRules.has(id)) return classicTable.start(id);
+  if (ClassicRules.has(id)) return classicTable.start(id,replay);
   if (dialog.open) dialog.close();
   clearSoloClock();
   clearTimeout(timer);
@@ -477,7 +480,7 @@ function cardCenter(r, suit, compact) {
     '</span>'
   );
 }
-function card(c, clickable = false) {
+function card(c, clickable = false, options = null) {
   if (faceDown.has(c)) {
     const index = game.hands[0].indexOf(c);
     return `<button class="card back sealed" data-do="reveal" data-i="${index}" aria-label="Lật lá thứ ${index + 1}"></button>`;
@@ -488,11 +491,11 @@ function card(c, clickable = false) {
     suit = Cards.suits[c % 4];
   const red = c % 4 >= 2 ? 'red' : '';
   const tag = clickable ? 'button' : 'span';
-  const selected = selection.includes(c);
-  const action = clickable ? `data-do="select" data-c="${Number(c)}" aria-pressed="${selected}"` : '';
+  const selected = options?.selected ?? selection.includes(c);
+  const action = clickable ? `data-do="${options?.classic?'classic-select':'select'}" ${options?.classic?'data-i':'data-c'}="${Number(c)}" aria-pressed="${selected}" ${options?.disabled?'disabled':''}` : '';
   const corner = `<span class="corner">${r}<small>${suit}</small></span>`;
   const pip = cardCenter(r, suit, game.id === 'tienlen');
-  return `<${tag} class="card ${red} ${r === '10' ? 'ten' : r === 'A' ? 'ace' : ''}" data-value="${Number(c)}" aria-label="${r} ${suitNames[c % 4]}" ${action}>${corner}${pip}${corner}</${tag}>`;
+  return `<${tag} class="card ${options?.classic?'classic-select':''} ${red} ${r === '10' ? 'ten' : r === 'A' ? 'ace' : ''}" data-value="${Number(c)}" aria-label="${r} ${suitNames[c % 4]}" ${action}>${corner}${pip}${corner}</${tag}>`;
 }
 function hand(cards, cls = '', clickable = false) {
   return `<div class="hand ${cls} ${cards.length >= 8 ? 'dense' : cards.length === 5 ? 'five' : ''}" style="--n:${cards.length}">${cards.map((c) => card(c, clickable)).join('')}</div>`;
@@ -898,11 +901,11 @@ const repeatBetRule = [
   'Chơi lại giữ đúng số phỉnh từng cửa và bắt đầu ngay. Trong phòng online, cược cũ tự chốt khi ván mới bắt đầu. Muốn chỉnh cược, chọn Đặt mới rồi bấm Cược lại để lấy phỉnh cũ trước khi chốt.',
 ];
 const rules = {
-  sam: [['Sâm luyện tập','Mỗi bên 10 lá. Đánh hết bài trước sẽ thắng. Lá cùng số bằng nhau, không phân biệt chất.'],['Bộ bài','Bài lẻ, đôi, sám, tứ quý, sảnh từ 3 lá không có 2. Chặn bằng cùng loại và số lá, tứ quý chặn 2 đơn. Bỏ lượt mở vòng mới cho người vừa đánh. Tính một mức xu mỗi ván khi đấu máy; chưa áp dụng báo Sâm hay luật đền.']],
-  bala: [['Ba lá','Mỗi bên 3 lá. Át là 1, lá 2–10 theo số, J Q K là 10. Lấy hàng đơn vị của tổng; ba lá J/Q/K được tính Ba tây, cao hơn 9. Bằng điểm hòa.']],
-  catte: [['Cát tê luyện tập','Mỗi bên 6 lá. Người dẫn đánh một lá; đối thủ chặn bằng lá cùng chất có số cao hơn hoặc úp một lá. Người thắng dẫn vòng tiếp theo.'],['Tùng và vòng cuối','Sau vòng 4 bên chưa thắng vòng nào sẽ thua. Nếu cả hai có tùng, chơi tiếp vòng 5–6 theo lượt, thắng vòng 6 thắng ván. Bản hai người không áp dụng tới trắng/chưng đồng thời.']],
-  maubinh: [['Xếp ba chi','Chọn các lá rồi xếp vào chi đầu 3 lá, chi giữa 5 lá, chi cuối 5 lá. Chi cuối phải mạnh hơn hoặc bằng chi giữa, chi giữa không yếu hơn chi đầu.'],['So chi','Mỗi chi thắng được một điểm, tổng điểm quyết định thắng thua. Tự xếp để gợi ý cách hợp lệ. Không áp dụng thưởng đặc biệt.']],
-  phom: [['Phỏm luyện tập','Bạn có 10 lá và đánh trước, máy có 9. Mỗi lượt ăn lá vừa đánh nếu ghép được phỏm, hoặc bốc nọc rồi đánh một lá. Phỏm gồm ít nhất 3 lá cùng số hoặc liên tiếp cùng chất (Át thấp).'],['Hạ phỏm','Hai bên tự hạ nhóm tối ưu sau 4 lượt mỗi bên; còn ít điểm rác hơn thắng, móm thua người có phỏm. Ù khi không còn bài rác. Bản hai người không gửi bài, tái hay đền.']],
+  sam: [['Sâm luyện tập','Mỗi người 10 lá. Đánh hết bài trước sẽ thắng. Lá cùng số bằng nhau, không phân biệt chất.'],['Bộ bài','Bài lẻ, đôi, sám, tứ quý, sảnh từ 3 lá không có 2. Chặn bằng cùng loại và số lá, tứ quý chặn 2 đơn. Bỏ lượt mở vòng mới cho người vừa đánh. Tính theo số lá còn lại ở cả bàn máy và online; chưa áp dụng báo Sâm hay luật đền.']],
+  bala: [['Ba lá','Mỗi người 3 lá. Át là 1, lá 2–10 theo số, J Q K là 10. Lấy hàng đơn vị của tổng; ba lá J/Q/K được tính Ba tây, cao hơn 9. Bằng điểm cao nhất thì chia phần thắng.']],
+  catte: [['Cát tê luyện tập','Mỗi người 6 lá. Người dẫn đánh một lá; đối thủ chặn bằng lá cùng chất có số cao hơn hoặc úp một lá. Người thắng dẫn vòng tiếp theo.'],['Tùng và vòng cuối','Sau vòng 4 loại người chưa thắng vòng nào. Nếu còn nhiều người có tùng, chơi vòng 5–6 theo lượt, thắng vòng 6 thắng ván. Bàn 2–4 người; chưa áp dụng tới trắng/chưng đồng thời.']],
+  maubinh: [['Xếp ba chi','Chọn các lá rồi xếp vào chi đầu 3 lá, chi giữa 5 lá, chi cuối 5 lá. Chi cuối phải mạnh hơn hoặc bằng chi giữa, chi giữa không yếu hơn chi đầu.'],['So chi','So từng chi với từng đối thủ, mỗi chi thắng/thua một mức xu. Tự xếp để gợi ý cách hợp lệ. Không áp dụng thưởng đặc biệt.']],
+  phom: [['Phỏm luyện tập','Người đi trước có 10 lá, các ghế còn lại có 9. Mỗi lượt ăn lá vừa đánh nếu ghép được phỏm, hoặc bốc nọc rồi đánh một lá. Phỏm gồm ít nhất 3 lá cùng số hoặc liên tiếp cùng chất (Át thấp).'],['Hạ phỏm','Các ghế tự hạ nhóm tối ưu sau 4 lượt mỗi người; còn ít điểm rác hơn thắng, móm thua người có phỏm. Ù khi không còn bài rác. Bản nhiều người chưa có gửi bài, tái hay đền.']],
   taixiu: [
     [
       'Đặt cửa',

@@ -86,3 +86,18 @@ test('three independent WebSocket clients join Ba lá, reveal in turn and share 
   assert.equal(packets.reduce((n,p)=>n+p.game.delta,0),0);
   assert.ok(packets.every(p=>p.game.hands.flat().every(Number.isInteger)));
 });
+
+test('multi-AI tables play valid strategies through complete games and never overdraw the human wallet',()=>{
+  for(const id of Rules.ids){
+    const n=RoomRules.soloSeats(id),stake=500,minimum=RoomRules.soloMinimum(id,stake);
+    for(let r=0;r<8;r++){
+      const g=new RoomRules.Table(id,stake,n,r%n);
+      let turns=0;
+      while(g.turn>=0&&turns++<300)assert.ok(g.bot(),id+': invalid bot move');
+      assert.equal(g.turn,-1,id+' must finish');
+      assert.equal(g.deltas.reduce((a,b)=>a+b,0),0);
+      assert.ok(g.deltas[0]>=-minimum);
+      assert.ok(g.hands.length===n);
+    }
+  }
+});

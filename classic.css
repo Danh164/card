@@ -46,10 +46,8 @@
 .classic-center { min-width:0;min-height:94px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:#11182b7a;border:1px solid #fff2;border-radius:12px;padding:10px; }
 .classic-cards { display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:4px;min-width:0; }
 .classic-cards .card { flex:none; }
-.classic-select { display:block;border:0;background:none;padding:0;transition:transform .15s;position:relative; }
-.classic-select .card { pointer-events:none; }
-.classic-select.picked { transform:translateY(-6px);outline:2px solid var(--rim);outline-offset:1px;border-radius:5px; }
-.classic-select:disabled { opacity:.82;transform:none; }
+.classic-select.card { border:0;padding:0;touch-action:pan-y; }
+.classic-select:disabled { opacity:.9;cursor:default; }
 .classic-select:focus-visible,.classic-actions button:focus-visible { outline:2px solid #fff5a5;outline-offset:3px; }
 .classic-hand { padding-top:7px; }
 .classic-empty { color:#cfdae9b8;font-size:13px;font-weight:650;display:grid;place-items:center;min-height:40px;text-align:center; }
@@ -84,8 +82,8 @@
 @media (prefers-reduced-motion:reduce){.classic-select{transition:none;}}
 
 /* Multiplayer table: seats remain visible, controls stay reachable on touch devices. */
-.classic-online {width:min(96vw,1240px)}
-.classic-online .classic-cabinet {background:radial-gradient(ellipse at 50% 30%,color-mix(in srgb,var(--base),#768599 18%),var(--base) 67%,#111427);border-color:color-mix(in srgb,var(--rim),transparent 30%)}
+:is(.classic-online,.classic-bots) {width:min(96vw,1240px)}
+:is(.classic-online,.classic-bots) .classic-cabinet {background:radial-gradient(ellipse at 50% 30%,color-mix(in srgb,var(--base),#768599 18%),var(--base) 67%,#111427);border-color:color-mix(in srgb,var(--rim),transparent 30%)}
 .classic-roster {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(175px,100%),1fr));gap:8px}
 .classic-seat {min-width:0;display:flex;flex-direction:column;align-items:center;gap:6px;background:#0b1429a6;border:1px solid #fff2;padding:9px;border-radius:11px;--cw:clamp(28px,3.5vw,45px)}
 .classic-seat.current {border-color:var(--rim);box-shadow:0 0 12px color-mix(in srgb,var(--light),transparent 65%)}
@@ -98,13 +96,22 @@
 .classic-trick>div {display:grid;gap:4px;text-align:center;font-size:12px}
 .classic-status .clock {position:static;display:inline-grid;place-items:center;width:29px;height:29px;border-radius:50%;background:#0003;margin-left:6px;font-variant-numeric:tabular-nums}
 .classic-self {border-color:color-mix(in srgb,var(--rim),transparent 40%)}
-.classic-online .classic-cards {max-width:100%}
+:is(.classic-online,.classic-bots) .classic-cards {max-width:100%}
 @media(max-width:640px){
   .classic-roster {grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
   .classic-seat {padding:6px;--cw:clamp(22px,6.2vw,33px)}
   .classic-person b {font-size:12px}
-  .classic-online .classic-heading small {font-size:10px}
-  .classic-online .classic-status {white-space:normal;max-width:43%;text-align:center}
-  .classic-online .classic-actions .btn {flex:1;min-height:46px}
-  .classic-online .classic-hand {gap:4px}
+  :is(.classic-online,.classic-bots) .classic-heading small {font-size:10px}
+  :is(.classic-online,.classic-bots) .classic-status {white-space:normal;max-width:43%;text-align:center}
+  :is(.classic-online,.classic-bots) .classic-actions .btn {flex:1;min-height:46px}
+  :is(.classic-online,.classic-bots) .classic-hand {gap:4px}
 }
+
+/* Same paper cards, king/queen/jack art, patterned back and picked-card cue as the original tables. */
+.classic-hand.own { flex-direction:row;flex-wrap:wrap;gap:clamp(4px,.65vw,9px);padding-top:16px;padding-bottom:4px; }
+.classic-seat .classic-hidden {flex-wrap:nowrap;min-width:0;max-width:100%;padding:2px 0 4px;}
+.classic-seat .classic-hidden .back+.back {margin-left:calc(var(--cw)*-.72);}
+.classic-room .classic-cards .card {overflow:visible;}
+.classic-room .classic-person>div {min-width:0;}
+.classic-room .classic-roster {grid-template-columns:repeat(auto-fit,minmax(min(165px,100%),1fr));}
+@media(max-width:640px){.classic-room .classic-roster{grid-template-columns:repeat(2,minmax(0,1fr))}.classic-room .classic-hand.own{gap:5px;padding-top:15px}.classic-room .classic-person .avatar{width:28px;height:28px}.classic-seat .classic-hidden .back+.back{margin-left:calc(var(--cw)*-.78)}}

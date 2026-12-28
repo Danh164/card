@@ -124,11 +124,11 @@ Thông tin hình ảnh và âm thanh nằm trong [assets/ART.md](assets/ART.md).
 
 ## Sâm, Ba lá, Cát tê, Mậu binh và Phỏm
 
-Cả năm bàn có ảnh bìa riêng, chơi với máy và chơi online bằng mã phòng. Chơi với máy chọn 50, 100, 200 hoặc 500 xu ảo mỗi ván; thắng nhận mức đã chọn, thua mất mức đó, hòa không đổi. Kết quả được lưu vào lịch sử và ví xu hiện có. Không có nạp/rút tiền thật.
+Cả năm bàn có ảnh bìa riêng, chơi với máy và chơi online bằng mã phòng. Chơi với máy có bốn ghế (bạn và 3 AI), riêng Ba lá có sáu ghế (bạn và 5 AI). Cả hai chế độ chọn mức 50, 100, 200 hoặc 500 xu ảo và áp dụng cùng luật tính lãi/lỗ bên dưới. Sau mỗi ván, ghế mở bài được luân phiên; máy chỉ đánh theo bài của mình và luật bàn. Ví cần đủ mức lỗ tối đa trước khi vào ván (Sâm 10× mức, Mậu binh 9× mức, các game còn lại 1× mức). Kết quả chơi với AI được cộng/trừ một lần và lưu vào lịch sử và ví xu hiện có. Không có nạp/rút tiền thật.
 
 Online: Sâm, Cát tê, Mậu binh và Phỏm có 2–4 ghế; Ba lá có 2–6 ghế. Phòng dùng cùng kết quả và mức tính, có 30 giây mỗi lượt, chỉ truyền bài của chính người nhận (bài đối thủ được úp đến kết thúc). Người chơi xác nhận chơi tiếp để mở ván mới. Số điểm ảo lãi/lỗ cộng dồn trong phòng, không cộng vào ví xu tài khoản; chủ phòng WebRTC phải giữ trang mở. Máy chủ Node là trọng tài độc lập nếu dùng WebSocket.
 
-Luật online theo biến thể đơn giản sau, chưa có báo Sâm, đền, tới trắng, gửi bài, tái hoặc thưởng đặc biệt:
+Luật cho cả bàn AI và online theo biến thể đơn giản sau, chưa có báo Sâm, đền, tới trắng, gửi bài, tái hoặc thưởng đặc biệt:
 
 - Sâm: đánh bộ hợp lệ, bỏ lượt đến vòng mới. Người hết bài nhận mức phòng × số lá còn lại của từng đối thủ.
 - Ba lá: lần lượt lật bài; điểm cao nhất thắng. Người thua trả một mức phòng, chia đều cho người đồng hạng cao nhất.

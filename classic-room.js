@@ -2,6 +2,9 @@
 // Multiplayer-only referee. Keeps private cards on the room host/server.
 const ClassicRoom = ((C,R)=>{
   const capacity=id=>id==='bala'?6:4;
+  const soloSeats=id=>capacity(id);
+  // Reserve the maximum possible loss before dealing a paid practice hand.
+  const soloMinimum=(id,stake)=>stake*(id==='sam'?10:id==='maubinh'?3*(soloSeats(id)-1):1);
   const card=n=>Number.isInteger(n)&&n>=0&&n<52;
   const own=(h,cs)=>Array.isArray(cs)&&cs.length>0&&cs.length<=13&&new Set(cs).size===cs.length&&cs.every(c=>card(c)&&h.includes(c));
   const remove=(h,cs)=>h.filter(c=>!cs.includes(c));
@@ -125,6 +128,21 @@ const ClassicRoom = ((C,R)=>{
       if(this.id==='phom')return this.phom(i,action,c);
       return false;
     }
+    bot(){
+      const i=this.turn;if(i<0)return false;const h=this.hands[i];
+      if(this.id==='sam'){const move=R.samMoves(h,this.table)[0];return move?this.sam(i,'play',move.cards):this.sam(i,'pass');}
+      if(this.id==='catte'){
+        if(!this.lead)return this.catte(i,'play',[...h].sort((a,b)=>C.value(b)-C.value(a))[0]);
+        const c=h.filter(x=>x%4===this.lead.c%4&&C.value(x)>C.value(this.best.c)).sort((a,b)=>C.value(b)-C.value(a))[0];
+        return c==null?this.catte(i,'discard',[...h].sort((a,b)=>C.value(a)-C.value(b))[0]):this.catte(i,'play',c);
+      }
+      if(this.id==='phom'){
+        if(this.phase==='draw')return this.phom(i,this.eatOptions(i).length?'eat':'draw');
+        const c=[...h].sort((a,b)=>R.phomBest(remove(h,[a])).points-R.phomBest(remove(h,[b])).points||C.value(b)-C.value(a))[0];
+        return this.phom(i,'discard',c);
+      }
+      return this.expire();
+    }
     expire(){
       const i=this.turn,h=this.hands[i];if(i<0)return;
       if(this.id==='sam')return this.table?this.sam(i,'pass'):this.sam(i,'play',[h[0]]);
@@ -174,6 +192,6 @@ const ClassicRoom = ((C,R)=>{
     const meld=a=>list(a,13,h=>list(h,13,card));
     return ['draw','discard'].includes(g.phase)&&arr(g.throws,n,int)&&(g.discard===null||card(g.discard))&&int(g.deckCount)&&g.deckCount>=0&&g.deckCount<=52&&arr(g.melds,n,meld)&&typeof g.canEat==='boolean'&&(!done||arr(g.results,n,x=>x&&int(x.points)&&meld(x.groups)&&list(x.deadwood,13,card)));
   }
-  return {Table,capacity,valid};
+  return {Table,capacity,valid,soloSeats,soloMinimum};
 })(typeof module==='undefined'?Cards:require('./games'),typeof module==='undefined'?ClassicRules:require('./classic-games'));
 if(typeof module!=='undefined')module.exports=ClassicRoom;
