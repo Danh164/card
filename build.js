@@ -15,7 +15,13 @@ function inlineAsset(file) {
 }
 const licenses = ['nunito', 'montserrat'].map((name) => read('assets/fonts/' + name + '-LICENSE.txt'));
 licenses.push(read('node_modules/peerjs/LICENSE'));
-const source = read('index.html');
+let source = read('index.html');
+// A static distribution can point players to a separately hosted game server.
+if (process.env.BAIVUI_SERVER_URL) {
+  const url = new URL(process.env.BAIVUI_SERVER_URL);
+  if (url.protocol !== 'https:') throw new Error('BAIVUI_SERVER_URL cần dùng HTTPS.');
+  source = source.replace('<head>', () => `<head><meta name="bai-vui-server" content="${url.origin}/">`);
+}
 const scripts = Array.from(source.matchAll(/<script src="([^"]+)" defer>/g), (m) => m[1]);
 scripts.unshift('node_modules/peerjs/dist/peerjs.min.js');
 const html = source

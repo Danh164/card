@@ -68,10 +68,11 @@ function roomForm(id, code = '') {
       <input name="game" type="hidden" value="${id}">`
           : `<label class="field">Mã phòng<input required name="code" placeholder="Nhập 6 ký tự" autocapitalize="characters" autocomplete="off" minlength="6" maxlength="6" value="${safe(code)}"></label>`
       }
-      <label class="field">Tên hiển thị<input required name="name" maxlength="18" autocomplete="off" value="${safe(profile.name)}"></label>
+      <label class="field">Tên hiển thị<input required name="name" maxlength="18" autocomplete="off" value="${safe(profile.name)}" ${social.me?'readonly':''}></label>
       <p class="note">Điểm phòng không ảnh hưởng đến ví xu. ${document.querySelector('meta[name=bai-vui-socket]') ? '' : 'Phòng kết nối trực tiếp qua PeerJS. Chỉ chia sẻ mã với bạn bè.'}</p>
       <p class="form-error" role="alert"></p>
       <button class="btn gold" type="submit">${id ? icon('plus') + 'Tạo phòng' : icon('people') + 'Vào phòng'}</button>
+      ${social.enabled && !social.me ? '<button class="sign-link" type="button" data-social="room-login">Đăng nhập để mời bạn vào phòng</button>':''}
     </form>`
   );
   dialog.querySelector('input:not([type=hidden])').select();
@@ -92,28 +93,37 @@ function enterRoom(data) {
     error.textContent = 'Mã gồm 6 chữ cái hoặc số từ 2 đến 9.';
     return;
   }
-  const submit = form.querySelector('button');
+  const submit = form.querySelector('button[type=submit]');
   submit.disabled = true;
   submit.textContent = 'Đang kết nối…';
   error.textContent = '';
   sound();
   const person = { name, avatar: profile.avatar };
   const request = id ? { type: 'create', id, person } : { type: 'join', code, person };
+  openRoom(request,(text)=>{
+    error.textContent = text;
+    submit.disabled = false;
+    submit.textContent = id ? 'Tạo phòng' : 'Vào phòng';
+  });
+}
+function openRoom(request,fail,onJoin) {
+  if (connection) return;
   connection = connectRoom(request, (packet) => {
     if (packet.type === 'end' && !online) {
       disconnectRoom();
-      error.textContent = packet.text;
-      submit.disabled = false;
-      submit.textContent = id ? 'Tạo phòng' : 'Vào phòng';
-      return;
+      return fail(packet.text);
     }
-    if (packet.type === 'state' && !online) {
-      profile.name = name;
-      save();
+    const joined=packet.type === 'state' && !online;
+    if (joined) {
+      if (!social.me && request.person) {
+        profile.name = request.person.name;
+        save();
+      }
       onlineMode = true;
       dialog.close();
     }
     receiveRoom(packet);
+    if(joined) onJoin?.(packet.code);
   });
 }
 
@@ -215,6 +225,7 @@ function renderWaitingRoom() {
       <button data-do="copy">${icon('copy')}${location.protocol === 'file:' ? 'Sao chép mã' : 'Sao chép link'}</button>
     </div>
     <div class="roster">${playersList(true)}</div>
+    ${social.me && members.length < Rooms.capacity(id) ? `<button data-social="invite-menu" class="btn invite-menu">${icon('people')}Mời người chơi</button>` : ''}
     ${
       me === 0
         ? button(

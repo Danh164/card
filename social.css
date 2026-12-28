@@ -1,0 +1,185 @@
+/* Account access in the lobby, independent of room and turn controls. */
+.social-entry {
+  position:relative;
+  height:42px;
+  padding:0 16px;
+  gap:9px;
+  font-weight:900;
+  color:#e2faff;
+  border:1px solid #7cb4ea9c;
+  border-radius:30px;
+  white-space:nowrap;
+  background:linear-gradient(150deg,#275a94,#1a3269);
+  box-shadow:inset 0 1px #ffffff36,0 3px 12px #05061775;
+}
+.social-entry .ico {color:#99e9ff;width:1.27em}
+.social-entry b {
+  position:absolute;
+  right:-4px;
+  top:-6px;
+  border-radius:14px;
+  min-width:20px;
+  padding:1px 4px;
+  font-size:13px;
+  background:#ea375b;
+  box-shadow:0 0 0 2px #091439;
+}
+.social-entry .offline {width:7px;height:7px;border-radius:50%;background:#8296c8}
+.auth-panel .field {display:block;margin-top:14px}
+.auth-panel .input-hint {display:block;color:#c1d3f8;margin-top:-4px}
+.auth-panel .note {text-align:center;padding-top:6px}
+.modal-content a.btn {text-decoration:none}
+.social-tabs button,.auth-panel .tabs button {font-weight:850;white-space:nowrap}
+.social-tabs button.active,.auth-panel .tabs button.active {
+  background:linear-gradient(145deg,#437ff1,#344dd0);
+  box-shadow:inset 0 1px #c0d8ff7a;
+}
+.account-line,.person,.row-actions,#friend-form {
+  display:flex;
+  align-items:center;
+  gap:12px;
+}
+.account-line {margin:0 0 16px}
+.account-line b,.person-text b {font-size:17px;font-weight:900;overflow-wrap:anywhere}
+.account-line button,.account-line strong,.sign-link {color:#94e0ff;font-weight:850}
+.account-line button,.account-line strong {margin-left:auto;white-space:nowrap;min-height:36px}
+.sign-link {display:flex;width:100%;font-size:15px;padding:18px 0 3px}
+.account-line small,.person small {display:block;color:#b5c9f2;font-size:13px;overflow-wrap:anywhere}
+.account-line .avatar {width:41px}
+.social-panel .modal-heading h2,.auth-panel .modal-heading h2 {letter-spacing:-.04em}
+#friend-form {margin:16px 0 7px;gap:8px}
+#friend-form input {
+  min-width:0;
+  width:100%;
+  border-radius:13px;
+  padding:11px 13px;
+  background:#071332;
+  border:1px solid #647bb377;
+  color:white;
+  font-size:16px;
+}
+#friend-form input::placeholder,.auth-panel input::placeholder {color:#9baed1}
+.person-action,.party .invite-menu {
+  border-radius:13px;
+  border:1px solid #86b5fc66;
+  background:linear-gradient(#34599a,#264584);
+  box-shadow:inset 0 1px #ffffff1c;
+  color:white;
+  min-height:37px;
+  font-size:14px;
+  font-weight:850;
+  padding:0 13px;
+  white-space:nowrap;
+}
+.person-action.affirm,.party .invite-menu {
+  background:linear-gradient(135deg,#107d80,#115771);
+  border-color:#67e7db80;
+  color:#ecfffa;
+}
+.person-action.quiet {background:#192952;color:#bbcbec}
+.party .invite-menu {
+  border-radius:32px;
+  min-height:44px;
+  font-size:16px;
+  margin-bottom:13px;
+}
+#friend-form .person-action {min-height:44px}
+#friend-form .ico {width:15px}
+.people h3 {font-size:15px;margin-top:17px}
+.people .empty-social {
+  text-align:center;
+  color:#bfd3ff;
+  padding:28px 6px 14px;
+  font-size:15px;
+}
+.empty-social .ico {margin:0 auto 14px;width:38px;height:38px;color:#88bcff}
+.person {
+  padding:14px 0;
+  border-bottom:1px solid #92b7f330;
+}
+.person:last-child {border-bottom:none}
+.person-text {flex:1;min-width:0}
+.person .row-actions {gap:7px;flex-wrap:wrap;justify-content:end}
+.portrait {position:relative;line-height:0}
+.portrait .avatar {width:40px;box-shadow:0 0 0 2px #aec6fa88}
+.portrait:after {
+  content:'';
+  width:11px;
+  height:11px;
+  position:absolute;
+  right:-2px;
+  bottom:0;
+  background:#92a1c8;
+  border-radius:50%;
+  box-shadow:0 0 0 2px #101e46;
+}
+.portrait.online:after {background:#52efbb}
+.portrait.busy:after {background:#ffcb62}
+.online+.person-text span,.person small.invited,.modal-content .social-feedback {color:#79f6cc}
+.busy+.person-text span {color:#ffdb82}
+.social-feedback {font-size:14px}
+#room-alert {
+  width:min(94vw,560px);
+  background:linear-gradient(135deg,#234677,#0b173c);
+  border:1px solid #85dafaac;
+  box-shadow:inset 0 1px #ffffff45,0 14px 32px #060b25bb;
+  padding:14px 18px;
+  position:fixed;
+  left:50%;
+  translate:-50% 0;
+  bottom:max(20px,env(safe-area-inset-bottom));
+  border-radius:22px;
+  z-index:12;
+}
+#room-alert .person {padding:0}
+.room-offer img {width:43px;height:51px;object-fit:cover;border-radius:10px}
+@media(max-width:920px){
+  .topbar:has(.social-entry) .profile :is(span,.ico) {display:none}
+}
+@media(max-width:760px),(max-height:540px) {
+  .social-entry {height:35px;font-size:14px;gap:5px;padding:0 10px}
+  .topbar:has(.social-entry) .controls {gap:9px}
+  .topbar:has(.social-entry) .brand {font-size:22px}
+}
+@media(max-width:580px){
+  .topbar:has(.social-entry) {padding:0 3%}
+  .topbar:has(.social-entry) .brand span {display:none}
+  .topbar:has(.social-entry) .brand img {width:1.95em}
+  .person {display:grid;grid-template-columns:auto 1fr;gap:9px 12px}
+  .person .row-actions {grid-column:2;justify-content:start}
+  .person-action {font-size:13px;min-height:35px;padding:0 11px}
+  #friend-form .ico {display:none}
+  #friend-form input {padding:11px 8px}
+  .social-panel .modal-content {padding-inline:15px}
+  .social-tabs {gap:2px}
+  .social-tabs button {font-size:13px}
+  .social-entry .ico {display:none}
+  .portrait .avatar {width:36px}
+  .person-text b {font-size:16px}
+}
+@media(max-width:374px){
+  .topbar:has(.social-entry) .controls {gap:6px}
+  .topbar:has(.social-entry) .balance {font-size:13px;gap:4px}
+  .topbar:has(.social-entry) .brand img {width:1.52em}
+  .social-entry {font-size:13px;padding:0 7px}
+  .social-entry .signal {display:none}
+  .social-tabs button {font-size:12px}
+  .person .row-actions {grid-column:1/-1}
+}
+.choose-table {
+  display:flex;
+  justify-content:start;
+  width:100%;
+  margin-top:10px;
+  padding:10px 14px 10px 10px;
+  gap:14px;
+  background:linear-gradient(110deg,#203c7c,#162756);
+  border-radius:18px;
+  border:1px solid #7fa8ee64;
+  text-align:left;
+}
+.choose-table img {width:54px;height:61px;object-fit:cover;border-radius:11px}
+.choose-table span {flex:1}
+.choose-table b {font-size:18px;font-weight:900}
+.choose-table small {display:block;color:#c2d6ff}
+.choose-table .ico {color:#ffdc6a}

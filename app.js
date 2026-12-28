@@ -64,8 +64,10 @@ function button(action, label, cls = '', disabled = false) {
   return `<button data-do="${action}" class="btn ${cls}" ${disabled ? 'disabled' : ''}>${label}</button>`;
 }
 
-const storeKey = 'baivui.v1';
-const profile = {
+let storeKey,profile;
+function loadProfile(account) {
+  storeKey='baivui.v1' + (account ? '.user.' + account.username : '');
+  profile = {
   name: 'Người chơi',
   avatar: 0,
   coins: 10000,
@@ -88,6 +90,12 @@ try {
 } catch {
   /* Keep playing if this browser blocks local storage. */
 }
+  if (account) {
+    profile.name=account.name;
+    profile.avatar=account.avatar;
+  }
+}
+loadProfile(null);
 function save() {
   try {
     localStorage.setItem(storeKey, JSON.stringify(profile));
@@ -115,6 +123,7 @@ function notify(message) {
 }
 
 function renderHeader() {
+  social.status();
   document.body.classList.toggle('still', !profile.motion);
   document.body.classList.toggle('in-game', !!game);
   const title = game ? games[game.id][0] : online ? 'Phòng chờ' : 'Sảnh trò chơi';
@@ -128,6 +137,7 @@ function renderHeader() {
     }
     <div class="controls">
       ${online ? onlineControls() : `<button class="balance" title="Nhận xu miễn phí" data-do="gift">${coin}<b>${money(profile.coins)}</b><span>${icon('plus')}</span></button>`}
+      ${game || online ? '' : social.header()}
       ${game || online ? '' : `<button class="profile" data-do="profile" aria-label="Hồ sơ người chơi">${mascot(profile.avatar)}<span>${safe(profile.name)}</span>${icon('down')}</button>`}
       <div class="tools">${tool('sound', profile.sound ? 'sound' : 'mute', profile.sound ? 'Tắt âm thanh' : 'Bật âm thanh')}${tool('settings', 'settings', 'Cài đặt')}</div>
     </div>
@@ -676,7 +686,7 @@ function showSettings() {
 function showProfile() {
   popup(
     'Hồ sơ người chơi',
-    `<form id="edit-profile"><div class="avatars">
+    `${social.profileHeader()}<form id="edit-profile"><div class="avatars">
     ${[0, 1, 2, 3]
       .map(
         (i) => `<label><input type="radio" name="avatar" value="${i}" ${profile.avatar === i ? 'checked' : ''}
@@ -684,6 +694,7 @@ function showProfile() {
       )
       .join('')}
     </div><label class="field">Tên người chơi<input name="name" maxlength="18" autocomplete="off" required value="${safe(profile.name)}"></label>
+    <p class="form-error" role="alert"></p>
     <button class="btn gold" type="submit">Lưu thay đổi</button></form>`
   );
 }
@@ -796,6 +807,7 @@ dialog.addEventListener('submit', (e) => {
   e.preventDefault();
   const data = new FormData(e.target);
   if (e.target.matches('#room-form')) return enterRoom(data);
+  if (!e.target.matches('#edit-profile') || social.me) return social.submit(e.target,data);
   profile.name = data.get('name').trim() || 'Người chơi';
   profile.avatar = +data.get('avatar');
   save();
@@ -1041,4 +1053,4 @@ document.addEventListener('keydown', (e) => {
 });
 
 lobby();
-setupRoomInvite();
+social.init().finally(setupRoomInvite);
