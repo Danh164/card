@@ -19,7 +19,8 @@ const covers = {
 const icons = {
   replay: '<path d="M3 11a9 9 0 1 1 2.5 7M3 5v6h6M12 7v5l3 2"/>',
   eye: '<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',
-  cloud: '<path d="M7 19a5 5 0 1 1-1-10 6.5 6.5 0 0 1 12.5 1A4.5 4.5 0 0 1 18 19H7Z"/><path d="m9 13 2 2 4-4"/>',
+  cloud:
+    '<path d="M7 19a5 5 0 1 1-1-10 6.5 6.5 0 0 1 12.5 1A4.5 4.5 0 0 1 18 19H7Z"/><path d="m9 13 2 2 4-4"/>',
   sound:
     '<path fill="currentColor" stroke-width="1.5" d="M3 9h4l5-4v14l-5-4H3Z"/><path d="M16 8a6 6 0 0 1 0 8M19 5a10 10 0 0 1 0 14"/>',
   mute: '<path fill="currentColor" stroke-width="1.5" d="M3 9h4l5-4v14l-5-4H3Z"/><path d="m16 10 5 5m0-5-5 5"/>',
@@ -71,39 +72,40 @@ function button(action, label, cls = '', disabled = false) {
   return `<button data-do="${action}" class="btn ${cls}" ${disabled ? 'disabled' : ''}>${label}</button>`;
 }
 
-let storeKey,profile;
+let storeKey, profile;
 function loadProfile(account, remote) {
-  storeKey='baivui.v1' + (account ? (social.cloud ? '.cloud.' + account.id : '.user.' + account.username) : '');
+  storeKey =
+    'baivui.v1' + (account ? (social.cloud ? '.cloud.' + account.id : '.user.' + account.username) : '');
   profile = {
-  name: 'Người chơi',
-  avatar: 0,
-  coins: 10000,
-  stake: 100,
-  history: [],
-  lastDiceBets: {},
-  played: 0,
-  wins: {},
-  sound: true,
-  music: true,
-  effects: true,
-  fast: false,
-  coach: true,
-  autoPass: false,
-  handOrder: 'rank',
-  manualReveal: false,
-  motion: !matchMedia('(prefers-reduced-motion: reduce)').matches,
-  gift: '',
-};
-try {
-  const saved = remote ?? JSON.parse(localStorage.getItem(storeKey));
-  if (saved) Object.assign(profile, saved);
-} catch {
-  /* Keep playing if this browser blocks local storage. */
-}
+    name: 'Người chơi',
+    avatar: 0,
+    coins: 10000,
+    stake: 100,
+    history: [],
+    lastDiceBets: {},
+    played: 0,
+    wins: {},
+    sound: true,
+    music: true,
+    effects: true,
+    fast: false,
+    coach: true,
+    autoPass: false,
+    handOrder: 'rank',
+    manualReveal: false,
+    motion: !matchMedia('(prefers-reduced-motion: reduce)').matches,
+    gift: '',
+  };
+  try {
+    const saved = remote ?? JSON.parse(localStorage.getItem(storeKey));
+    if (saved) Object.assign(profile, saved);
+  } catch {
+    /* Keep playing if this browser blocks local storage. */
+  }
   for (const id of Object.keys(games)) profile.wins[id] ??= 0;
   if (account) {
-    profile.name=account.name;
-    profile.avatar=account.avatar;
+    profile.name = account.name;
+    profile.avatar = account.avatar;
   }
 }
 loadProfile(null);
@@ -164,10 +166,17 @@ function lobby() {
   renderHeader();
   main.className = 'lobby' + (onlineMode ? ' multiplayer' : '');
   const recent = profile.history[0]?.id;
-  const quick = !onlineMode && recent && Object.hasOwn(games,recent)
-    ? `<button class="quick-game" data-do="start" data-id="${recent}">${icon('replay')}Chơi lại ${games[recent][0]}</button>`
-    : onlineMode ? 'Tạo phòng hoặc nhập mã của bạn bè' : 'Chọn trò bạn thích để bắt đầu';
-  const title = onlineMode ? 'Chơi cùng bạn' : social.me ? 'Chào, '+safe(profile.name)+'!' : 'Sảnh trò chơi';
+  const quick =
+    !onlineMode && recent && Object.hasOwn(games, recent)
+      ? `<button class="quick-game" data-do="start" data-id="${recent}">${icon('replay')}Chơi lại ${games[recent][0]}</button>`
+      : onlineMode
+        ? 'Tạo phòng hoặc nhập mã của bạn bè'
+        : 'Chọn trò bạn thích để bắt đầu';
+  const title = onlineMode
+    ? 'Chơi cùng bạn'
+    : social.me
+      ? 'Chào, ' + safe(profile.name) + '!'
+      : 'Sảnh trò chơi';
   main.innerHTML = `
     <div class="welcome">
       <div class="greeting">
@@ -214,24 +223,30 @@ function lobby() {
     </nav>
     <div class="desk-summary">
       ${social.cloud && social.me ? `<button class="cloud-state" data-social="sync">${icon('cloud')}<span data-save-label>${social.saveLabel()}</span></button>` : ''}
-      ${onlineMode ? `<button data-social="open" class="quick-settings">${icon('people')}${social.me?'Mời bạn chơi':'Đăng nhập để mời bạn'}</button>` :
-        `<button class="quick-settings" data-do="settings">${coin}<span>Mức chơi <b>${money(profile.stake)} xu</b></span>${icon('down')}</button>`}
+      ${
+        onlineMode
+          ? `<button data-social="open" class="quick-settings">${icon('people')}${social.me ? 'Mời bạn chơi' : 'Đăng nhập để mời bạn'}</button>`
+          : `<button class="quick-settings" data-do="settings">${coin}<span>Mức chơi <b>${money(profile.stake)} xu</b></span>${icon('down')}</button>`
+      }
     </div></div>`;
 }
 
 function chooseTienMode() {
   const unit = money(profile.stake);
-  popup('Tiến lên miền Nam', `<p>Chọn cách tính xu cho bàn 4 người</p>
+  popup(
+    'Tiến lên miền Nam',
+    `<p>Chọn cách tính xu cho bàn 4 người</p>
     <div class="mode-pick">
       <button data-do="solo-mode" data-mode="round"><b>Theo ván</b><span>Mỗi người thua trả ${unit} xu. Về nhất nhận ${money(3 * profile.stake)} xu.</span></button>
       <button data-do="solo-mode" data-mode="count"><b>Đếm lá</b><span>Mỗi lá còn lại mất ${unit} xu. Người về nhất nhận toàn bộ.</span></button>
-    </div><p class="note">Chỉ sử dụng xu ảo. Bấm Ván mới để tiếp tục cùng cách tính.</p>`);
+    </div><p class="note">Chỉ sử dụng xu ảo. Bấm Ván mới để tiếp tục cùng cách tính.</p>`
+  );
 }
 function start(id, replay = false, mode = replay ? game.mode : 'round') {
   document.querySelector('#toast').classList.remove('show');
   const minimum = profile.stake * (id === 'tienlen' && mode === 'count' ? 13 : 1);
   if (profile.coins < minimum) {
-    pendingGame = {id, replay, mode, minimum};
+    pendingGame = { id, replay, mode, minimum };
     showGift();
     return;
   }
@@ -239,10 +254,12 @@ function start(id, replay = false, mode = replay ? game.mode : 'round') {
   clearTimeout(timer);
   if (id === 'xidach') game = new Cards.XiDach(profile.stake);
   if (id === 'poker') game = new Cards.Poker(profile.stake, profile.coins, replay ? 1 - game.button : 0);
-  if (id === 'tienlen') game = new Cards.TienLen(profile.stake, replay ? game.owner : null, undefined, 4, mode);
+  if (id === 'tienlen')
+    game = new Cards.TienLen(profile.stake, replay ? game.owner : null, undefined, 4, mode);
   if (Cards.isDice(id)) game = new Cards.Dice(id, profile.stake);
   faceDown.clear();
-  if (profile.manualReveal && ['xidach', 'poker'].includes(id)) game.hands[0].forEach((c) => faceDown.add(c));
+  if (profile.manualReveal && ['xidach', 'poker'].includes(id))
+    game.hands[0].forEach((c) => faceDown.add(c));
   selection = [];
   window.scrollTo(0, 0);
   renderHeader();
@@ -255,16 +272,37 @@ function settle() {
   if (Cards.isDice(game.id)) profile.lastDiceBets[game.id] = { stake: game.stake, bet: game.bets[0] };
   profile.played++;
   if (game.delta > 0) profile.wins[game.id]++;
-  profile.history.unshift({ id: game.id, mode: game.mode, dice: game.dice, delta: game.delta, at: Date.now() });
+  profile.history.unshift({
+    id: game.id,
+    mode: game.mode,
+    dice: game.dice,
+    delta: game.delta,
+    at: Date.now(),
+  });
   profile.history.length = Math.min(50, profile.history.length);
   save();
   renderHeader();
 }
 function schedule() {
   clearTimeout(timer);
-  if (!online && game?.id==='tienlen' && game.turn===0 && game.table && !turnOptions.length &&
-      profile.autoPass && !document.hidden && !dialog.open) {
-    timer=setTimeout(()=>{game.play([]);selection=[];updateGame()},Math.max(720,tableFX.remaining()+260));
+  if (
+    !online &&
+    game?.id === 'tienlen' &&
+    game.turn === 0 &&
+    game.table &&
+    !turnOptions.length &&
+    profile.autoPass &&
+    !document.hidden &&
+    !dialog.open
+  ) {
+    timer = setTimeout(
+      () => {
+        game.play([]);
+        selection = [];
+        updateGame();
+      },
+      Math.max(720, tableFX.remaining() + 260)
+    );
     return;
   }
   if (online || !game || faceDown.size || game.turn <= 0 || dialog.open || document.hidden) return;
@@ -323,7 +361,15 @@ function cardCenter(r, suit, compact) {
     locations
       .map(
         ([x, y]) =>
-          '<i class="' + (y > 50 ? 'down' : '') + '" style="left:' + x + '%;top:' + y + '%">' + suit + '</i>'
+          '<i class="' +
+          (y > 50 ? 'down' : '') +
+          '" style="left:' +
+          x +
+          '%;top:' +
+          y +
+          '%">' +
+          suit +
+          '</i>'
       )
       .join('') +
     '</span>'
@@ -354,7 +400,14 @@ function stakeLabel(label, n) {
 }
 function otherSeats(render) {
   if (game.hands.length === 2) return render(1);
-  return '<div class="opponents">' + game.hands.slice(1).map((_, i) => render(i + 1)).join('') + '</div>';
+  return (
+    '<div class="opponents">' +
+    game.hands
+      .slice(1)
+      .map((_, i) => render(i + 1))
+      .join('') +
+    '</div>'
+  );
 }
 function renderXiDach() {
   const [you, dealer] = game.hands;
@@ -372,8 +425,12 @@ function renderXiDach() {
         ? 'Bạn cần ít nhất ' + (game.banker === 0 ? 17 : 16) + ' điểm để dằn.'
         : 'Rút thêm bài hoặc dằn để so điểm.';
   return {
-    table: otherSeats(i => `<div class="spot">${seat(i, game.hidden ? 'Bài úp' : Cards.points(game.hands[i]).label)}
-      ${hand(game.hidden && !online ? [dealer[0], null] : game.hands[i], 'dealers')}</div>`) + `
+    table:
+      otherSeats(
+        (i) => `<div class="spot">${seat(i, game.hidden ? 'Bài úp' : Cards.points(game.hands[i]).label)}
+      ${hand(game.hidden && !online ? [dealer[0], null] : game.hands[i], 'dealers')}</div>`
+      ) +
+      `
       <div class="middle">${stakeLabel(game.banker != null ? 'Mỗi cửa' : 'Mức chơi', game.stake)}</div>
       <div class="spot mine">${hand(you)}${seat(0, faceDown.size ? 'Bài úp' : yourScore.label)}</div>`,
     message,
@@ -386,8 +443,10 @@ function renderPoker() {
   function playerArea(i) {
     const hide = i !== 0 && (game.turn !== -1 || game.out[i] || game.folded !== undefined);
     const holding = hide ? [null, null] : game.hands[i];
-    const action = game.turn < 0 ? signed(game.deltas[i]) + (online ? ' điểm' : ' xu') :
-      safe(game.last[i]) + (!game.out[i] && game.bets[i] ? ' ' + money(game.bets[i]) : '');
+    const action =
+      game.turn < 0
+        ? signed(game.deltas[i]) + (online ? ' điểm' : ' xu')
+        : safe(game.last[i]) + (!game.out[i] && game.bets[i] ? ' ' + money(game.bets[i]) : '');
     return `<div class="spot ${i ? '' : 'mine'} ${game.out[i] ? 'folded' : ''}">
         ${seat(i, coin + money(game.stack - game.paid[i]))}
         ${hand(holding)}
@@ -449,7 +508,10 @@ function moveLabel(move) {
 function tienMessage(move) {
   if (game.turn > 0)
     return game.passed.has(0) ? 'Bạn đã bỏ lượt · Đợi vòng mới' : player(game.turn) + ' đang đánh…';
-  if (!turnOptions.length) return !online && profile.autoPass ? 'Không có bài chặn · Tự bỏ lượt…' : 'Không có bài chặn · Hãy bỏ lượt';
+  if (!turnOptions.length)
+    return !online && profile.autoPass
+      ? 'Không có bài chặn · Tự bỏ lượt…'
+      : 'Không có bài chặn · Hãy bỏ lượt';
   if (move) return moveLabel(move) + ' · ' + move.n + ' lá';
   if (game.opening && !selection.includes(0)) return 'Chọn bộ có 3 bích để mở đầu';
   if (selection.length) return game.table ? 'Bộ này không chặn được' : 'Các lá này không ghép được';
@@ -502,10 +564,17 @@ function tienBreakdown(i) {
   return n + ' lá' + (game.mode === 'count' ? ' × ' + money(game.stake) : '');
 }
 function soloScores() {
-  const rows = game.hands.map((_, i) => `<div class="member">
+  const rows = game.hands
+    .map(
+      (_, i) => `<div class="member">
     ${mascot((profile.avatar + i) % 4)}<div><b>${player(i)}</b><small>${tienBreakdown(i)}</small></div>
-    <strong>${signed(game.deltas[i])} xu</strong></div>`).join('');
-  popup('Tiến lên · ' + (game.mode === 'count' ? 'Đếm lá' : 'Theo ván'), rows + button('close','Quay lại','gold'));
+    <strong>${signed(game.deltas[i])} xu</strong></div>`
+    )
+    .join('');
+  popup(
+    'Tiến lên · ' + (game.mode === 'count' ? 'Đếm lá' : 'Theo ván'),
+    rows + button('close', 'Quay lại', 'gold')
+  );
 }
 function result() {
   const won = game.delta > 0,
@@ -515,9 +584,13 @@ function result() {
     heading = 'Cùng quắc · Hòa';
   if (game.id === 'tienlen' && lost) heading = player(game.owner) + ' về nhất';
   if (game.id === 'poker' && game.folded !== undefined) heading = player(game.folded) + ' bỏ bài';
-  if (game.id === 'poker' && game.hands.length > 2) heading = game.winners.length > 1
-    ? game.winners.length + ' người chia cược' : player(game.winners[0]) + ' thắng';
-  if (game.banker === 0) heading = 'Nhà cái · ' + game.deltas.slice(1).filter(n=>n<0).length + ' cửa thắng';
+  if (game.id === 'poker' && game.hands.length > 2)
+    heading =
+      game.winners.length > 1
+        ? game.winners.length + ' người chia cược'
+        : player(game.winners[0]) + ' thắng';
+  if (game.banker === 0)
+    heading = 'Nhà cái · ' + game.deltas.slice(1).filter((n) => n < 0).length + ' cửa thắng';
   return `<div class="result ${won ? 'won' : ''}"><strong>${safe(heading)}</strong>
     <span class="${lost ? 'minus' : 'plus'}">${online ? '' : coin}${signed(game.delta)} ${online ? 'điểm' : 'xu'}</span></div>`;
 }
@@ -594,17 +667,27 @@ function renderGame(initial = false) {
       <div class="actions">${actions}</div>
     </div>`;
   if (game.id === 'tienlen' && !done) updateSelection();
-  if(!online && profile.coach && !faceDown.size && game.turn===0 && game.id!=='tienlen'){
-    const message=main.querySelector('.message');
-    const xi=game.id==='xidach';
-    const stat=xi ? 'Rút thêm · '+ Cards.drawRisk(game.hands[0],[game.hands[1][0]]) + '% quắc'
-      : game.cost ? 'Hòa vốn · '+ Math.ceil(100 * game.cost / (game.pot + game.cost)) + '%' : 'Phân tích bài';
-    message.innerHTML=`<span>${xi ? (game.canStand ? 'Bạn có thể dằn' : 'Dưới 16 · Cần rút thêm') :
-      game.cost ? 'Theo thêm '+money(game.cost)+' xu' : 'Bạn có thể xem hoặc cược'}</span>
+  if (!online && profile.coach && !faceDown.size && game.turn === 0 && game.id !== 'tienlen') {
+    const message = main.querySelector('.message');
+    const xi = game.id === 'xidach';
+    const stat = xi
+      ? 'Rút thêm · ' + Cards.drawRisk(game.hands[0], [game.hands[1][0]]) + '% quắc'
+      : game.cost
+        ? 'Hòa vốn · ' + Math.ceil((100 * game.cost) / (game.pot + game.cost)) + '%'
+        : 'Phân tích bài';
+    message.innerHTML = `<span>${
+      xi
+        ? game.canStand
+          ? 'Bạn có thể dằn'
+          : 'Dưới 16 · Cần rút thêm'
+        : game.cost
+          ? 'Theo thêm ' + money(game.cost) + ' xu'
+          : 'Bạn có thể xem hoặc cược'
+    }</span>
       <button data-do="coach" class="coach">${icon('hint')}${stat}</button>`;
   }
   if (game.id === 'poker' && done && game.folded === undefined) {
-    const best = game.winners.flatMap(i => Cards.bestFive(game.hands[i].concat(game.board)));
+    const best = game.winners.flatMap((i) => Cards.bestFive(game.hands[i].concat(game.board)));
     main.querySelectorAll('.card[data-value]').forEach((el) => {
       if (best.includes(+el.dataset.value)) el.classList.add('winner');
     });
@@ -615,34 +698,67 @@ function renderGame(initial = false) {
 }
 
 function showCoach() {
-  if(online || game?.turn!==0 || faceDown.size)return;
-  const xi=game.id==='xidach';
-  const value=xi ? Cards.drawRisk(game.hands[0],[game.hands[1][0]]) :
-    Math.round(100 * Cards.estimateEquity(game.hands[0],game.board));
-  const title=xi ? 'Khả năng quắc khi rút' : 'Tỷ lệ hưởng tổng cược ước tính';
-  const detail=xi ? (game.canStand ? 'Bạn đã đủ điểm dằn. Rút thêm có thể cải thiện điểm hoặc khiến tổng vượt 21.' :
-    'Bạn cần rút đến ít nhất 16 điểm hoặc đủ 5 lá.') :
-    (game.cost ? 'Bạn cần thêm '+money(game.cost)+' xu để theo. Mức hòa vốn nếu không cược thêm là '+Math.ceil(100*game.cost/(game.pot+game.cost))+'%.' : 'Bạn có thể xem miễn phí hoặc cược thêm.');
-  const method=xi ? 'Tính từ những lá chưa nhìn thấy, dựa trên bài của bạn và lá ngửa của nhà cái.' :
-    (game.board.length===5 ? 'Tính trên tất cả các cặp lá đối thủ có thể cầm.' : 'Ước tính từ 320 lần chia ngẫu nhiên các lá chưa lộ.')+
-    ' Giả định đối thủ có bài ngẫu nhiên và ván đi đến so bài. Hòa tính nửa phần.';
-  popup('Gợi ý tại bàn',`<div class="coach-meter" style="--value:${value}%"><b>${value}%</b></div>
-    <h3 class="centered">${title}</h3><p>${detail}</p><p class="note">${method}</p>${button('close','Tiếp tục','gold')}`);
+  if (online || game?.turn !== 0 || faceDown.size) return;
+  const xi = game.id === 'xidach';
+  const value = xi
+    ? Cards.drawRisk(game.hands[0], [game.hands[1][0]])
+    : Math.round(100 * Cards.estimateEquity(game.hands[0], game.board));
+  const title = xi ? 'Khả năng quắc khi rút' : 'Tỷ lệ hưởng tổng cược ước tính';
+  const detail = xi
+    ? game.canStand
+      ? 'Bạn đã đủ điểm dằn. Rút thêm có thể cải thiện điểm hoặc khiến tổng vượt 21.'
+      : 'Bạn cần rút đến ít nhất 16 điểm hoặc đủ 5 lá.'
+    : game.cost
+      ? 'Bạn cần thêm ' +
+        money(game.cost) +
+        ' xu để theo. Mức hòa vốn nếu không cược thêm là ' +
+        Math.ceil((100 * game.cost) / (game.pot + game.cost)) +
+        '%.'
+      : 'Bạn có thể xem miễn phí hoặc cược thêm.';
+  const method = xi
+    ? 'Tính từ những lá chưa nhìn thấy, dựa trên bài của bạn và lá ngửa của nhà cái.'
+    : (game.board.length === 5
+        ? 'Tính trên tất cả các cặp lá đối thủ có thể cầm.'
+        : 'Ước tính từ 320 lần chia ngẫu nhiên các lá chưa lộ.') +
+      ' Giả định đối thủ có bài ngẫu nhiên và ván đi đến so bài. Hòa tính nửa phần.';
+  popup(
+    'Gợi ý tại bàn',
+    `<div class="coach-meter" style="--value:${value}%"><b>${value}%</b></div>
+    <h3 class="centered">${title}</h3><p>${detail}</p><p class="note">${method}</p>${button('close', 'Tiếp tục', 'gold')}`
+  );
 }
 
-const repeatBetRule = ['Cược lại', 'Bấm Cược lại sau khi có kết quả hoặc lúc đặt cược để đặt lại số tiền từng cửa của ván trước. Bạn có thể thêm phỉnh hoặc hoàn tác trước khi lắc hay chốt cược.'];
+const repeatBetRule = [
+  'Cược lại',
+  'Bấm Cược lại sau khi có kết quả hoặc lúc đặt cược để đặt lại số tiền từng cửa của ván trước. Bạn có thể thêm phỉnh hoặc hoàn tác trước khi lắc hay chốt cược.',
+];
 const rules = {
   taixiu: [
-    ['Đặt cửa', 'Chạm Tài hoặc Xỉu để thêm một phỉnh bằng mức chơi. Đặt tối đa 10 phỉnh mỗi ván. Dùng Hoàn tác để rút lại phỉnh vừa đặt.'],
+    [
+      'Đặt cửa',
+      'Chạm Tài hoặc Xỉu để thêm một phỉnh bằng mức chơi. Đặt tối đa 10 phỉnh mỗi ván. Dùng Hoàn tác để rút lại phỉnh vừa đặt.',
+    ],
     repeatBetRule,
-    ['Kết quả', 'Cộng điểm 3 viên xúc xắc. Từ 4 đến 10 là Xỉu, từ 11 đến 17 là Tài. Nếu cả ba viên giống nhau, cả hai cửa đều thua.'],
-    ['Tính thưởng', 'Cửa đúng lãi bằng số đã đặt, cửa sai mất số đã đặt. Kết quả hiển thị là tổng lãi hoặc lỗ.'],
+    [
+      'Kết quả',
+      'Cộng điểm 3 viên xúc xắc. Từ 4 đến 10 là Xỉu, từ 11 đến 17 là Tài. Nếu cả ba viên giống nhau, cả hai cửa đều thua.',
+    ],
+    [
+      'Tính thưởng',
+      'Cửa đúng lãi bằng số đã đặt, cửa sai mất số đã đặt. Kết quả hiển thị là tổng lãi hoặc lỗ.',
+    ],
   ],
   baucua: [
-    ['Đặt cửa', 'Chạm một hoặc nhiều hình để đặt phỉnh. Mỗi lần chạm thêm một phỉnh bằng mức chơi. Tối đa 10 phỉnh cho cả bàn của bạn.'],
+    [
+      'Đặt cửa',
+      'Chạm một hoặc nhiều hình để đặt phỉnh. Mỗi lần chạm thêm một phỉnh bằng mức chơi. Tối đa 10 phỉnh cho cả bàn của bạn.',
+    ],
     repeatBetRule,
     ['Mở bát', 'Ba viên xúc xắc đều có sáu mặt gồm Nai, Bầu, Cua, Cá, Gà và Tôm.'],
-    ['Tính thưởng', 'Mỗi lần hình đã đặt xuất hiện, bạn lãi thêm một lần số đặt ở ô đó. Nếu hình không xuất hiện, bạn mất phần đặt tại ô đó. Ví dụ đặt 100 vào Cua và 100 vào Cá, ra hai Cua và một Gà thì lãi 100.'],
+    [
+      'Tính thưởng',
+      'Mỗi lần hình đã đặt xuất hiện, bạn lãi thêm một lần số đặt ở ô đó. Nếu hình không xuất hiện, bạn mất phần đặt tại ô đó. Ví dụ đặt 100 vào Cua và 100 vào Cá, ra hai Cua và một Gà thì lãi 100.',
+    ],
   ],
   xidach: [
     [
@@ -740,7 +856,12 @@ dialog.addEventListener('close', () => {
 dialog.addEventListener('click', (event) => {
   if (event.target !== dialog) return;
   const r = dialog.getBoundingClientRect();
-  if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom)
+  if (
+    event.clientX < r.left ||
+    event.clientX > r.right ||
+    event.clientY < r.top ||
+    event.clientY > r.bottom
+  )
     dialog.close();
 });
 function showHelp(id = game?.id || online?.id || 'xidach') {
@@ -794,7 +915,9 @@ function showProfile() {
     `${social.profileHeader()}${social.cloud && social.me ? `<button class="cloud-state" data-social="sync">${icon('cloud')}<span data-save-label>${social.saveLabel()}</span></button>` : ''}<form id="edit-profile"><div class="avatars">
     ${[0, 1, 2, 3]
       .map(
-        (i) => `<label><input type="radio" name="avatar" value="${i}" ${profile.avatar === i ? 'checked' : ''}
+        (
+          i
+        ) => `<label><input type="radio" name="avatar" value="${i}" ${profile.avatar === i ? 'checked' : ''}
     aria-label="${['Mèo Cam', 'Gấu Trúc', 'Cáo Đỏ', 'Thỏ Trắng'][i]}">${mascot(i)}</label>`
       )
       .join('')}
@@ -822,8 +945,18 @@ function showAwards() {
   const wins = Object.values(profile.wins).reduce((a, b) => a + b, 0);
   const rows = [
     ['Ván đầu tiên', profile.played, 1, 'Hoàn thành 1 ván bất kỳ'],
-    ['Đủ bộ', ['xidach', 'poker', 'tienlen'].filter(id => profile.wins[id]).length, 3, 'Thắng cả 3 trò chơi bài'],
-    ['Tay lắc may mắn', ['taixiu', 'baucua'].filter(id => profile.wins[id]).length, 2, 'Thắng cả Tài xỉu và Bầu cua'],
+    [
+      'Đủ bộ',
+      ['xidach', 'poker', 'tienlen'].filter((id) => profile.wins[id]).length,
+      3,
+      'Thắng cả 3 trò chơi bài',
+    ],
+    [
+      'Tay lắc may mắn',
+      ['taixiu', 'baucua'].filter((id) => profile.wins[id]).length,
+      2,
+      'Thắng cả Tài xỉu và Bầu cua',
+    ],
     ['Tay bài cừ khôi', wins, 10, 'Thắng tổng cộng 10 ván'],
     ['Cao thủ', wins, 50, 'Thắng tổng cộng 50 ván'],
   ];
@@ -851,8 +984,10 @@ function showHistory() {
         day: '2-digit',
         month: '2-digit',
       });
-      const roll=Array.isArray(item.dice) ? item.dice.map(n=>item.id==='taixiu'?Number(n):Cards.symbols[n-1]).join(' · ') : '';
-      return `<div class="record"><img src="${covers[item.id]}" alt=""><div><b>${games[item.id][0]}${item.mode === 'count' ? ' · Đếm lá' : ''}</b>${roll?'<small class="past-roll">'+safe(roll)+'</small>':''}<small>${date}</small></div>
+      const roll = Array.isArray(item.dice)
+        ? item.dice.map((n) => (item.id === 'taixiu' ? Number(n) : Cards.symbols[n - 1])).join(' · ')
+        : '';
+      return `<div class="record"><img src="${covers[item.id]}" alt=""><div><b>${games[item.id][0]}${item.mode === 'count' ? ' · Đếm lá' : ''}</b>${roll ? '<small class="past-roll">' + safe(roll) + '</small>' : ''}<small>${date}</small></div>
       <span>${item.delta > 0 ? 'Thắng' : item.delta < 0 ? 'Thua' : 'Hòa'}</span>
       <strong class="${item.delta < 0 ? 'minus' : 'plus'}">${signed(item.delta)} ${coin}</strong></div>`;
     })
@@ -910,15 +1045,19 @@ dialog.addEventListener('change', (e) => {
   if (!profile.motion) tableFX.stop();
   soundtrack.sync();
   save();
-  if(!game && !online) lobby();
+  if (!game && !online) lobby();
   else renderHeader();
+  if (!online && game?.turn === 0 && !faceDown.size) {
+    if (key === 'coach' && ['xidach', 'poker'].includes(game.id)) renderGame();
+    if (key === 'autoPass' && game.id === 'tienlen') updateSelection();
+  }
   sound();
 });
 dialog.addEventListener('submit', (e) => {
   e.preventDefault();
   const data = new FormData(e.target);
   if (e.target.matches('#room-form')) return enterRoom(data);
-  if (!e.target.matches('#edit-profile') || social.me) return social.submit(e.target,data);
+  if (!e.target.matches('#edit-profile') || social.me) return social.submit(e.target, data);
   profile.name = data.get('name').trim() || 'Người chơi';
   profile.avatar = +data.get('avatar');
   save();
@@ -1010,7 +1149,9 @@ function suggest() {
     if (profile.motion)
       main
         .querySelector('[data-do="pass"]')
-        .animate([{ scale: 1 }, { scale: 1.06, filter: 'brightness(1.4)' }, { scale: 1 }], { duration: 460 });
+        .animate([{ scale: 1 }, { scale: 1.06, filter: 'brightness(1.4)' }, { scale: 1 }], {
+          duration: 460,
+        });
   } else {
     selection = [...hintChoices[hintIndex++ % hintChoices.length].cards];
   }
@@ -1041,7 +1182,7 @@ document.addEventListener('click', (e) => {
     case 'scores':
       return online ? showScores() : soloScores();
     case 'room-mode':
-      return roomAction('mode', {mode: el.dataset.mode});
+      return roomAction('mode', { mode: el.dataset.mode });
     case 'solo-mode':
       return start('tienlen', false, el.dataset.mode);
     case 'emoji':

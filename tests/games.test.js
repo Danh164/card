@@ -4,6 +4,8 @@ const {
   ranks,
   shuffle,
   points,
+  drawRisk,
+  estimateEquity,
   XiDach,
   Poker,
   evaluate,
@@ -22,6 +24,32 @@ const cards = (text) =>
 const move = (text) => combination(cards(text));
 const poker = (text) => evaluate(cards(text));
 const deal = (text) => cards(text).reverse();
+
+test('Xì dách draw risk counts only unseen cards and allows soft aces', () => {
+  assert.equal(drawRisk(cards('10s 6h'), cards('Qd')), Math.round((100 * 29) / 49));
+  assert.equal(drawRisk(cards('As 3h'), cards('7d')), 0);
+  assert.equal(drawRisk(cards('10s Kh'), cards('Ac')), Math.round((100 * 46) / 49));
+});
+
+test('Poker equity counts ties as half and covers the entire river range', () => {
+  assert.equal(estimateEquity(cards('3s 4h'), cards('10d Jd Qd Kd Ad')), 0.5);
+  assert.equal(estimateEquity(cards('Ad 4h'), cards('10d Jd Qd Kd 5c')), 1);
+});
+
+test('Tiến lên preserves the second straight and defends against a last card', () => {
+  const table = new TienLen(100, 0);
+  table.hands = [cards('3s 4s 5s 5h 6s 7h 8c 9s'), [null, null]];
+  const best = table.options()[0];
+  const rest = table.hands[0].filter((c) => !best.cards.includes(c));
+  assert.equal(best.name, 'Sảnh');
+  assert.equal(combination(rest).name, 'Sảnh');
+  table.hands = [cards('3s 8d Kh'), [null, null]];
+  assert.deepEqual(table.options()[0].cards, cards('3s'));
+  table.hands[1].pop();
+  assert.deepEqual(table.options()[0].cards, cards('Kh'));
+  table.hands[0] = cards('3s 4s 5s');
+  assert.equal(table.options()[0].n, 3);
+});
 
 test('shuffled deck contains the 52 different cards', () => {
   assert.deepEqual(

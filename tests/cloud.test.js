@@ -1,75 +1,97 @@
 'use strict';
 const assert = require('node:assert/strict');
 const test = require('node:test');
-const {PGlite}=require('@electric-sql/pglite');
-const {createCloudAccounts,progressOf}=require('../cloud-accounts');
-const {schema}=require('../cloud-db');
-const {randomBytes} = require('node:crypto');
+const { PGlite } = require('@electric-sql/pglite');
+const { createCloudAccounts, progressOf } = require('../cloud-accounts');
+const { schema } = require('../cloud-db');
+const { randomBytes } = require('node:crypto');
 
-const progress={coins:13100,stake:100,played:1,wins:{tienlen:1},history:[{id:'tienlen',mode:'count',delta:3100,at:Date.now()}],lastDiceBets:{taixiu:{stake:100,bet:[1,0]}}};
+const progress = {
+  coins: 13100,
+  stake: 100,
+  played: 1,
+  wins: { tienlen: 1 },
+  history: [{ id: 'tienlen', mode: 'count', delta: 3100, at: Date.now() }],
+  lastDiceBets: { taixiu: { stake: 100, bet: [1, 0] } },
+};
 
-test('Cloud backups only persist known fields and bounded game data',()=>{
-  const state=progressOf({...progress,foo:'secret',name:'untrusted',password:'untrusted'});
-  assert.equal(state.name,undefined);
-  assert.doesNotMatch(JSON.stringify(state),/secret|untrusted/);
-  for(const invalid of [{coins:-1},{history:[{id:'bad'}]},{stake:1},{played:'1'}])
-    assert.throws(()=>progressOf({...progress,...invalid}));
+test('Cloud backups only persist known fields and bounded game data', () => {
+  const state = progressOf({ ...progress, foo: 'secret', name: 'untrusted', password: 'untrusted' });
+  assert.equal(state.name, undefined);
+  assert.doesNotMatch(JSON.stringify(state), /secret|untrusted/);
+  for (const invalid of [
+    { coins: -1 },
+    { history: [null] },
+    { history: [{ id: 'bad' }] },
+    { stake: 1 },
+    { played: '1' },
+  ])
+    assert.throws(() => progressOf({ ...progress, ...invalid }), { status: 400 });
 });
 
-test('Postgres accounts survive function recycling and isolate sessions, saves, friends and invitations',async t=>{
-  const db=new PGlite();
-  t.after(()=>db.close());
-  for(const statement of schema)await db.exec(statement);
-  const query=async(text,args)=>(await db.query(text,args)).rows;
-  const create=()=>createCloudAccounts(query);
-  let request=create();
-  const password=randomBytes(18).toString('hex');
+test('Postgres accounts survive function recycling and isolate sessions, saves, friends and invitations', async (t) => {
+  const db = new PGlite();
+  t.after(() => db.close());
+  for (const statement of schema) await db.exec(statement);
+  const query = async (text, args) => (await db.query(text, args)).rows;
+  const create = () => createCloudAccounts(query);
+  let request = create();
+  const password = randomBytes(18).toString('hex');
   function client(username) {
-    const state={cookie:'',id:null};
-    state.post=async(action,fields={})=>{
-      const reply=await request({headers:{cookie:state.cookie}}, {username,password,action,player:state.id,...fields},
-        token=>{state.cookie='bv_session='+token});
-      if(reply.me)state.id=reply.me.id;
+    const state = { cookie: '', id: null };
+    state.post = async (action, fields = {}) => {
+      const reply = await request(
+        { headers: { cookie: state.cookie } },
+        { username, password, action, player: state.id, ...fields },
+        (token) => {
+          state.cookie = 'bv_session=' + token;
+        }
+      );
+      if (reply.me) state.id = reply.me.id;
       return reply;
     };
     return state;
   }
-  const a=client('ruby'), b=client('jade'), a2=client('Ruby');
-  const first=await a.post('register');
-  assert.equal(first.version,0);
+  const a = client('ruby'),
+    b = client('jade'),
+    a2 = client('Ruby');
+  const first = await a.post('register');
+  assert.equal(first.version, 0);
   await b.post('register');
-  await assert.rejects(a2.post('register'),{status:409});
-  await assert.rejects(a2.post('login',{password:'incorrect!'}),{status:401});
-  const {version}=await a.post('progress',{version:0,progress});
-  assert.equal(version,1);
-  request=create();
-  const login=await a2.post('login');
-  assert.equal(login.me.id,a.id);
-  assert.equal(login.progress.coins,13100);
-  await assert.rejects(a2.post('progress',{version:0,progress}),{status:409});
-  await assert.rejects(b.post('progress',{player:a.id,version:1,progress}),{status:401});
-  await a.post('profile',{name:'Hồng',avatar:3});
-  assert.equal((await a2.post('session')).me.name,'Hồng');
-  await a.post('request',{username:'jade'});
+  await assert.rejects(a2.post('register'), { status: 409 });
+  await assert.rejects(a2.post('login', { password: 'incorrect!' }), { status: 401 });
+  const { version } = await a.post('progress', { version: 0, progress });
+  assert.equal(version, 1);
+  request = create();
+  const login = await a2.post('login');
+  assert.equal(login.me.id, a.id);
+  assert.equal(login.progress.coins, 13100);
+  await assert.rejects(a2.post('progress', { version: 0, progress }), { status: 409 });
+  await assert.rejects(b.post('progress', { player: a.id, version: 1, progress }), { status: 401 });
+  await a.post('profile', { name: 'Hồng', avatar: 3 });
+  assert.equal((await a2.post('session')).me.name, 'Hồng');
+  await a.post('request', { username: 'jade' });
   await b.post('sync');
-  await b.post('accept',{username:'ruby'});
-  const snapshot=await a.post('sync');
-  assert.equal(snapshot.contacts[0].relation,'friend');
-  assert.equal(snapshot.others[0].status,'online');
-  assert.doesNotMatch(JSON.stringify(snapshot),/progress|hash|password|salt|token/);
-  const room={code:'ABCDEF',game:'baucua',username:'jade'};
-  await a.post('invite',room);
-  const {invites}=await b.post('sync');
-  const invite=invites[0].id;
-  await assert.rejects(a.post('join',{invite}),{status:400});
-  assert.equal((await b.post('join',{invite})).code,room.code);
-  await assert.rejects(b.post('join',{invite}),{status:400});
-  await a.post('invite',room);
-  await a.post('sync',{busy:true});
-  assert.equal((await b.post('sync')).invites.length,0);
-  const cookie=a.cookie;
+  await b.post('accept', { username: 'ruby' });
+  const snapshot = await a.post('sync');
+  assert.equal(snapshot.contacts[0].relation, 'friend');
+  assert.equal(snapshot.others[0].status, 'online');
+  assert.doesNotMatch(JSON.stringify(snapshot), /progress|hash|password|salt|token/);
+  const room = { code: 'ABCDEF', game: 'baucua', username: 'jade' };
+  await a.post('invite', room);
+  const { invites } = await b.post('sync');
+  const invite = invites[0].id;
+  await assert.rejects(a.post('join', { invite }), { status: 400 });
+  assert.equal((await b.post('join', { invite })).code, room.code);
+  await assert.rejects(b.post('join', { invite }), { status: 400 });
+  await a.post('invite', room);
+  await a.post('sync', { busy: true });
+  assert.equal((await b.post('sync')).invites.length, 0);
+  await a.post('sync', room);
+  assert.equal((await b.post('sync')).invites.length, 0);
+  const cookie = a.cookie;
   await a.post('logout');
-  a.cookie=cookie;
-  assert.equal((await a.post('session')).me,null);
-  assert.equal((await a2.post('session')).me.id,a.id);
+  a.cookie = cookie;
+  assert.equal((await a.post('session')).me, null);
+  assert.equal((await a2.post('session')).me.id, a.id);
 });

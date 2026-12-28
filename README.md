@@ -1,17 +1,21 @@
 # Bài Vui
 
-Mở [Bai-Vui.html](dist/Bai-Vui.html) trong trình duyệt để chơi. Tệp đã đóng gói chứa cả hình ảnh, phông chữ, âm thanh và mã trò chơi. Nếu vừa tải mã nguồn, dùng `npm ci` rồi `npm run build` để tạo tệp này. Bạn cũng có thể mở thẳng [index.html](index.html) để chơi với máy.
+Mở [Bài Vui trực tuyến](https://card-mu-amber.vercel.app/) để chơi và lưu tiến độ theo tài khoản. Muốn chơi ngoại tuyến, mở [Bai-Vui.html](dist/Bai-Vui.html) trong trình duyệt. Tệp đã đóng gói chứa cả hình ảnh, phông chữ, âm thanh và mã trò chơi. Nếu vừa tải mã nguồn, dùng `npm ci` rồi `npm run build` để tạo tệp này. Bạn cũng có thể mở thẳng [index.html](index.html) để chơi với máy.
 
 ## Đăng nhập, kết bạn và mời chơi
 
-Mở [Bài Vui trên máy chủ](http://localhost:3000/) sau khi chạy `npm start`. Trên điện thoại hoặc máy khác cùng Wi-Fi, dùng địa chỉ mạng in trong terminal. Mọi người cần mở cùng máy chủ.
+Dùng [trang đăng nhập](https://card-mu-amber.vercel.app/#taikhoan) trên Vercel. Nếu muốn chơi trong mạng nội bộ, chạy `npm start` và mở [Bài Vui trên máy chủ cục bộ](http://localhost:3000/). Trên điện thoại hoặc máy khác cùng Wi-Fi, dùng địa chỉ mạng in trong terminal. Mọi người cần mở cùng máy chủ.
 
 1. Chọn **Đăng nhập → Tạo tài khoản**. Tên đăng nhập dài 3–18 ký tự gồm chữ cái không dấu, số và dấu gạch dưới. Mật khẩu dài 8–128 ký tự. Chọn ảnh đại diện ở sảnh để đổi hồ sơ hoặc đăng xuất.
 2. Trong **Bạn bè**, nhập tên đăng nhập để kết bạn, kể cả khi người đó đang ngoại tuyến. Mục **Lời mời** cho phép đồng ý, từ chối hoặc hủy yêu cầu đã gửi.
 3. Chọn **Bạn bè → Online → Mời chơi**, rồi chọn trò. Game tạo phòng và gửi lời mời. Nếu đã có phòng, bấm **Mời người chơi** và chọn **Mời vào phòng**. Bạn có thể mời cả người chưa kết bạn đang rảnh.
 4. Người nhận chọn **Vào phòng** từ thông báo hoặc mục **Lời mời**. Lời mời có hiệu lực trong 90 giây và hết hiệu lực khi phòng đầy, đóng, bắt đầu ván hoặc người mời rời phòng.
 
-Tên đăng nhập, tên hiển thị, ảnh đại diện và trạng thái online hiển thị cho người đã đăng nhập trên cùng máy chủ. Hồ sơ và bạn bè được lưu trên máy chủ. Phiên đăng nhập kéo dài tối đa 7 ngày. Xu, lịch sử và thành tích chơi với máy được lưu riêng theo tài khoản trên từng trình duyệt.
+Tên đăng nhập, tên hiển thị, ảnh đại diện và trạng thái online hiển thị cho người đã đăng nhập trên cùng máy chủ. Hồ sơ và bạn bè được lưu trên máy chủ. Phiên đăng nhập kéo dài tối đa 7 ngày.
+
+Trên Vercel, đăng nhập trước khi chơi để đồng bộ xu ảo, thành tích, 50 kết quả gần nhất, mức cược lại và cài đặt chơi với máy. Đợi sảnh báo **Đã đồng bộ** trước khi đổi thiết bị. Khi mất mạng, giữ trang mở để thử lưu lại khi có kết nối hoặc nhấn **Thử lại**. Nếu hai máy cùng thay đổi tiến độ, máy có bản cũ sẽ báo **Có bản lưu mới**. Nhấn **Tải lại trang** để nhận bản trên máy chủ. Các thay đổi chưa lưu trên máy cũ sẽ bị bỏ qua.
+
+Tiến độ khách lưu riêng trong trình duyệt. Máy chủ Node cục bộ dùng kho tài khoản SQLite riêng, lưu tiến độ theo tài khoản trên từng trình duyệt. Dữ liệu cục bộ không tự chuyển sang Vercel.
 
 ## Chơi online bằng mã phòng
 
@@ -31,19 +35,22 @@ Chủ phòng cần giữ trang mở. Đóng hoặc tải lại trang chủ phòn
 
 ### Chọn cách kết nối
 
+- **Bản Vercel** dùng WebRTC cho phòng chơi và dịch vụ tài khoản để tìm bạn, xem ai online và gửi lời mời. Danh sách có thể mất vài giây để cập nhật. Chủ phòng phải giữ trình duyệt mở để điều hành ván chơi.
 - **Tệp HTML hoặc web tĩnh**. Chế độ khách dùng mã phòng và không cần đăng nhập. Hai bên có thể ở khác mạng. Mỗi người mở bản đóng gói cùng phiên bản, có Internet và trình duyệt hỗ trợ WebRTC. PeerJS Cloud giúp thiết lập kết nối. Trình duyệt chủ phòng giữ bộ bài, kiểm tra lượt và gửi cho từng khách phần bài được phép xem. Chỉ dùng với bạn bè tin cậy. Nếu mạng chặn WebRTC hoặc không liên lạc được với dịch vụ kết nối, hãy dùng máy chủ Node.
 - **Máy chủ Node**. Chạy `npm start` rồi mở `http://localhost:3000`. Thiết bị cùng Wi-Fi dùng địa chỉ mạng in trong terminal hoặc liên kết mời của chủ phòng. Mọi người phải kết nối tới cùng máy chủ. Máy chủ quản lý bộ bài và lượt chơi qua WebSocket. Chế độ này dùng được trong mạng nội bộ khi không có Internet sau khi cài các gói.
 - Phòng WebSocket và phòng WebRTC hoạt động độc lập. Nếu mã không tìm thấy, kiểm tra hai bên đã mở cùng loại bản chơi và chủ phòng còn ở bàn.
 
 ## Chơi với máy
 
-- **Xì dách** đấu với nhà cái. Bạn được dằn từ 16 điểm. Ngay cả khi bạn quắc, nhà cái vẫn rút đến ít nhất 17 điểm hoặc đủ 5 lá rồi mới so. Nếu cả hai cùng quắc thì hòa. Xì dách và Xì bàng được xét ngay sau khi chia.
-- **Poker Texas Hold’em** đấu tay đôi. Bạn có thể xem, theo, tố, tất tay hoặc bỏ bài. Khi so bài, năm lá tạo thành bộ thắng sáng lên.
+Trong sảnh, chọn **Chơi lại** bên dưới lời chào để mở nhanh trò vừa chơi. Đổi **Mức chơi** ở cuối sảnh. Gợi ý trong ván chỉ dùng thông tin đã lộ. Bạn có thể tắt gợi ý Xì dách và Poker trong **Cài đặt**.
+
+- **Xì dách** đấu với nhà cái. Bạn được dằn từ 16 điểm. Nhấn tỷ lệ quắc để xem rủi ro rút lá tiếp theo. Ngay cả khi bạn quắc, nhà cái vẫn rút đến ít nhất 17 điểm hoặc đủ 5 lá rồi mới so. Nếu cả hai cùng quắc thì hòa. Xì dách và Xì bàng được xét ngay sau khi chia.
+- **Poker Texas Hold’em** đấu tay đôi. Bạn có thể xem, theo, tố, tất tay hoặc bỏ bài. Nhấn **Phân tích bài** hoặc **Hòa vốn** để xem phần tổng cược kỳ vọng khi so bài với một tay bài ngẫu nhiên. Máy tính trên 320 lượt chia mô phỏng, hoặc xét mọi cặp bài có thể có của đối thủ khi đã mở đủ 5 lá chung. Khi so bài, năm lá tạo thành bộ thắng sáng lên.
 - **Tiến lên miền Nam** đấu với ba máy. Chọn **Theo ván** để mỗi người thua trả một lần mức chơi hoặc **Đếm lá** để trả theo số lá còn lại nhân mức chơi. Chạm từng lá hoặc vuốt ngang để chọn cả dãy.
 - **Tài xỉu** dùng tổng ba viên xúc xắc. Xỉu từ 4 đến 10, Tài từ 11 đến 17. Ba viên giống nhau thì cả hai cửa thua. Cửa đúng lãi bằng số xu đã đặt.
 - **Bầu cua** có sáu hình Nai, Bầu, Cua, Cá, Gà, Tôm. Đặt được nhiều ô. Mỗi lần hình xuất hiện, bạn lãi thêm một lần mức đã đặt ở ô đó. Ô không xuất hiện mất phần đã đặt.
 
-Ở hai trò xúc xắc, chạm nhiều lần để thêm phỉnh, tối đa 10 phỉnh mỗi người mỗi ván. Chọn **Hoàn tác** để rút phỉnh gần nhất, **Lắc ngay** để xem kết quả. Mỗi phỉnh bằng mức chơi trong **Cài đặt**.
+Ở hai trò xúc xắc, chạm nhiều lần để thêm phỉnh, tối đa 10 phỉnh mỗi người mỗi ván. Chọn **Hoàn tác** để rút phỉnh gần nhất, **Xóa hết** để bỏ toàn bộ phỉnh đã chọn hoặc **Lắc ngay** để xem kết quả. Mỗi phỉnh bằng mức chơi trong **Cài đặt**.
 
 Chọn **Cược lại** sau khi có kết quả hoặc trong lúc đặt cược để khôi phục số xu hay điểm ở từng cửa của ván trước. Nút này thay thế các phỉnh đang chọn. Bạn vẫn có thể chỉnh rồi bấm **Lắc ngay** hoặc **Chốt cược**. Khi chơi online, chọn **Cược lại** ở màn hình kết quả cũng báo bạn đã sẵn sàng chơi tiếp. Cược chỉ được ghi nhận khi bạn chốt trong ván mới.
 
@@ -55,6 +62,8 @@ Khi chơi với máy hoặc online, các lá sáng có thể tham gia một nư�
 
 Trong **Xếp bài**, chọn tăng dần, giảm dần, gom đôi, gom sảnh hoặc theo chất. Trình duyệt ghi nhớ cách xếp cho ván sau. Việc xếp bài chỉ thay đổi thứ tự hiển thị của bạn và giữ nguyên các lá đã chọn.
 
+Máy cân nhắc số lượt cần để đánh hết phần bài còn lại và cách chặn đối thủ còn một lá. Khi chơi với máy, bật **Cài đặt → Tự bỏ lượt khi không thể chặn** để bỏ qua những lượt không có nước hợp lệ.
+
 Mỗi người bắt đầu với 10.000 xu ảo. Nhận thêm 1.000 xu mỗi ngày hoặc bổ sung miễn phí khi thiếu xu vào ván. Chơi đếm lá cần đủ xu cho tối đa 13 lá. Hồ sơ, xu, thành tích và 50 kết quả gần nhất được lưu trong trình duyệt nếu được phép. Các địa chỉ web hoặc tệp khác nhau có thể lưu dữ liệu riêng.
 
 Mở **Hướng dẫn** hoặc nút ⓘ ở bàn để xem luật theo chế độ. Trong **Cài đặt** có công tắc âm thanh tổng, nhạc nền, hiệu ứng âm thanh và chuyển động. Khi chơi với máy, bạn còn có thể đổi tốc độ và mức xu cho ván sau.
@@ -65,11 +74,18 @@ Dùng Node.js 24 trở lên để chạy máy chủ với SQLite tích hợp.
 
 - `npm ci` cài các gói theo tệp khóa.
 - `npm run dev` chạy Vite và WebSocket cho phát triển.
-- `npm test` kiểm tra luật chơi, bài riêng, lượt, thời gian, điểm, ván tiếp theo và kết nối giữa hai máy khách.
+- `npm test` kiểm tra luật chơi, gợi ý, bài riêng, lượt, thời gian, điểm, ván tiếp theo, kết nối giữa hai máy khách và tài khoản. Các kiểm thử Postgres dùng PGlite và không cần truy cập Neon.
 - `npm run build` tạo `dist/index.html` và `dist/Bai-Vui.html`. Trên Vercel, sử dụng lệnh này cho **Build Command** và `dist` cho **Output Directory**. Hai trang đều dùng WebRTC.
 - `npm start` đóng gói rồi chạy máy chủ Node. Có thể đặt biến môi trường `PORT`. Dữ liệu tài khoản nằm trong `~/.bai-vui/accounts.sqlite`. Đặt `BAIVUI_DB` để dùng đường dẫn khác, trên ổ đĩa bền vững ngoài thư mục web. Mật khẩu được băm bằng scrypt với salt riêng. Phiên dùng cookie HttpOnly.
 - Để mở dịch vụ trên Internet, dùng HTTPS, chuyển `/api/account` và hai kết nối WebSocket `/play`, `/social` tới cùng một tiến trình Node, giữ nguyên Host. Địa chỉ HTTP nội bộ chỉ dành cho phát triển hoặc mạng tin cậy.
-- Trang tĩnh trên Vercel không tự chạy dịch vụ tài khoản. Nếu đã có máy chủ Bài Vui riêng, đặt biến `BAIVUI_SERVER_URL` thành địa chỉ gốc HTTPS của máy chủ khi chạy `npm run build`. Nút đăng nhập trên trang tĩnh sẽ dẫn đến máy chủ đó.
+
+### Tài khoản trên Vercel
+
+Triển khai từ thư mục gốc dự án, gồm [vercel.json](vercel.json) và hàm [api/account.js](api/account.js). Kết nối Neon Postgres qua Vercel Marketplace với môi trường Production để cấp `DATABASE_URL`, sau đó triển khai lại. Hàm cũng nhận `POSTGRES_URL`. Bản dựng chỉ chèn cờ bật tài khoản. Giữ chuỗi kết nối trong biến môi trường máy chủ.
+
+Trình duyệt gửi yêu cầu đến `/api/account` trên cùng tên miền. [cloud-db.js](cloud-db.js) khởi tạo các bảng `bv_*` khi cần. [cloud-accounts.js](cloud-accounts.js) xử lý tài khoản, phiên, bạn bè, lời mời và phiên bản tiến độ. Cả hai máy chủ đều băm mật khẩu bằng scrypt với salt riêng. Trên Vercel, cookie phiên dùng HttpOnly, Secure và SameSite=Lax.
+
+Chỉ cấp cơ sở dữ liệu riêng cho Preview nếu cần kiểm thử đăng nhập. Khi không có cơ sở dữ liệu, bản tĩnh cho phép chơi với máy hoặc qua mã phòng. Nút đăng nhập dẫn đến trang trực tuyến. Có thể đổi đích bằng biến `BAIVUI_SERVER_URL` trỏ tới địa chỉ gốc HTTPS khi đóng gói.
 
 [games.js](games.js) xử lý luật. [rooms.js](rooms.js) điều hành phòng và tạo trạng thái riêng cho mỗi ghế. [network.js](network.js) xử lý kết nối. [server.js](server.js) cung cấp máy chủ WebSocket. [app.js](app.js) và [online.js](online.js) điều khiển giao diện. [effects.js](effects.js) và [audio.js](audio.js) xử lý chuyển động và âm thanh.
 

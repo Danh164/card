@@ -21,9 +21,7 @@ const diceTable = (() => {
 
   // Room bets stay local to this connection. Solo bets belong to the active profile.
   function previousBet() {
-    const last = online
-      ? roomBet?.connection === connection && roomBet
-      : profile.lastDiceBets[game.id];
+    const last = online ? roomBet?.connection === connection && roomBet : profile.lastDiceBets[game.id];
     if (Number.isSafeInteger(last?.stake) && last.stake > 0 && Cards.Dice.validBet(game.id, last.bet))
       return last;
   }
@@ -40,7 +38,7 @@ const diceTable = (() => {
     if (!last || (!done && game.bets[0]) || (online && done && memberAt(0).ready)) return;
     // A change of chip denomination must never silently change the amount wagered.
     const stake = done && !online ? profile.stake : game.stake;
-    const bet = last.bet.map((n) => n * last.stake / stake);
+    const bet = last.bet.map((n) => (n * last.stake) / stake);
     if (!Cards.Dice.validBet(game.id, bet)) {
       return notify('Đổi mức chơi về ' + money(last.stake) + ' xu để cược lại đúng số xu từng cửa.');
     }
@@ -141,7 +139,10 @@ const diceTable = (() => {
         ? 'Đã đặt ' + amount(picks.length) + ' · ' + picks.length + '/' + limit() + ' phỉnh'
         : 'Chạm vào cửa để đặt ' + amount(1) + ' mỗi lần';
       if (picks.length > 1)
-        status.insertAdjacentHTML('beforeend','<button class="clear-chips" data-do="dice-clear">Xóa hết</button>');
+        status.insertAdjacentHTML(
+          'beforeend',
+          '<button class="clear-chips" data-do="dice-clear">Xóa hết</button>'
+        );
       controls.innerHTML =
         button('dice-undo', 'Hoàn tác', 'secondary', !picks.length) +
         repeatButton() +

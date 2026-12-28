@@ -37,8 +37,7 @@ const Cards = (() => {
   function drawRisk(hand, exposed = []) {
     const seen = new Set([...hand, ...exposed]);
     let busts = 0;
-    for (let c = 0; c < 52; c++)
-      if (!seen.has(c) && points([...hand, c]).total > 21) busts++;
+    for (let c = 0; c < 52; c++) if (!seen.has(c) && points([...hand, c]).total > 21) busts++;
     return Math.round((100 * busts) / (52 - seen.size));
   }
   class XiDach {
@@ -467,32 +466,32 @@ const Cards = (() => {
   // the fewest legal plays. Always covering its first card avoids permutations.
   function rankPlays(hand, all, legal, danger) {
     if (legal.length < 2) return legal;
-    const index = new Map(hand.map((c,i) => [c,1 << i]));
+    const index = new Map(hand.map((c, i) => [c, 1 << i]));
     const masks = new Map();
     const groups = hand.map(() => []);
     for (const move of all) {
-      const mask = move.cards.reduce((m,c) => m | index.get(c),0);
-      masks.set(move,mask);
-      groups[31-Math.clz32(mask & -mask)].push(mask);
+      const mask = move.cards.reduce((m, c) => m | index.get(c), 0);
+      masks.set(move, mask);
+      groups[31 - Math.clz32(mask & -mask)].push(mask);
     }
     const cache = new Uint8Array(1 << hand.length);
     function minimum(mask) {
       if (!mask || cache[mask]) return cache[mask];
       let best = hand.length;
-      for (const part of groups[31-Math.clz32(mask & -mask)]) {
+      for (const part of groups[31 - Math.clz32(mask & -mask)]) {
         if ((part & mask) !== part) continue;
-        best = Math.min(best,1 + minimum(mask ^ part));
+        best = Math.min(best, 1 + minimum(mask ^ part));
         if (best === 1) break;
       }
-      return cache[mask] = best;
+      return (cache[mask] = best);
     }
     const order = new Map();
     for (const move of legal) {
-      const left = minimum(cache.length - 1 ^ masks.get(move));
+      const left = minimum((cache.length - 1) ^ masks.get(move));
       const risk = danger && move.n === 1 ? 650 - 10 * move.high : move.high;
       order.set(move, left ? left * 80 + risk + move.bomb * 28 - move.n * 4 : -10000);
     }
-    return legal.sort((a,b) => order.get(a) - order.get(b));
+    return legal.sort((a, b) => order.get(a) - order.get(b));
   }
 
   class TienLen {
@@ -525,8 +524,13 @@ const Cards = (() => {
       if (this.turn < 0) return [];
       const hand = this.hands[this.turn];
       const all = moves(hand);
-      const danger = this.hands.some((h,i) => i !== this.turn && !this.passed.has(i) && h.length === 1);
-      return rankPlays(hand, all, all.filter(m => this.legal(m)), danger);
+      const danger = this.hands.some((h, i) => i !== this.turn && !this.passed.has(i) && h.length === 1);
+      return rankPlays(
+        hand,
+        all,
+        all.filter((m) => this.legal(m)),
+        danger
+      );
     }
     play(cards) {
       const i = this.turn;

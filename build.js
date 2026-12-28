@@ -17,7 +17,10 @@ const licenses = ['nunito', 'montserrat'].map((name) => read('assets/fonts/' + n
 licenses.push(read('node_modules/peerjs/LICENSE'));
 let source = read('index.html');
 // Only deployments with a backing service should call the same-origin account function.
-if (process.env.BAIVUI_CLOUD === '1' || (process.env.VERCEL && (process.env.DATABASE_URL || process.env.POSTGRES_URL))) {
+if (
+  process.env.BAIVUI_CLOUD === '1' ||
+  (process.env.VERCEL && (process.env.DATABASE_URL || process.env.POSTGRES_URL))
+) {
   source = source.replace('<head>', '<head><meta name="bai-vui-cloud" content="1">');
 }
 // A static distribution can point players to a separately hosted game server.
@@ -36,7 +39,9 @@ const html = source
     '</body>',
     () =>
       scripts
-        .map((file) => '<script>\n' + read(file).replace(/^\/\/# sourceMappingURL=.*$/gm, '') + '</script>\n')
+        .map(
+          (file) => '<script>\n' + read(file).replace(/^\/\/# sourceMappingURL=.*$/gm, '') + '</script>\n'
+        )
         .join('') + '</body>'
   )
   .replace(/assets\/[\w/-]+\.(?:woff2|webp|svg|mp3|wav)/g, inlineAsset)

@@ -42,13 +42,17 @@ function connect(url) {
       return await sql.query(text, params);
     } catch (error) {
       if (error.code !== '42P01') throw error;
-      setup ??= sql.transaction([
-        sql.query('SELECT pg_advisory_xact_lock(204567183)'),
-        ...schema.map((q) => sql.query(q))
-      ]).finally(() => { setup = null; });
+      setup ??= sql
+        .transaction([
+          sql.query('SELECT pg_advisory_xact_lock(204567183)'),
+          ...schema.map((q) => sql.query(q)),
+        ])
+        .finally(() => {
+          setup = null;
+        });
       await setup;
       return sql.query(text, params);
     }
   };
 }
-module.exports = {schema,connect};
+module.exports = { schema, connect };
