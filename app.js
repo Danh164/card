@@ -1447,7 +1447,8 @@ document.addEventListener('click', (e) => {
   if (action.startsWith('dice-')) return diceTable.click(action, Number(el.dataset.i), el);
   if (main.contains(el)) tableFX.skip();
   if (action === 'select' || action === 'complete') sound('select');
-  else if (action !== 'sound' && action !== 'start' && action !== 'sort') sound();
+  else if (action !== 'sound' && action !== 'start' && action !== 'sort')
+    sound(game?.id === 'bass' && el.closest('.bass-unit') ? 'bass-key' : 'tap');
   switch (action) {
     case 'solo':
     case 'online':

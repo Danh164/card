@@ -10,13 +10,14 @@ const arcade = 'assets/audio/bass-arcade.mp3';
 const flush = () => new Promise(setImmediate);
 
 function setup({ local = false, webAudio = true, delayedBass } = {}) {
-  const sources = [], media = [], gains = [], listeners = {};
+  const sources = [], media = [], gains = [], oscillators = [], listeners = {};
   class Gain {
     constructor() {
       this.gain = {
         value: 0,
         setValueAtTime: (v) => { this.gain.value = v; },
         setTargetAtTime: (v) => { this.gain.value = v; },
+        linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {},
         cancelScheduledValues() {},
       };
       gains.push(this);
@@ -25,7 +26,7 @@ function setup({ local = false, webAudio = true, delayedBass } = {}) {
     disconnect() {}
   }
   class AudioContext {
-    constructor() { this.currentTime = 1; this.state = 'running'; this.destination = {}; }
+    constructor() { this.currentTime = 1; this.state = 'running'; this.destination = {}; this.sampleRate = 44100; }
     createGain() { return new Gain(); }
     createBufferSource() {
       const source = {
@@ -34,6 +35,21 @@ function setup({ local = false, webAudio = true, delayedBass } = {}) {
         stop() { this.stopped = true; },
       };
       return source;
+    }
+    createOscillator() {
+      const osc = {
+        frequency: { setValueAtTime() {}, exponentialRampToValueAtTime() {} },
+        connect(next) { return next; }, disconnect() {},
+        start() { oscillators.push(this); }, stop() {},
+      };
+      return osc;
+    }
+    createBuffer(channels, length) {
+      const noise = new Float32Array(length);
+      return { getChannelData: () => noise };
+    }
+    createBiquadFilter() {
+      return { frequency: {}, Q: {}, connect(next) { return next; }, disconnect() {} };
     }
     decodeAudioData(asset) { return Promise.resolve(asset); }
     resume() { this.state = 'running'; return Promise.resolve(); }
@@ -55,7 +71,7 @@ function setup({ local = false, webAudio = true, delayedBass } = {}) {
     }), setTimeout, console,
   });
   vm.runInContext(code + '\nthis.soundtrackAPI = soundtrack;', ctx);
-  return { ctx, api: ctx.soundtrackAPI, sources, media, gains, listeners };
+  return { ctx, api: ctx.soundtrackAPI, sources, media, gains, oscillators, listeners };
 }
 
 test('Bass has its own looping track, other screens keep lounge music', async () => {
@@ -138,4 +154,33 @@ test('local and no-WebAudio fallback switch music and respect mute', () => {
     assert.equal(media[1].paused, true);
     assert.equal(media[2].url, lounge);
   }
+});
+
+test('cabinet effects have separate oscillator voices and obey sound settings and game scope', async () => {
+  const { ctx, api, oscillators, gains } = setup();
+  ctx.game = { id: 'bass' };
+  api.play();
+  await flush();
+  ctx.profile.effects = true;
+  api.sync();
+  assert.equal(gains[2].gain.value, 1);
+  const events = ['bass-key','bass-start','bass-tick','bass-tick-slow','bass-stop','bass-extra','bass-win','bass-loss','bass-even','bass-pay'];
+  for (const event of events) {
+    const before = oscillators.length;
+    api.play(event);
+    assert.ok(oscillators.length > before, event + ' must produce audio');
+  }
+  assert.ok(oscillators.some(osc => osc.type === 'square'));
+  assert.ok(oscillators.some(osc => osc.type === 'triangle'));
+  const count = oscillators.length;
+  ctx.profile.effects = false;
+  api.sync();
+  api.play('bass-win');
+  assert.equal(oscillators.length, count);
+  ctx.profile.effects = true;
+  ctx.game = { id: 'poker' };
+  api.sync();
+  assert.equal(gains[2].gain.value, 0);
+  api.play('bass-key');
+  assert.equal(oscillators.length, count, 'cabinet sounds must remain in Bass');
 });

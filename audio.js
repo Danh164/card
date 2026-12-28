@@ -10,6 +10,7 @@ const soundtrack = (() => {
   };
   let ctx,
     effects,
+    bassEffects,
     music,
     started = false,
     musicKey,
@@ -98,6 +99,7 @@ const soundtrack = (() => {
     }
     if (!ctx) return;
     effects.gain.setTargetAtTime(enabled && profile.effects ? 0.68 : 0, ctx.currentTime, 0.012);
+    bassEffects.gain.setTargetAtTime(key === 'bassMusic' ? 1 : 0, ctx.currentTime, 0.012);
     if (enabled && ctx.state === 'suspended') ctx.resume().catch(() => {});
   }
 
@@ -109,7 +111,9 @@ const soundtrack = (() => {
         ctx = new Context();
         effects = ctx.createGain();
         music = ctx.createGain();
-        effects.gain.value = music.gain.value = 0;
+        bassEffects = ctx.createGain();
+        effects.gain.value = music.gain.value = bassEffects.gain.value = 0;
+        bassEffects.connect(effects);
         effects.connect(ctx.destination);
         music.connect(ctx.destination);
       } catch {
@@ -159,11 +163,110 @@ const soundtrack = (() => {
     osc.start(t);
     osc.stop(t + duration);
   }
+
+  // Original cabinet-style synthesis: short pulse-wave beeps and filtered
+  // relay/button noise. Sound events do not read stakes or change game rules.
+  let cabinetNoise;
+  function cabinetTone(from, to, duration, delay = 0, gain = 0.045, wave = 'square') {
+    if (!ctx || !bassEffects) return;
+    const osc = ctx.createOscillator(), level = ctx.createGain();
+    const t = ctx.currentTime + delay;
+    osc.type = wave;
+    osc.frequency.setValueAtTime(from, t);
+    osc.frequency.exponentialRampToValueAtTime(to, t + duration);
+    level.gain.setValueAtTime(0, t);
+    level.gain.linearRampToValueAtTime(gain, t + Math.min(0.004, duration * 0.25));
+    level.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+    osc.connect(level).connect(bassEffects);
+    osc.onended = () => { osc.disconnect(); level.disconnect(); };
+    osc.start(t);
+    osc.stop(t + duration + 0.003);
+  }
+  function cabinetClick(duration, delay = 0, gain = 0.05, frequency = 1800) {
+    if (!ctx || !bassEffects) return;
+    if (!cabinetNoise) {
+      cabinetNoise = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * 0.25), ctx.sampleRate);
+      const data = cabinetNoise.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    }
+    const src = ctx.createBufferSource(), filter = ctx.createBiquadFilter(), level = ctx.createGain();
+    const t = ctx.currentTime + delay;
+    src.buffer = cabinetNoise;
+    filter.type = 'bandpass';
+    filter.frequency.value = frequency;
+    filter.Q.value = 0.85;
+    level.gain.setValueAtTime(gain, t);
+    level.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+    src.connect(filter).connect(level).connect(bassEffects);
+    src.onended = () => { src.disconnect(); filter.disconnect(); level.disconnect(); };
+    src.start(t, Math.random() * Math.max(0, 0.25 - duration));
+    src.stop(t + duration);
+  }
+  function cabinetSound(kind) {
+    if (!ctx) {
+      // Older browsers without WebAudio keep the existing sample feedback.
+      if (kind === 'bass-win' || kind === 'bass-pay') sample('coins', 0.45);
+      else if (kind === 'bass-key' || kind === 'bass-start' || kind === 'bass-stop') sample('card', 0.32);
+      return;
+    }
+    switch (kind) {
+      case 'bass-key':
+        cabinetClick(0.045, 0, 0.105, 1300);
+        cabinetTone(180, 85, 0.045, 0, 0.075, 'triangle');
+        cabinetTone(720, 610, 0.055, 0.018, 0.035);
+        break;
+      case 'bass-start':
+        cabinetClick(0.065, 0, 0.08, 1050);
+        cabinetTone(330, 490, 0.105, 0, 0.047);
+        cabinetTone(650, 900, 0.10, 0.095, 0.044);
+        break;
+      case 'bass-tick':
+        cabinetTone(980, 770, 0.023, 0, 0.044);
+        cabinetClick(0.016, 0, 0.028, 2600);
+        break;
+      case 'bass-tick-slow':
+        cabinetTone(700, 470, 0.05, 0, 0.043);
+        cabinetClick(0.036, 0, 0.04, 1800);
+        break;
+      case 'bass-stop':
+        cabinetClick(0.105, 0, 0.12, 740);
+        cabinetTone(170, 51, 0.135, 0, 0.09, 'triangle');
+        cabinetTone(570, 290, 0.105, 0.035, 0.048);
+        break;
+      case 'bass-extra':
+        cabinetTone(760, 760, 0.055, 0, 0.041);
+        cabinetTone(940, 940, 0.065, 0.07, 0.038);
+        break;
+      case 'bass-win':
+        // Brief, original electronic result cue, no extended payout sequence.
+        [523.25, 659.25, 587.33, 783.99].forEach((hz, i) =>
+          cabinetTone(hz, hz, i === 3 ? 0.19 : 0.105, 0.13 + i * 0.105, 0.045));
+        cabinetTone(261.63, 261.63, 0.19, 0.445, 0.036, 'triangle');
+        cabinetClick(0.065, 0.445, 0.038, 3300);
+        break;
+      case 'bass-loss':
+        cabinetTone(460, 360, 0.12, 0.12, 0.039, 'triangle');
+        cabinetTone(260, 160, 0.16, 0.235, 0.036, 'triangle');
+        break;
+      case 'bass-even':
+        cabinetTone(400, 400, 0.065, 0.13, 0.036);
+        cabinetTone(400, 400, 0.065, 0.23, 0.031);
+        break;
+      case 'bass-pay':
+        cabinetClick(0.05, 0, 0.065, 1550);
+        cabinetTone(620, 620, 0.075, 0.06, 0.037);
+        break;
+    }
+  }
   function play(kind = 'tap') {
     if (!profile.sound || document.hidden) return;
     if (!started) load();
     else if (local || !ctx || ctx.state === 'suspended') sync();
     if (!profile.effects) return;
+    if (kind.startsWith('bass-')) {
+      if (game?.id === 'bass') cabinetSound(kind);
+      return;
+    }
     switch (kind) {
       case 'deal':
         [1.04, 1.18, 0.96, 1.1].forEach((rate, i) => sample('card', 0.5, rate, 0.085 * i));

@@ -66,7 +66,7 @@ const diceTable = (() => {
       return notify('Không đủ xu để cược lại ' + money(total(last)) + ' xu.');
     group = spots()[bet.findIndex(Boolean)].group || 0;
     picks = bet.flatMap((n, i) => Array(n).fill(i));
-    sound('chips');
+    if (game.id !== 'bass') sound('chips');
     panel();
   }
 
@@ -330,9 +330,9 @@ const diceTable = (() => {
     }
     if (main.classList.contains('rolling')) return;
     if (game.id === 'bass') {
+      sound('bass-key');
       if (action === 'dice-table') return bassMachine.paytable(anchor);
       if (action === 'dice-choice') return bassMachine.decide(anchor.dataset.side, refreshBass);
-      sound('key');
     }
     if (action === 'dice-slip') return slip(anchor);
     if (action === 'dice-repeat') return repeat();
@@ -350,10 +350,10 @@ const diceTable = (() => {
       if (game.id !== 'bass') sound('chips');
     } else if (action === 'dice-clear') {
       picks = [];
-      sound('tap');
+      if (game.id !== 'bass') sound('tap');
     } else if (action === 'dice-undo') {
       picks.pop();
-      sound('tap');
+      if (game.id !== 'bass') sound('tap');
     }
     panel();
   }

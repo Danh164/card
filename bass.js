@@ -236,7 +236,7 @@ const bassMachine = (() => {
       label.textContent =
         (g.side === 'small' ? 'Nhỏ' : 'Lớn') + ' · ' + (game.delta ? 'Đúng ×2' : 'Mất lãi');
     }
-    if (justGuessed) sound(g.number ? (game.delta ? 'win' : 'lose') : 'coins');
+    if (justGuessed) sound(g.number ? (game.delta > 0 ? 'bass-win' : 'bass-loss') : 'bass-pay');
     const result = !locked ? 'Không đặt' : game.delta > 0 ? 'Lãi' : game.delta < 0 ? 'Lỗ' : 'Hòa vốn';
     status.innerHTML = `<strong class="${game.delta < 0 ? 'minus' : 'plus'}">${result} ${locked ? signed(game.delta) + unit() : ''}</strong>`;
     if (eligible) status.innerHTML += '<span>PAY giữ lãi · Nhỏ 1–6 / Lớn 8–13</span>';
@@ -261,15 +261,24 @@ const bassMachine = (() => {
     const result = game.dice;
     const label = main.querySelector('.roll-label');
     const wallet = header.querySelector('.balance b');
+    let stopped = false, revealed = false;
+    function stopCircuit() {
+      if (stopped) return;
+      stopped = true;
+      sound('bass-stop');
+    }
     function reveal() {
-      if (!lights[0].isConnected) return;
+      if (revealed || !lights[0].isConnected) return;
+      revealed = true;
+      stopCircuit();
       main.classList.remove('rolling');
       lights.forEach((el, i) => el.classList.toggle('lit', result.includes(i)));
       if (wallet?.isConnected) wallet.textContent = money(profile.coins);
       refresh();
-      sound(game.delta > 0 ? 'win' : game.delta < 0 ? 'lose' : 'tap');
+      sound(game.delta > 0 ? 'bass-win' : game.delta < 0 ? 'bass-loss' : 'bass-even');
     }
     if (!rolling) return reveal();
+    sound('bass-start');
     refresh();
     if (wallet) wallet.textContent = money(profile.coins - game.delta);
     let index = -1,
@@ -294,15 +303,16 @@ const bassMachine = (() => {
         index = step % 24;
         lights[index].classList.add('lit');
         label.textContent = ring[index].bonus || spots[ring[index].id].name;
-        sound('tick');
+        if (x < 1) sound(x > 0.72 || steps - step <= 6 ? 'bass-tick-slow' : 'bass-tick');
       }
       if (x === 1) {
+        stopCircuit();
         if (extra === result.length - 1) return reveal();
         if (now - start - duration >= extra * 540) {
           extra++;
           lights[result[extra]].classList.add('lit');
           label.textContent = ring[stop].bonus + ' +' + extra;
-          sound('coins');
+          sound('bass-extra');
         }
       }
       requestAnimationFrame(run);
