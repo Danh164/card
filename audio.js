@@ -110,6 +110,13 @@ const soundtrack = (() => {
       case 'deal':
         [1.04, 1.18, 0.96, 1.1].forEach((rate, i) => sample('card', 0.5, rate, 0.085 * i));
         break;
+      case 'slide':
+        sample('card', 0.4, 1.02 + Math.random() * 0.13);
+        break;
+      case 'flip':
+        sample('card', 0.38, 0.78);
+        tone(155, 68, 0.115, 0.182, 0.085);
+        break;
       case 'card':
         sample('card', 0.62, 0.93 + Math.random() * 0.22);
         break;

@@ -412,97 +412,6 @@
   }
 }
 
-/* Lacquered rail, felt markings and turn indicators */
-.room {
-  --table: #058e73;
-  --edge: #013735;
-}
-.room.poker {
-  --table: #694bb4;
-  --edge: #28144e;
-}
-.room.tienlen {
-  --table: #c1444b;
-  --edge: #531029;
-}
-.in-game .sky {
-  opacity: 0.52;
-}
-.felt {
-  --rail: 10px;
-  background:
-    radial-gradient(ellipse at 50% 40%, transparent 40%, #05061640),
-    radial-gradient(ellipse at 50% 49%, var(--table), var(--edge) 98%);
-  box-shadow:
-    0 0 0 2px #ffdc94,
-    0 0 0 var(--rail) #151637,
-    0 0 0 calc(var(--rail) + 2px) #b3814d,
-    0 7px 0 calc(var(--rail) + 4px) #090d24,
-    0 21px 45px #0009,
-    inset 0 0 0 4px #140b2944,
-    inset 0 0 54px #0009;
-}
-.felt:before {
-  background:
-    repeating-linear-gradient(48deg, #ffffff17 0 1px, transparent 1px 3px),
-    repeating-linear-gradient(-48deg, #ffffff0c 0 1px, transparent 1px 3px);
-}
-.felt:after {
-  border: 1px solid #fff6c453;
-  box-shadow:
-    0 0 0 4px #fff4d117,
-    0 0 15px #fffbc00a,
-    inset 0 0 26px #290a3324;
-}
-.inlay {
-  position: absolute;
-  z-index: -1;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  inset: 0 7%;
-  color: #fff4c0;
-  opacity: 0.14;
-  font:
-    clamp(46px, 7vw, 96px)/1 Georgia,
-    serif;
-  pointer-events: none;
-}
-.inlay span {
-  display: grid;
-  place-items: center;
-  width: 1.5em;
-  height: 1.5em;
-  border-radius: 50%;
-  border: 1px solid;
-  outline: 2px dashed;
-  outline-offset: 5px;
-  transform: rotate(-12deg);
-}
-.inlay span:nth-child(2),
-.inlay span:nth-child(3) {
-  display: none;
-}
-.inlay span:last-child {
-  transform: rotate(12deg);
-}
-.poker .inlay span:first-child,
-.tienlen .inlay span:last-child {
-  display: none;
-}
-.poker .inlay span:nth-child(2),
-.tienlen .inlay span:nth-child(3) {
-  display: grid;
-}
-.room .inlay:after {
-  content: '';
-  position: absolute;
-  inset: 13% 21%;
-  border-radius: 100%;
-  border: 2px solid #fff5bc70;
-  outline: 1px solid #fff5bc48;
-  outline-offset: 6px;
-}
 .seat {
   position: relative;
 }
@@ -550,31 +459,6 @@
     scale: 1.12;
   }
 }
-.dealing .hand .card {
-  animation: none;
-}
-.card:not(.back, .empty) {
-  box-shadow:
-    inset 0 0 0 1px #bec5d6,
-    0 0.027em 0 #aba6b7,
-    0 0.065em 0.11em #13062066;
-}
-.back {
-  background:
-    repeating-linear-gradient(45deg, #9ecfff3b 0 1px, transparent 1px 7px),
-    repeating-linear-gradient(-45deg, #9ecfff3b 0 1px, transparent 1px 7px),
-    linear-gradient(155deg, #0d1251, #2949b6 50%, #0f1153);
-  color: #ffe38a;
-  box-shadow:
-    inset 0 0 0 0.043em #ffefbf,
-    inset 0 0 0 0.064em #ad782c,
-    0 0.03em #aa9e97,
-    0 0.06em 0.14em #03031870;
-}
-.back span {
-  border-color: #ffdd74;
-  background: linear-gradient(#435bc2, #0f1047);
-}
 .own .card[aria-pressed='true'] {
   box-shadow:
     0 0 0 3px var(--yellow),
@@ -585,13 +469,6 @@
 .own button.card {
   touch-action: pan-y;
   cursor: pointer;
-}
-.poker .card.winner {
-  box-shadow:
-    0 0 0 2.5px #ffe17a,
-    0 0 22px #ffba32bb,
-    0 6px 9px #15082e70;
-  translate: 0 -4%;
 }
 .own .card[aria-pressed='true']:after {
   content: '✓';
@@ -650,26 +527,6 @@
 }
 @media (max-width: 760px), (max-height: 540px) {
   .modes .ornament {
-    display: none;
-  }
-  .felt {
-    --rail: 5px;
-    box-shadow:
-      0 0 0 1px #ffdc94,
-      0 0 0 5px #191b40,
-      0 0 0 6px #b3814d,
-      0 5px 0 7px #090d24,
-      0 13px 24px #0008,
-      inset 0 0 35px #0008;
-  }
-  .inlay {
-    inset: 0 5%;
-    font-size: min(9vw, 7svh);
-  }
-  .inlay span {
-    outline-offset: 3px;
-  }
-  .inlay:after {
     display: none;
   }
   .seat .seat-name {

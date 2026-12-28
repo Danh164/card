@@ -176,17 +176,14 @@ function receiveRoom(packet) {
   game = packet.game ? Rooms.restore(packet.game) : null;
   renderHeader();
   if (!game) {
+    tableFX.stop();
     renderWaitingRoom();
     if (previous && previous.members.length < packet.members.length) sound('turn');
     return;
   }
   if (initial || previous?.game?.turn === 0 || game.turn === -1) selection = [];
   hintIndex = 0;
-  if (initial) {
-    window.scrollTo(0, 0);
-    sound('deal');
-  } else if (game.turn !== -1) playMoveSound();
-  if (game.turn === -1) sound(game.delta > 0 ? 'win' : game.delta < 0 ? 'lose' : 'tap');
+  if (initial) window.scrollTo(0, 0);
   main.className = 'room live ' + online.id;
   renderGame(initial);
 }

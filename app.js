@@ -76,6 +76,7 @@ const profile = {
   music: true,
   effects: true,
   fast: false,
+  manualReveal: false,
   motion: !matchMedia('(prefers-reduced-motion: reduce)').matches,
   gift: '',
 };
@@ -96,6 +97,8 @@ let game = null,
   timer,
   toastTimer,
   pendingGame;
+// Manual opening is local. The rules engine keeps the original hand.
+const faceDown = new Set();
 let selection = [],
   hintIndex = 0;
 function notify(message) {
@@ -119,13 +122,15 @@ function renderHeader() {
         : '<div class="brand"><img src="assets/mark.svg" alt=""><span>Bài <b>Vui</b></span></div>'
     }
     <div class="controls">
-      ${online ? onlineControls() : `<button class="balance" title="Nhận xu miễn phí" data-do="gift">${coin}${money(profile.coins)}<span>${icon('plus')}</span></button>`}
+      ${online ? onlineControls() : `<button class="balance" title="Nhận xu miễn phí" data-do="gift">${coin}<b>${money(profile.coins)}</b><span>${icon('plus')}</span></button>`}
       ${game || online ? '' : `<button class="profile" data-do="profile" aria-label="Hồ sơ người chơi">${mascot(profile.avatar)}<span>${safe(profile.name)}</span>${icon('down')}</button>`}
       <div class="tools">${tool('sound', profile.sound ? 'sound' : 'mute', profile.sound ? 'Tắt âm thanh' : 'Bật âm thanh')}${tool('settings', 'settings', 'Cài đặt')}</div>
     </div>
   </div>`;
 }
 function lobby() {
+  tableFX.stop();
+  faceDown.clear();
   clearTimeout(timer);
   game = null;
   pendingGame = null;
@@ -186,10 +191,11 @@ function start(id, replay = false) {
   if (id === 'xidach') game = new Cards.XiDach(profile.stake);
   if (id === 'poker') game = new Cards.Poker(profile.stake, profile.coins, replay ? 1 - game.button : 0);
   if (id === 'tienlen') game = new Cards.TienLen(profile.stake, replay ? game.owner : null);
+  faceDown.clear();
+  if (profile.manualReveal && id !== 'tienlen') game.hands[0].forEach((c) => faceDown.add(c));
   selection = [];
   hintIndex = 0;
   window.scrollTo(0, 0);
-  sound('deal');
   renderHeader();
   main.className = 'room ' + id;
   renderGame(true);
@@ -203,24 +209,26 @@ function settle() {
   profile.history.length = Math.min(50, profile.history.length);
   save();
   renderHeader();
-  sound(game.delta > 0 ? 'win' : game.delta < 0 ? 'lose' : 'tap');
 }
 function schedule() {
   clearTimeout(timer);
-  if (online || !game || game.turn <= 0 || dialog.open || document.hidden) return;
+  if (online || !game || faceDown.size || game.turn <= 0 || dialog.open || document.hidden) return;
   timer = setTimeout(
     () => {
       game.bot();
       updateGame();
     },
-    profile.fast ? 300 : game.id === 'tienlen' ? 840 : 960
+    Math.max(
+      tableFX.remaining() + (profile.fast ? 25 : 155),
+      profile.fast ? 300 : game.id === 'tienlen' ? 840 : 960
+    )
   );
 }
 function updateGame() {
   if (game.turn === -1) {
     selection = [];
     settle();
-  } else playMoveSound();
+  }
   if (game.turn === 0) hintIndex = 0;
   renderGame();
 }
@@ -268,7 +276,11 @@ function cardCenter(r, suit, compact) {
   );
 }
 function card(c, clickable = false) {
-  if (c === null) return '<i class="card back" aria-label="Bài úp"><span>♠</span></i>';
+  if (faceDown.has(c)) {
+    const index = game.hands[0].indexOf(c);
+    return `<button class="card back sealed" data-do="reveal" data-i="${index}" aria-label="Lật lá thứ ${index + 1}"></button>`;
+  }
+  if (c === null) return '<i class="card back" aria-label="Bài úp"></i>';
   if (c === undefined) return '<i class="card empty"></i>';
   const r = Cards.ranks[Cards.rank(c)],
     suit = Cards.suits[c % 4];
@@ -278,13 +290,13 @@ function card(c, clickable = false) {
   const action = clickable ? `data-do="select" data-c="${Number(c)}" aria-pressed="${selected}"` : '';
   const corner = `<span class="corner">${r}<small>${suit}</small></span>`;
   const pip = cardCenter(r, suit, game.id === 'tienlen');
-  return `<${tag} class="card ${red} ${r === '10' ? 'ten' : ''}" data-value="${Number(c)}" aria-label="${r} ${suitNames[c % 4]}" ${action}>${corner}${pip}${corner}</${tag}>`;
+  return `<${tag} class="card ${red} ${r === '10' ? 'ten' : r === 'A' ? 'ace' : ''}" data-value="${Number(c)}" aria-label="${r} ${suitNames[c % 4]}" ${action}>${corner}${pip}${corner}</${tag}>`;
 }
 function hand(cards, cls = '', clickable = false) {
   return `<div class="hand ${cls} ${cards.length >= 8 ? 'dense' : cards.length === 5 ? 'five' : ''}" style="--n:${cards.length}">${cards.map((c) => card(c, clickable)).join('')}</div>`;
 }
 function stakeLabel(label, n) {
-  return `<span class="stake">${label} ${coin}<b>${money(n)}</b></span>`;
+  return `<span class="stake" data-amount="${Number(n)}">${label} ${coin}<b>${money(n)}</b></span>`;
 }
 function renderXiDach() {
   const [you, dealer] = game.hands;
@@ -303,7 +315,7 @@ function renderXiDach() {
     table: `<div class="spot">${seat(1, game.hidden ? 'Bài úp' : Cards.points(dealer).label)}
       ${hand(game.hidden && !online ? [dealer[0], null] : dealer, 'dealers')}</div>
       <div class="middle">${stakeLabel('Mức chơi', game.stake)}</div>
-      <div class="spot mine">${hand(you)}${seat(0, yourScore.label)}</div>`,
+      <div class="spot mine">${hand(you)}${seat(0, faceDown.size ? 'Bài úp' : yourScore.label)}</div>`,
     message,
     actions:
       button('stand', 'Dằn bài', 'secondary', game.turn !== 0 || !game.canStand) +
@@ -318,7 +330,7 @@ function renderPoker() {
     return `<div class="spot ${i ? '' : 'mine'}">
         ${seat(i, coin + money(game.stack - game.paid[i]))}
         ${hand(holding)}
-        <div class="hand-label"><b>${hide ? '' : game.label(i)}</b><small>${action}</small></div>
+        <div class="hand-label"><b>${hide || (i === 0 && faceDown.size) ? '' : game.label(i)}</b><small>${action}</small></div>
       </div>`;
   }
   const street = ['Pre-flop', 'Flop', 'Turn', 'River'][game.round];
@@ -418,11 +430,16 @@ function updateSelection() {
   });
 }
 function renderGame(initial = false) {
-  const oldPositions = tablePositions();
-  const previous = new Set(
-    [...main.querySelectorAll('.hand .card[aria-label]')].map((el) => el.getAttribute('aria-label'))
-  );
+  const previous = tableFX.capture(initial);
   const view = { xidach: renderXiDach, poker: renderPoker, tienlen: renderTienLen }[game.id]();
+  if (faceDown.size) {
+    view.message = 'Chạm từng lá để lật bài';
+    view.actions = button(
+      'reveal',
+      icon('cards') + (faceDown.size === 2 ? 'Lật cả hai lá' : 'Lật lá còn lại'),
+      'gold'
+    );
+  }
   const done = game.turn === -1;
   const actions =
     done && online
@@ -431,19 +448,14 @@ function renderGame(initial = false) {
         ? button('home', icon('back') + 'Về sảnh', 'secondary') +
           button('again', icon('play') + 'Ván mới', 'gold')
         : view.actions;
-  main.innerHTML = `<section class="felt ${initial ? 'dealing' : ''}" aria-label="Bàn ${games[game.id][0]}">
+  main.innerHTML = `<section class="felt" aria-label="Bàn ${games[game.id][0]}">
       ${view.table}
-      <div class="inlay" aria-hidden="true"><span>♠</span><span>♥</span><span>♣</span><span>♦</span></div>
+      ${tableFX.decor()}
       </section>
     <div class="bottom-panel">
       <div class="message" aria-live="polite">${done ? result() : safe(view.message)}</div>
       <div class="actions">${actions}</div>
     </div>`;
-  if (!initial && profile.motion) {
-    main.querySelectorAll('.hand .card[aria-label]').forEach((el) => {
-      if (!previous.has(el.getAttribute('aria-label'))) el.classList.add('revealed');
-    });
-  }
   if (game.id === 'tienlen' && !done) updateSelection();
   if (game.id === 'poker' && done && game.folded === undefined) {
     const winner = game.delta < 0 ? 1 : 0;
@@ -452,7 +464,7 @@ function renderGame(initial = false) {
       if (best.includes(+el.dataset.value)) el.classList.add('winner');
     });
   }
-  animateTable(oldPositions, initial);
+  tableFX.play(previous, initial);
   if (online) startClock();
   schedule();
 }
@@ -564,7 +576,12 @@ function showSettings() {
     ['music', 'Nhạc nền'],
     ['effects', 'Hiệu ứng âm thanh'],
     ['motion', 'Chuyển động'],
-    ...(!online ? [['fast', 'Máy đánh nhanh']] : []),
+    ...(!online
+      ? [
+          ['manualReveal', 'Chạm để lật bài'],
+          ['fast', 'Máy đánh nhanh'],
+        ]
+      : []),
   ];
   const options = [50, 100, 200, 500]
     .map((n) => `<option ${n === profile.stake ? 'selected' : ''} value="${n}">${n} xu</option>`)
@@ -580,7 +597,7 @@ function showSettings() {
       (online
         ? '<p class="note">Mức chơi online cố định ở 100 điểm. Điểm chỉ tính trong phòng.</p>'
         : `<label class="setting">Mức chơi mỗi ván<select data-key="stake">${options}</select></label>
-      <p class="note">Mức chơi áp dụng từ ván tiếp theo. Game chỉ dùng xu ảo, không quy đổi thành tiền.</p>`) +
+      <p class="note">Từ ván sau, bạn có thể chạm để lật hai lá đầu trong Xì dách và Poker nếu bật tùy chọn này. Mức chơi mới cũng áp dụng từ ván sau. Game chỉ dùng xu ảo.</p>`) +
       button('close', 'Xong', 'gold')
   );
 }
@@ -697,6 +714,7 @@ dialog.addEventListener('change', (e) => {
     profile.sound = profile.music || profile.effects;
     dialog.querySelector('[data-key=sound]').checked = profile.sound;
   }
+  if (!profile.motion) tableFX.stop();
   soundtrack.sync();
   save();
   renderHeader();
@@ -733,6 +751,7 @@ let swipe;
 main.addEventListener('pointerdown', (event) => {
   const card = event.target.closest('[data-do=select]');
   if (!card || !event.isPrimary || event.button !== 0) return;
+  tableFX.skip();
   const nodes = [...main.querySelectorAll('[data-do=select]')];
   const first = nodes.indexOf(card);
   swipe = {
@@ -795,6 +814,7 @@ document.addEventListener('click', (e) => {
   const el = e.target.closest('button[data-do]');
   if (!el || el.disabled) return;
   const { do: action, id, c } = el.dataset;
+  if (main.contains(el)) tableFX.skip();
   if (action === 'select') sound('select');
   else if (action !== 'sound' && action !== 'start') sound();
   switch (action) {
@@ -823,6 +843,11 @@ document.addEventListener('click', (e) => {
         return roomForm(id);
       }
       return start(id);
+    case 'reveal':
+      if (!faceDown.size) return;
+      if (el.dataset.i === undefined) faceDown.clear();
+      else faceDown.delete(game.hands[0][Number(el.dataset.i)]);
+      return renderGame();
     case 'again':
       return start(game.id, true);
     case 'home':

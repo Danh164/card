@@ -27,6 +27,8 @@ Chủ phòng cần giữ trang mở. Đóng hoặc tải lại trang chủ phòn
 - **Poker Texas Hold’em** đấu tay đôi. Bạn có thể xem, theo, tố, tất tay hoặc bỏ bài. Khi so bài, năm lá tạo thành bộ thắng sáng lên.
 - **Tiến lên miền Nam** đấu với ba máy. Chạm từng lá hoặc vuốt ngang để chọn cả dãy. Nhấn **Gợi ý** nhiều lần để xem các bộ hợp lệ. Nhấn Esc để bỏ chọn.
 
+Để tự mở bài, bật **Cài đặt → Chạm để lật bài** trước khi vào ván Xì dách hoặc Poker với máy. Chạm từng lá úp hoặc chọn **Lật cả hai lá**. Máy sẽ đợi bạn mở xong. Mặc định và khi chơi online, hai lá đầu tự lật. Bạn có thể tắt **Chuyển động** mà vẫn giữ âm thanh.
+
 Mỗi người bắt đầu với 10.000 xu ảo. Nhận thêm 1.000 xu mỗi ngày hoặc khi thiếu xu vào ván. Hồ sơ, xu, thành tích và 50 kết quả gần nhất được lưu trong trình duyệt nếu được phép. Các địa chỉ web hoặc tệp khác nhau có thể lưu dữ liệu riêng.
 
 Mở **Hướng dẫn** hoặc nút ⓘ ở bàn để xem luật theo chế độ. Trong **Cài đặt** có công tắc âm thanh tổng, nhạc nền, hiệu ứng âm thanh và chuyển động. Khi chơi với máy, bạn còn có thể đổi tốc độ và mức xu cho ván sau.
