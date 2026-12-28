@@ -421,7 +421,7 @@ function player(i) {
 function seat(i, label, extra = '') {
   const current = game.turn === i;
   const avatar = online ? Number(memberAt(i).avatar) : (profile.avatar + i) % 4;
-  return `<div class="seat ${current ? 'current' : ''} ${extra}" data-seat="${i}">
+  return `<div class="seat ${current ? 'current' : ''} ${extra}" data-seat="${i}"${current ? ' aria-current="true"' : ''}>
     ${mascot(avatar)}
     <span><b><span class="seat-name">${safe(player(i))}</span>${game.button === i ? ' <em title="Người chia bài">D</em>' : ''}${game.banker === i ? '<em class="banker">Cái</em>' : ''}</b>
     <small>${label}</small></span>
@@ -497,6 +497,20 @@ function otherSeats(render) {
     '</div>'
   );
 }
+function xiScore(score, hidden) {
+  if (hidden) return '<div class="xi-score"><span>Điểm của bạn</span><b>—</b><div class="xi-meter"><i></i></div></div>';
+  const value = Math.min(score.total, 21);
+  return `<div class="xi-score ${score.total > 21 ? 'over' : score.score >= 90 ? 'special' : ''}">
+    <span>Điểm của bạn</span><b>${score.total}<small>/21</small></b>
+    <div class="xi-meter" role="meter" aria-label="Điểm bài" aria-valuemin="0" aria-valuemax="21" aria-valuenow="${value}" aria-valuetext="${safe(score.label)}"><i style="--score:${value / 21}"></i><em></em></div></div>`;
+}
+function pokerStreet(round) {
+  return `<div class="poker-streets" aria-label="Vòng chia bài">${['Pre-flop', 'Flop', 'Turn', 'River'].map((label, i) =>
+    `<span class="${i === round ? 'active' : i < round ? 'past' : ''}"${i === round ? ' aria-current="step"' : ''}>${label}</span>`).join('')}</div>`;
+}
+function tienProgress(n) {
+  return `<div class="tien-progress" aria-label="Đã đánh ${13 - n} trên 13 lá"><span>Đã đánh ${13 - n}/13</span><div class="mini-meter"><i style="--played:${(13 - n) / 13}"></i></div></div>`;
+}
 function renderXiDach() {
   const [you, dealer] = game.hands;
   const yourScore = Cards.points(you);
@@ -519,7 +533,7 @@ function renderXiDach() {
       ${hand(game.hidden && !online ? [dealer[0], null] : game.hands[i], 'dealers')}</div>`
       ) +
       `
-      <div class="middle">${stakeLabel(game.banker != null ? 'Mỗi cửa' : 'Mức chơi', game.stake)}</div>
+      <div class="middle">${xiScore(yourScore, faceDown.size > 0)}${stakeLabel(game.banker != null ? 'Mỗi cửa' : 'Mức chơi', game.stake)}</div>
       <div class="spot mine">${hand(you)}${seat(0, faceDown.size ? 'Bài úp' : yourScore.label)}</div>`,
     message,
     actions:
@@ -541,7 +555,6 @@ function renderPoker() {
         <div class="hand-label"><b>${game.out[i] && game.turn < 0 ? 'Bỏ bài' : hide || (i === 0 && faceDown.size) ? '' : game.label(i)}</b><small>${action}</small></div>
       </div>`;
   }
-  const street = ['Pre-flop', 'Flop', 'Turn', 'River'][game.round];
   const board = [...game.board];
   while (board.length < 5) board.push(undefined);
   const call = game.turn === 0 && game.cost ? 'Theo ' + money(game.cost) : 'Xem';
@@ -559,7 +572,7 @@ function renderPoker() {
   return {
     table:
       otherSeats(playerArea) +
-      `<div class="middle"><div class="pot"><span>${street}</span>${stakeLabel('Tổng cược', game.pot)}</div>${hand(board, 'board')}</div>` +
+      `<div class="middle">${pokerStreet(game.round)}<div class="pot">${stakeLabel('Tổng cược', game.pot)}</div>${hand(board, 'board')}</div>` +
       playerArea(0),
     message,
     actions:
@@ -626,7 +639,7 @@ function renderTienLen() {
       <div class="own">
         ${hand(Cards.arrangeHand(game.hands[0], profile.handOrder), 'spread', game.turn !== -1)}
         <div class="card-choices" hidden><div class="combinations" role="group" aria-label="Gợi ý ghép bài"></div></div>
-        <div class="own-info">${seat(0, game.hands[0].length + ' lá')}${stakeLabel(game.mode === 'count' ? 'Mỗi lá' : 'Theo ván', game.stake)}</div>
+        <div class="own-info">${seat(0, game.hands[0].length + ' lá')}${tienProgress(game.hands[0].length)}${stakeLabel(game.mode === 'count' ? 'Mỗi lá' : 'Theo ván', game.stake)}</div>
       </div>`,
     message: '',
     actions:
@@ -1448,8 +1461,10 @@ document.addEventListener('click', (e) => {
   if (action.startsWith('dice-')) return diceTable.click(action, Number(el.dataset.i), el);
   if (main.contains(el)) tableFX.skip();
   if (action === 'select' || action === 'complete') sound('select');
-  else if (action !== 'sound' && action !== 'start' && action !== 'sort')
-    sound(game?.id === 'bass' && el.closest('.bass-unit') ? 'bass-key' : 'tap');
+  else if (action !== 'sound' && action !== 'start' && action !== 'sort') {
+    const cue = ['hit', 'stand', 'fold', 'call', 'confirm', 'play', 'pass', 'hint'].includes(action) ? 'table-' + action : 'tap';
+    sound(game?.id === 'bass' && el.closest('.bass-unit') ? 'bass-key' : cue);
+  }
   switch (action) {
     case 'solo':
     case 'online':

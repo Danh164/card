@@ -235,3 +235,25 @@ test('Turbo Derby music works in the no-WebAudio fallback', async () => {
   assert.equal(media[0].paused,true);
   assert.equal(media[1].url,lounge);
 });
+
+test('Each remaining table has its own action and result sounds, isolated from lobby and arcade games', async () => {
+  const {ctx,api,gains,oscillators,sources} = setup();
+  ctx.profile.effects=true;
+  const cues = {xidach:'table-hit',poker:'table-confirm',tienlen:'select',taixiu:'roll',baucua:'roll'};
+  for(const [id,cue] of Object.entries(cues)){
+    ctx.game={id};api.sync();
+    const before=oscillators.length, noise=sources.length;
+    api.play(cue);api.play('win');
+    assert.ok(oscillators.length>before,id);
+    assert.ok(sources.length>noise,id);
+    assert.equal(gains[4].gain.value,1);
+  }
+  const before=oscillators.length;
+  ctx.profile.effects=false;api.sync();api.play('roll');
+  assert.equal(oscillators.length,before);
+  ctx.profile.effects=true;ctx.game=null;api.sync();
+  assert.equal(gains[4].gain.value,0);
+  ctx.game={id:'bass'};api.sync();
+  assert.equal(gains[4].gain.value,0);
+  await flush();
+});

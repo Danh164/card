@@ -449,7 +449,7 @@ const tableFX = (() => {
     const length = initial ? opening(now) : transition(before, now);
     finishAt = performance.now() + length * rate;
     if (length > 0 && game.id !== 'tienlen' && (initial || now.faces.size !== before?.faces.size)) {
-      for (const el of main.querySelectorAll(game.id === 'poker' ? '.hand-label b' : '.seat small')) {
+      for (const el of main.querySelectorAll(game.id === 'poker' ? '.hand-label b' : '.seat small, .xi-score')) {
         coverUntil(el, Math.max(0, length - 120), 140);
       }
       if (done) {

@@ -201,7 +201,7 @@ const diceTable = (() => {
         const won = done && rates[i] > 0;
         const label =
           spotName(s) + (s.rate ? ' · Lãi ×' + s.rate : '') + (bet[i] ? ' · Đặt ' + amount(bet[i]) : '');
-        return `<button class="bet-tile ${won ? 'hit' : ''} ${bet[i] ? 'placed' : ''}" data-do="dice-pick" data-i="${i}" aria-label="${label}" title="${label}" ${done || locked ? 'disabled' : ''}>
+        return `<button class="bet-tile ${won ? 'hit' : ''} ${bet[i] ? 'placed' : ''}" data-do="dice-pick" data-i="${i}" aria-pressed="${!!bet[i]}" aria-label="${label}" title="${label}" ${done || locked ? 'disabled' : ''}>
         ${wager(s, i)}
         ${bet[i] ? `<span class="bet-chip">${money(bet[i] * game.stake)}</span>` : ''}
         ${won ? `<span class="multiplier">${s.rate ? '✓' : '×' + rates[i]}</span>` : ''}
@@ -220,6 +220,12 @@ const diceTable = (() => {
     const done = game.turn < 0;
     const locked = game.bets[0] !== null;
     choices();
+    const meta = main.querySelector('.dice-meta');
+    if (meta) {
+      const n = game.bets[0]?.reduce((sum, v) => sum + v, 0) ?? pickCount;
+      meta.querySelector('.dice-count').textContent = n + (done || locked ? '' : ' / ' + limit()) + ' phỉnh';
+      meta.querySelector('.dice-spent').textContent = amount(n);
+    }
     if (done) {
       const heading = !locked
         ? 'Không đặt'
@@ -231,7 +237,7 @@ const diceTable = (() => {
       status.innerHTML =
         `<div class="result ${game.delta > 0 ? 'won' : ''}"><strong>${heading}</strong>
         <span class="${game.delta < 0 ? 'minus' : 'plus'}">${online ? '' : coin}${signed(game.delta)} ${online ? 'điểm' : 'xu'}</span></div>` +
-        (locked && game.id !== 'baucua'
+        (locked
           ? '<button class="details" data-do="dice-slip">Phiếu cược</button>'
           : '') +
         detailButton();
@@ -253,7 +259,7 @@ const diceTable = (() => {
       status.textContent = pickCount
         ? 'Đã đặt ' + amount(pickCount) + ' · ' + pickCount + '/' + limit() + ' phỉnh'
         : 'Chạm vào cửa để đặt ' + amount(1) + ' mỗi lần';
-      if (pickCount > 1)
+      if (pickCount > 0)
         status.insertAdjacentHTML(
           'beforeend',
           '<button class="clear-chips" data-do="dice-clear">Xóa hết</button>'
@@ -307,12 +313,13 @@ const diceTable = (() => {
     const running = { duangua: 'Đang đua…' };
     main.classList.add('dice-table');
     main.classList.toggle('rolling', rolling);
+    const diceMeta = id === 'duangua' ? '' : `<div class="dice-meta"><span>Mỗi phỉnh <b>${amount(1)}</b></span><span class="dice-count">0 phỉnh</span><strong class="dice-spent">${amount(0)}</strong></div>`;
     main.innerHTML = `<section class="felt" aria-label="Bàn ${games[id][0]}">
       <div class="rail" aria-hidden="true"></div><div class="cloth" aria-hidden="true"></div>
       ${online ? `<div class="dice-players">${players}${done ? '' : '<time class="clock"></time>'}</div>` : ''}
       ${display}
       <div class="roll-label" aria-live="polite">${rolling ? running[id] || 'Đang lắc…' : done ? outcome() : ready[id]}</div>
-      <div class="bet-deck"><div class="bet-groups" role="group" aria-label="Nhóm cửa cược"></div><div class="bet-grid"></div></div>
+      <div class="bet-deck">${diceMeta}<div class="bet-groups" role="group" aria-label="Nhóm cửa cược"></div><div class="bet-grid"></div></div>
       </section>
       <div class="bottom-panel"><div class="message" aria-live="polite"></div><div class="actions"></div></div>`;
     panel();
@@ -324,6 +331,8 @@ const diceTable = (() => {
       if (!arena.isConnected) return;
       main.classList.remove('rolling');
       main.querySelector('.roll-label').textContent = outcome();
+      arena.classList.add('dice-revealed');
+      if (id === 'taixiu' || id === 'baucua') sound('table-tick');
       sound(id === 'duangua' ? (game.delta > 0 ? 'horse-win' : game.delta < 0 ? 'horse-loss' : 'horse-even') : (game.delta > 0 ? 'win' : game.delta < 0 ? 'lose' : 'tap'));
     }
     if (rolling) {
@@ -347,13 +356,13 @@ const diceTable = (() => {
   }
   function click(action, i, anchor) {
     if (!game || !Cards.isBetting(game.id)) return;
+    if (main.classList.contains('rolling')) return;
     if (action === 'dice-group') {
       group = i;
       choices();
       sound(game.id === 'duangua' ? 'horse-key' : 'tap');
       return;
     }
-    if (main.classList.contains('rolling')) return;
     if (game.id === 'bass') {
       sound('bass-key');
       if (action === 'dice-table') return bassMachine.paytable(anchor);

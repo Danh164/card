@@ -13,6 +13,7 @@ const soundtrack = (() => {
     effects,
     bassEffects,
     horseEffects,
+    tableEffects,
     music,
     started = false,
     musicKey,
@@ -24,6 +25,7 @@ const soundtrack = (() => {
   // playback using media elements. Built HTML has embedded data URLs.
   const local = location.protocol === 'file:' && !files.card.startsWith('data:');
   const active = new Set();
+  const polished = (id) => ['xidach','poker','tienlen','taixiu','baucua'].includes(id);
   const trackKey = () => game?.id === 'bass' ? 'bassMusic' : game?.id === 'duangua' ? 'horseMusic' : 'music';
   const trackVolume = (key) => key === 'bassMusic' ? 0.3 : key === 'horseMusic' ? 0.25 : 0.24;
 
@@ -103,6 +105,7 @@ const soundtrack = (() => {
     effects.gain.setTargetAtTime(enabled && profile.effects ? 0.68 : 0, ctx.currentTime, 0.012);
     bassEffects.gain.setTargetAtTime(key === 'bassMusic' ? 1 : 0, ctx.currentTime, 0.012);
     horseEffects.gain.setTargetAtTime(game?.id === 'duangua' ? 1 : 0, ctx.currentTime, 0.012);
+    tableEffects.gain.setTargetAtTime(polished(game?.id) ? 1 : 0, ctx.currentTime, 0.012);
     if (enabled && ctx.state === 'suspended') ctx.resume().catch(() => {});
   }
 
@@ -116,9 +119,11 @@ const soundtrack = (() => {
         music = ctx.createGain();
         bassEffects = ctx.createGain();
         horseEffects = ctx.createGain();
-        effects.gain.value = music.gain.value = bassEffects.gain.value = horseEffects.gain.value = 0;
+        tableEffects = ctx.createGain();
+        effects.gain.value = music.gain.value = bassEffects.gain.value = horseEffects.gain.value = tableEffects.gain.value = 0;
         bassEffects.connect(effects);
         horseEffects.connect(effects);
+        tableEffects.connect(effects);
         effects.connect(ctx.destination);
         music.connect(ctx.destination);
       } catch {
@@ -290,6 +295,63 @@ const soundtrack = (() => {
       case 'horse-even': beep(435, 435, 0.1, 0, 0.035, 'triangle'); break;
     }
   }
+  // Table-specific short cues: felt/card handling, ceramic dice and chips.
+  // A separate gain bus prevents scheduled effects from leaking into the lobby.
+  function tableSound(id, kind) {
+    if (!ctx || !tableEffects || !polished(id)) return false;
+    const palette = {xidach: 470, poker: 360, tienlen: 575, taixiu: 310, baucua: 580};
+    const base = palette[id], dice = id === 'taixiu' || id === 'baucua';
+    const beep = (a,b,d,delay=0,gain=0.045,wave='triangle') => cabinetTone(a,b,d,delay,gain,wave,tableEffects);
+    const hit = (d,delay=0,gain=0.05,freq=1200) => cabinetClick(d,delay,gain,freq,tableEffects);
+    if (kind === 'roll' && dice) {
+      for (const [i, delay] of [0,0.08,0.19,0.31,0.46,0.63,0.79,0.94].entries()) {
+        hit(0.036 + i * 0.004,delay,0.10 - i * 0.006, id === 'taixiu' ? 1200 + (i%3)*320 : 740 + (i%3)*190);
+        beep(id === 'taixiu' ? 250 : 180,70,0.06,delay,0.067);
+      }
+      return true;
+    }
+    if (kind === 'win' || kind === 'lose') {
+      if (kind === 'win') {
+        beep(base,base*1.48,0.12,0,0.055);
+        beep(base*1.58,base*1.58,0.19,0.13,0.047);
+        hit(0.04,0.13,0.035,2250);
+      } else beep(base*0.83,base*0.47,0.20,0,0.05);
+      return true;
+    }
+    if (kind === 'turn') {
+      beep(base,base*1.25,0.095,0,0.045);
+      return true;
+    }
+    if (kind === 'select' && id === 'tienlen') {
+      hit(0.026,0,0.05,1800); beep(base,base*1.08,0.045,0.008,0.035);
+      return true;
+    }
+    if (kind === 'chips' && dice) {
+      hit(0.045,0,0.075,id === 'baucua' ? 2050 : 1550);
+      beep(base*1.8,base*1.1,0.06,0,0.047);
+      return true;
+    }
+    if (kind === 'table-tick' && dice) {
+      hit(0.075,0,0.065,id === 'baucua' ? 1050 : 1600);
+      beep(base,base*0.65,0.09,0,0.04);
+      return true;
+    }
+    if (kind.startsWith('table-')) {
+      const action = kind.slice(6);
+      switch (action) {
+        case 'hit': hit(0.045,0,0.05,2300); beep(base,base*1.35,0.07,0,0.04); break;
+        case 'stand': hit(0.06,0,0.07,900); beep(base,base*0.82,0.10); break;
+        case 'call': case 'confirm':
+          hit(0.045,0,0.085,1750);hit(0.04,0.055,0.04,2200);break;
+        case 'play': hit(0.045,0,0.075,1900);beep(base*0.8,base,0.07);break;
+        case 'fold': case 'pass': hit(0.055,0,0.055,1000);beep(base,base*0.68,0.08,0,0.035);break;
+        case 'hint': beep(base*1.2,base*1.5,0.085,0,0.035);break;
+        default: return false;
+      }
+      return true;
+    }
+    return false;
+  }
   function play(kind = 'tap') {
     if (!profile.sound || document.hidden) return;
     if (!started) load();
@@ -303,6 +365,8 @@ const soundtrack = (() => {
       if (game?.id === 'bass') cabinetSound(kind);
       return;
     }
+    if (tableSound(game?.id, kind)) return;
+    if (kind.startsWith('table-')) kind = 'tap';
     switch (kind) {
       case 'deal':
         [1.04, 1.18, 0.96, 1.1].forEach((rate, i) => sample('card', 0.5, rate, 0.085 * i));
