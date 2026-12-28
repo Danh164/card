@@ -65,7 +65,10 @@ function progressOf(input) {
       invalid();
     const entry = { id, at, delta };
     if (id === 'tienlen' && mode === 'count') entry.mode = mode;
-    if(id==='tienlen'&&Number.isSafeInteger(item.baseDelta)&&Number.isSafeInteger(item.chopDelta)&&item.baseDelta+item.chopDelta===delta){entry.baseDelta=item.baseDelta;entry.chopDelta=item.chopDelta;}
+    if(id==='tienlen'&&[item.baseDelta,item.chopDelta,item.rotDelta??0,item.whiteDelta??0].every(Number.isSafeInteger)&&item.baseDelta+item.chopDelta+(item.rotDelta??0)+(item.whiteDelta??0)===delta){
+      entry.baseDelta=item.baseDelta;entry.chopDelta=item.chopDelta;entry.rotDelta=item.rotDelta??0;entry.whiteDelta=item.whiteDelta??0;
+      if(Cards.whiteLabels.includes(item.white))entry.white=item.white;
+    }
     if (id === 'bass' && item.bassVersion !== Cards.bass.version) {
       if (
         Array.isArray(dice) &&

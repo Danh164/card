@@ -359,7 +359,7 @@ function settle() {
     dice: game.dice,
     bassVersion: game.id === 'bass' ? Cards.bass.version : undefined,
     delta: game.delta,
-    ...(game.id==='tienlen'?{baseDelta:game.baseDeltas[0],chopDelta:game.chopDeltas[0]}:{}),
+    ...(game.id==='tienlen'?{baseDelta:game.baseDeltas[0],chopDelta:game.chopDeltas[0],rotDelta:game.rotDeltas[0],whiteDelta:game.whiteDeltas[0],white:game.white?.label}:{}),
     at: Date.now(),
   });
   profile.history.length = Math.min(50, profile.history.length);
@@ -643,7 +643,9 @@ function renderTienLen() {
     </div>`;
     })
     .join('');
-  const center = game.table
+  const center = game.white
+    ? `<div class="last-play tien-white">⚡ Tới trắng · ${safe(player(game.owner))} · ${safe(game.white.label)}</div>${hand(game.white.cards,'spread')}`
+    : game.table
     ? `<div class="last-play">${safe(player(game.owner))} · ${safe(game.table.name)}</div>${hand(game.table.cards, 'spread')}`
     : '<span class="lead">' +
       (game.opening ? 'Mở đầu với 3♠' : safe(player(game.turn)) + ' đi trước') +
@@ -669,16 +671,28 @@ function detailButton() {
   return '<button class="details" data-do="scores">Chi tiết</button>';
 }
 function tienChopBadge(){
-  if(!game.chops?.length)return '';const last=game.chops.at(-1),unit=online?'điểm':'xu';
+  const unit=online?'điểm':'xu';
+  if(game.turn===-1&&(game.white||game.rots?.length)){
+    const text=game.white?'Tới trắng · '+game.white.label:'Phạt thối · '+game.rots.length+' bộ';
+    const value=game.white?game.whiteDeltas[0]:game.rotDeltas[0];
+    return `<button class="tien-chop" data-do="scores"><b>${safe(text)} · ${signed(value)} ${unit}</b><small>Xem chi tiết tiền ván, chặt, thối và tới trắng</small></button>`;
+  }
+  if(!game.chops?.length)return '';
+  const last=game.chops.at(-1);
   return `<button class="tien-chop" data-do="scores" title="Xem chi tiết tiền chặt"><b>Chặt ${safe(last.label)} · ${money(last.amount)} ${unit}</b><small>${safe(player(last.to))} nhận từ ${safe(player(last.from))} · Bạn ${signed(game.chopDeltas[0])}</small></button>`;
 }
 function tienChopLog(){
-  if(!game?.chops?.length)return '<p class="note">Ván này chưa có lần chặt tính xu.</p>';
-  return `<div class="tien-chop-log"><h3>Tiền chặt từng lượt</h3>${game.chops.map(c=>`<div><span>${safe(player(c.to))} chặt ${safe(player(c.from))}<small>${safe(c.label)}</small></span><b>+${money(c.amount)} ${online?'điểm':'xu'}</b></div>`).join('')}</div>`;
+  const unit=online?'điểm':'xu';
+  const row=(c,kind)=>`<div><span>${safe(player(c.to))} ${kind==='Chặt'?'chặt':'nhận từ'} ${safe(player(c.from))}<small>${safe(c.label)}${c.cards?' · '+c.cards.map(n=>Cards.ranks[Cards.rank(n)]+Cards.suits[n%4]).join(' '):''}</small></span><b>+${money(c.amount)} ${unit}</b></div>`;
+  const section=(title,events,kind)=>events.length?`<div class="tien-chop-log"><h3>${title}</h3>${events.map(c=>row(c,kind)).join('')}</div>`:'';
+  return section('Tiền chặt từng lượt',game.chops||[],'Chặt')+
+    section('Tiền phạt thối',game.rots||[],'Thối')+
+    (game.white?`<div class="tien-chop-log"><h3>Tới trắng · ${safe(game.white.label)}</h3>${game.whiteDeltas.map((n,i)=>`<div><span>${safe(player(i))}</span><b>${signed(n)} ${unit}</b></div>`).join('')}</div>`:'')+
+    (!game.chops?.length&&!game.rots?.length&&!game.white?'<p class="note">Chưa có khoản chặt, thối hoặc tới trắng.</p>':'');
 }
 function tienBreakdown(i) {
   const n=game.hands[i].length,base=!n?'Về nhất':n+' lá'+(game.mode==='count'?' × '+money(game.stake):'');
-  return game.baseDeltas?base+' · Ván '+signed(game.baseDeltas[i])+' · Chặt '+signed(game.chopDeltas[i]):base+' · Chặt '+signed(game.chopDeltas?.[i]||0);
+  return game.baseDeltas?base+' · Ván '+signed(game.baseDeltas[i])+' · Chặt '+signed(game.chopDeltas[i])+' · Thối '+signed(game.rotDeltas[i])+' · Trắng '+signed(game.whiteDeltas[i]):base+' · Chặt '+signed(game.chopDeltas?.[i]||0);
 }
 function soloScores(anchor) {
   const rows = game.hands
@@ -696,7 +710,8 @@ function result() {
   let heading = won ? 'Bạn thắng!' : lost ? 'Bạn thua' : 'Hòa bài';
   if (game.id === 'xidach' && !game.delta && game.hands.every((h) => Cards.points(h).score === 0))
     heading = 'Cùng quắc · Hòa';
-  if (game.id === 'tienlen') heading = game.owner===0?'Bạn về nhất!':player(game.owner)+' về nhất';
+  if (game.id === 'tienlen' && game.white) heading = (game.owner===0?'Bạn':player(game.owner))+' tới trắng · '+game.white.label;
+  else if (game.id === 'tienlen') heading = game.owner===0?'Bạn về nhất!':player(game.owner)+' về nhất';
   if (game.id === 'poker' && game.folded !== undefined) heading = player(game.folded) + ' bỏ bài';
   if (game.id === 'poker' && game.hands.length > 2)
     heading =
@@ -1048,7 +1063,7 @@ const rules = {
     ],
     [
       'Tính xu',
-      'Theo ván, mỗi người thua trả một lần mức chơi. Đếm lá, mỗi người thua trả số lá còn lại nhân mức chơi. Người về nhất nhận tổng số xu đó. Tiền chặt tính riêng từng lần: heo đen ½ mức, heo đỏ 1 mức, đôi heo cộng hai lá; chặt ba đôi thông/tứ quý 2 mức, bốn đôi thông 3 mức. Người chặt nhận từ người vừa đánh bộ bị chặt. Không tính tới trắng hay thối heo.',
+      'Theo ván, mỗi người thua trả một lần mức chơi. Đếm lá, mỗi người thua trả số lá còn lại nhân mức chơi. Người về nhất nhận tổng số xu đó. Tiền chặt tính riêng từng lần: heo đen ½ mức, heo đỏ 1 mức, đôi heo cộng hai lá; chặt ba đôi thông/tứ quý 2 mức, bốn đôi thông 3 mức. Người chặt nhận từ người vừa đánh bộ bị chặt. Thối: khi có người về nhất, mỗi người còn heo, tứ quý hoặc ba/bốn đôi thông trả riêng theo cùng mức chặt cho người về nhất; một lá chỉ tính trong một bộ. Tới trắng: sảnh rồng, 6 đôi, 5 đôi thông, tứ quý heo, 12 lá đồng chất, 4 sám; ván đầu thêm tứ quý 3 hoặc ba đôi thông chứa 3 bích. Tới trắng nhận 5 mức mỗi đối thủ và không tính tiền ván/thối.',
     ],
   ],
 };
@@ -1275,7 +1290,7 @@ function showHistory(anchor) {
         month: '2-digit',
       });
       const roll =
-        item.id==='tienlen'&&Number.isSafeInteger(item.chopDelta)?'Tiền ván '+signed(item.baseDelta)+' · Chặt '+signed(item.chopDelta):
+        item.id==='tienlen'&&Number.isSafeInteger(item.chopDelta)?'Tiền ván '+signed(item.baseDelta)+' · Chặt '+signed(item.chopDelta)+' · Thối '+signed(item.rotDelta||0)+' · Trắng '+signed(item.whiteDelta||0):
         item.id === 'bass' && Array.isArray(item.dice)
           ? Cards.bass.history(item)
           : Cards.validResult(item.id, item.dice)

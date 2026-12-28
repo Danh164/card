@@ -7,9 +7,16 @@ const { once } = require('node:events');
 const { WebSocket } = require('ws');
 const { attach } = require('../server');
 const Rooms = require('../rooms');
-const { Duel, points, combination, spots, validResult } = require('../games');
+const Cards=require('../games');
+const { Duel, points, combination, spots, validResult } = Cards;
+const OriginalTien=Cards.TienLen;
 
-function table(t, id, count = 2, stake, mode) {
+function table(t, id, count = 2, stake, mode, deck) {
+  if(id==='tienlen')t.mock.method(Cards,'TienLen',function(...args){
+    if(deck)args[2]=deck.slice();
+    let g;do{g=new OriginalTien(...args);}while(!deck&&g.white);
+    return g;
+  });
   const room = new Rooms.Room(id, Rooms.code(), stake, mode);
   const inbox = Array.from({ length: count }, () => []);
   const people = inbox.map((messages, i) =>
@@ -201,7 +208,7 @@ for (const count of [2, 3, 4]) {
     const winner = room.game.owner;
     assert.equal(state(winner).game.owner, 0);
     assert.equal(state(winner).game.baseDeltas[0], 100 * (count - 1));
-    assert.equal(state(winner).game.delta, state(winner).game.baseDeltas[0]+state(winner).game.chopDeltas[0]);
+    assert.equal(state(winner).game.delta, state(winner).game.baseDeltas[0]+state(winner).game.chopDeltas[0]+state(winner).game.rotDeltas[0]);
     assert.equal(
       people.reduce((total, p) => total + p.score, 0),
       0
@@ -353,13 +360,14 @@ test('only a waiting Tiến lên host can choose per-card scoring and it persist
   g.hands = [[1, 2, 3], [0], [4, 5], Array.from({ length: 13 }, (_, i) => i + 6)];
   g.turn = 1;
   send(1, 'move', { action: 'play', hand: [0] });
-  assert.deepEqual(state(0).game.deltas, [-300, 1800, -200, -1300]);
-  assert.equal(state(1).game.delta, 1800);
+  assert.deepEqual(state(0).game.baseDeltas, [-300, 1800, -200, -1300]);
+  assert.deepEqual(state(0).game.rotDeltas,[0,400,0,-400]);
+  assert.equal(state(1).game.delta, 2200);
   assert.equal(state(0).members[1].wins, 1);
   people.forEach((_, i) => send(i, 'ready'));
   assert.equal(room.game.mode, 'count');
   assert.equal(state(1).game.turn, 0);
-  assert.equal(state(1).members[1].score, 1800);
+  assert.equal(state(1).members[1].score, 2200);
 });
 
 for (const id of ['taixiu', 'baucua', 'bass', 'duangua']) {
@@ -509,4 +517,30 @@ test('Tiến lên room rotates chop events and settles base and chop scores exac
   assert.equal(state(2).members[2].score,400);
   send(2,'move',{action:'play',hand:[20,21,22,23]});
   assert.equal(room.members[2].score,400);
+});
+
+test('White win authoritatively settles in room before any play; rotates proof and points',t=>{
+  const h=[0,5,10,15,16,21,26,31,32,37,42,47,48];
+  const h2=[3,7,11,13,18,22,24,29,34,36,43,44,51];
+  const {room,send,state}=table(t,'tienlen',2,100,'count',h.concat(h2));
+  send(0,'start');
+  assert.equal(room.game.turn,-1);
+  assert.equal(state(0).game.white.label,'Sảnh rồng');
+  assert.equal(state(1).game.owner,1);
+  assert.deepEqual(state(0).game.whiteDeltas,[500,-500]);
+  assert.deepEqual(state(1).game.whiteDeltas,[-500,500]);
+  assert.equal(state(0).members[0].wins,1);
+  const forged=JSON.parse(JSON.stringify(state(0)));forged.game.white.cards[0]=forged.game.white.cards[1];
+  assert.equal(Rooms.validState(forged),false);
+});
+test('Room rot proof is rotated, auditable and rejects a double charged card',t=>{
+  const {room,send,state}=table(t,'tienlen',2,100,'round');
+  send(0,'start');const g=room.game;
+  g.hands=[[44],[48,51,0,1,4,5,8,9]];g.opening=false;g.turn=0;
+  send(0,'move',{action:'play',hand:[44]});
+  assert.deepEqual(state(1).game.rotDeltas,[-350,350]);
+  assert.deepEqual(state(1).game.rots.map(x=>x.from),[0,0,0]);
+  assert.deepEqual(state(0).game.deltas,[450,-450]);assert.equal(room.members[0].score,450);
+  const forged=JSON.parse(JSON.stringify(state(1)));forged.game.rots.push(forged.game.rots[0]);
+  assert.equal(Rooms.validState(forged),false);
 });

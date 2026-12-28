@@ -404,6 +404,12 @@ const soundtrack = (() => {
       case 'chips':
         sample('chips', 0.95);
         break;
+      case 'collect':
+        // Existing recorded chip/coin foley, layered as the payout lands.
+        // Keep the effect distinct from the short victory cue.
+        [0,0.105,0.225,0.36].forEach((delay,i)=>sample('chips',0.49-i*0.065,0.88+i*0.11,delay));
+        sample('coins',0.65,1.02,0.24);
+        break;
       case 'tick':
         tone(1120, 410, 0.048, 0, 0.044);
         break;

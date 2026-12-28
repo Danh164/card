@@ -42,7 +42,7 @@ Chủ phòng cần giữ trang mở. Đóng hoặc tải lại trang chủ phòn
 
 ## Chơi với máy
 
-Trong sảnh, chọn trò hoặc nhấn **Chơi lại** bên dưới lời chào. Chọn phỉnh 50, 100, 200 hoặc 500 xu, chọn thêm cách tính nếu chơi Tiến lên rồi nhấn **Vào bàn**. Bấm **Ván mới** để tiếp tục cùng mức cược. Muốn đổi mức, trở về sảnh và chọn lại trò. Tiến lên cần đủ xu dự phòng trước ván để không âm ví (8× mức Theo ván hoặc 13× mức Đếm lá; không trừ số dự phòng khi vào bàn). Gợi ý trong ván chỉ dùng thông tin đã lộ. Bạn có thể tắt gợi ý Xì dách và Poker trong **Cài đặt**.
+Trong sảnh, chọn trò hoặc nhấn **Chơi lại** bên dưới lời chào. Chọn phỉnh 50, 100, 200 hoặc 500 xu, chọn thêm cách tính nếu chơi Tiến lên rồi nhấn **Vào bàn**. Bấm **Ván mới** để tiếp tục cùng mức cược. Muốn đổi mức, trở về sảnh và chọn lại trò. Tiến lên cần đủ xu dự phòng trước ván để không âm ví (8× mức Theo ván hoặc 20× mức Đếm lá; không trừ số dự phòng khi vào bàn). Gợi ý trong ván chỉ dùng thông tin đã lộ. Bạn có thể tắt gợi ý Xì dách và Poker trong **Cài đặt**.
 
 Cả ba trò bài đều có đồng hồ 30 giây mỗi lượt khi chơi với máy hoặc online. Mở cài đặt, xem gợi ý hay xếp bài không đặt lại đồng hồ. Hết giờ, Poker tự xem nếu miễn phí hoặc bỏ bài nếu cần theo. Tiến lên tự bỏ lượt hoặc đánh lá thấp nhất khi mở vòng. Xì dách tự dằn nếu đủ điểm hoặc rút thêm đến khi được dằn, đủ 5 lá hay quắc.
 
@@ -137,3 +137,10 @@ Luật cho cả bàn AI và online theo biến thể đơn giản sau, chưa có
 - Phỏm: ăn/bốc, đánh bài, hạ phỏm sau bốn lượt; ù hoặc điểm rác thấp nhất thắng, người thua trả một mức phòng.
 
 Các bàn có nhạc nền nguyên bản riêng. Bản web chỉ tải MP3 phù hợp với bàn đang chơi; hai bản HTML ngoại tuyến vẫn nhúng đầy đủ tài nguyên.
+
+### Tiến lên — luật thối và tới trắng
+
+- Phạt thối: khi người đầu tiên hết bài, từng đối thủ trả thêm xu cho người về nhất theo đúng mức chặt (heo đen ½, heo đỏ 1, ba đôi thông/tứ quý 2, bốn đôi thông 3). Nếu các bộ chồng nhau, chọn tổ hợp bộ rời nhau có mức phạt lớn nhất; một lá không bị tính hai lần. Bốn heo được tính theo màu từng lá.
+- Tới trắng tự động ngay khi chia bài: sảnh rồng (đủ 3 đến A), 6 đôi, 5 đôi thông, tứ quý heo, 12 lá đồng chất, 4 sám; riêng ván đầu thêm tứ quý 3 hoặc ba đôi thông chứa 3 bích. Nếu nhiều người cùng có bộ, ưu tiên theo thứ tự trên, rồi theo lượt mở bàn. Người khác trả 5 mức, không tính thêm tiền ván hay thối; người tới trắng đi trước ván sau.
+- Chi tiết điểm và lịch sử ví lưu riêng tiền ván, chặt, thối, tới trắng; online cộng điểm riêng trong phòng. Bàn kết thúc công khai các lá còn lại để kiểm tra phạt.
+- Khi nhận xu, hiệu ứng thắng phối hợp tiếng chip va chạm và xu đổ về, dùng tài nguyên âm thanh hiện có và tuân theo tùy chọn bật/tắt hiệu ứng.

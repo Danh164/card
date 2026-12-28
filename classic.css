@@ -208,3 +208,7 @@
   .classic-around .classic-actions {gap:5px}
   .classic-around .classic-actions .btn {min-width:0;min-height:44px;padding:0 8px}
 }
+
+/* Tới trắng uses the same table and an accent for the instant hand reveal. */
+.tienlen .tien-white {border:1px solid #ffd473b0;background:linear-gradient(120deg,#55220deb,#a36517d9);color:#fff2b5;box-shadow:0 0 15px #ffc24745;font-size:clamp(12px,2.6vw,16px);text-align:center;white-space:normal;max-width:90vw}
+.tienlen .tien-chop-log small {white-space:normal;overflow-wrap:anywhere}

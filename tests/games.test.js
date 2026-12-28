@@ -26,6 +26,10 @@ const cards = (text) =>
 const move = (text) => combination(cards(text));
 const poker = (text) => evaluate(cards(text));
 const deal = (text) => cards(text).reverse();
+function normalTien(...args){
+  let g;do{g=new TienLen(...args);}while(g.white&&!args[2]);
+  return g;
+}
 
 test('Xì dách draw risk counts only unseen cards and allows soft aces', () => {
   assert.equal(drawRisk(cards('10s 6h'), cards('Qd')), Math.round((100 * 29) / 49));
@@ -39,7 +43,7 @@ test('Poker equity counts ties as half and covers the entire river range', () =>
 });
 
 test('Tiến lên preserves the second straight and defends against a last card', () => {
-  const table = new TienLen(100, 0);
+  const table = normalTien(100, 0);
   table.hands = [cards('3s 4s 5s 5h 6s 7h 8c 9s'), [null, null]];
   const best = table.options()[0];
   const rest = table.hands[0].filter((c) => !best.cards.includes(c));
@@ -139,7 +143,7 @@ test('timed-out Poker checks for free and folds when there is a cost', () => {
 });
 
 test('Tiến lên timeout leads lowest, passes in response and respects legal bombs', () => {
-  const g = new TienLen(100, 0);
+  const g = normalTien(100, 0);
   g.hands = [cards('7d 3s'), cards('4s 5c')];
   assert.equal(g.mustPass(), false);
   expireTurn(g);
@@ -267,11 +271,9 @@ test('Tiến lên enforces combination lengths, suits, no twos in runs and chặ
   assert.ok(!beats(quad, four));
 });
 test('Tiến lên opening and passed seats reset only when a trick ends', () => {
-  const g = new TienLen(
-    100,
-    null,
-    Array.from({ length: 52 }, (_, i) => i)
-  );
+  const g = normalTien(100,null);
+  g.hands=Array.from({length:4},(_,i)=>Array.from({length:13},(_,j)=>i*13+j));
+  g.turn=0;g.opening=true;
   assert.equal(g.turn, 0);
   g.play([1]);
   g.play([]);
@@ -296,7 +298,7 @@ test('Tiến lên suggestions enumerate every legal subset including all runs', 
   assert.deepEqual(new Set(moves(hand).map((m) => m.cards.join())), all);
 });
 test('Tiến lên highlights all and only legal completions of the selected cards', () => {
-  const g = new TienLen(100, 0);
+  const g = normalTien(100, 0);
   g.hands[0] = cards('3s 4c 5h 6c 6d 6h 7d 8s 10c Jd Qh Ac 2s');
   const picked = cards('6d');
   const { next, suggestions } = guideSelection(g.options(), picked);
@@ -322,7 +324,7 @@ test('Tiến lên highlights all and only legal completions of the selected card
 });
 
 test('Tiến lên suggestions observe straight length, high suits and bombs', () => {
-  const g = new TienLen(100, 0);
+  const g = normalTien(100, 0);
   g.hands[0] = cards('4s 4c 5c 5d 6s 6h 8c 8s 8d 8h 10s Jc 2s');
   g.table = move('4d 5s 6d');
   assert.deepEqual(guideSelection(g.options(), cards('4s')).next, new Set(cards('5c 5d 6h')));
@@ -336,7 +338,7 @@ test('Tiến lên suggestions observe straight length, high suits and bombs', ()
 });
 
 test('Tiến lên tapping a card selects a legal pair and keeps alternative suits available', () => {
-  const g = new TienLen(100, 0);
+  const g = normalTien(100, 0);
   g.hands[0] = cards('4s 4d 6c 6d 6h 8s 8d');
   g.table = move('5s 5d');
   const replies = (card) => matchingReplies(g.options(), g.table, cards(card)[0]);
@@ -352,7 +354,7 @@ test('Tiến lên tapping a card selects a legal pair and keeps alternative suit
 });
 
 test('Tiến lên one-tap replies respect straight length, suits and consecutive pairs', () => {
-  const g = new TienLen(100, 0);
+  const g = normalTien(100, 0);
   g.hands[0] = cards('4s 4c 5c 5d 6s 6h 7c');
   g.table = move('4d 5s 6d');
   const replies = (card) => matchingReplies(g.options(), g.table, cards(card)[0]);
@@ -363,7 +365,7 @@ test('Tiến lên one-tap replies respect straight length, suits and consecutive
 });
 
 test('Tiến lên chopping a pair of twos stays a manual choice', () => {
-  const g = new TienLen(100, 0);
+  const g = normalTien(100, 0);
   g.hands[0] = cards('8s 8c 8d 8h');
   g.table = move('2d 2h');
   const options = g.options();
@@ -395,7 +397,7 @@ test('automated hands finish, settle once and maintain valid chip balances', () 
       const delta = g.delta;
       g.bot();
       assert.equal(g.delta, delta);
-      assert.ok(Number.isFinite(delta) && Math.abs(delta) <= 2000);
+      assert.ok(Number.isFinite(delta) && Math.abs(delta) <= (g.id==='tienlen'?2400:2000));
       if (g.id === 'tienlen') assert.equal(g.hands[g.owner].length, 0);
       if (g.id === 'poker' && g.folded === undefined) assert.equal(g.paid[0], g.paid[1]);
     }
@@ -583,14 +585,66 @@ test('Tiến lên pays each chop separately by the defeated combination', () => 
   const higher=move('8d 8h 9d 9h 10d 10h Jd Jh');
   assert.equal(chopAward(higher,four,100).amount,300);
   for(const mode of ['round','count']){
-    const g=new TienLen(100,0,shuffle(),4,mode);
+    const g=normalTien(100,0,undefined,4,mode);
     g.hands=[cards('2h Ac'),[...three.cards,...cards('Kd')],[...quad.cards,...cards('Qh')],four.cards.slice()];
     g.play(cards('2h'));g.play(three.cards);g.play(quad.cards);g.play(four.cards);
     assert.equal(g.turn,-1);assert.equal(g.owner,3);
     assert.deepEqual(g.chopDeltas,[-100,-100,0,200]);
     assert.deepEqual(g.chops.map(x=>x.amount),[100,200,200]);
     assert.equal(g.deltas.reduce((a,b)=>a+b,0),0);
-    assert.deepEqual(g.deltas,g.baseDeltas.map((x,i)=>x+g.chopDeltas[i]));
+    assert.deepEqual(g.deltas,g.baseDeltas.map((x,i)=>x+g.chopDeltas[i]+g.rotDeltas[i]+g.whiteDeltas[i]));
     const prev=g.chops.length;g.play(four.cards);assert.equal(g.chops.length,prev);
+  }
+});
+
+test('Tiến lên recognizes every instant-win pattern, with opening-only exceptions',()=>{
+  const {tienWhite}=require('../games');
+  const examples=[
+    ['Sảnh rồng','3s 4c 5d 6h 7s 8c 9d 10h Js Qc Kd Ah 2s'],
+    ['6 đôi','3s 3c 5s 5c 7s 7c 9s 9c Js Jc Ks Kc 2h'],
+    ['5 đôi thông','3s 3c 4s 4c 5s 5c 6s 6c 7s 7c 9h Jd Ah'],
+    ['Tứ quý heo','2s 2c 2d 2h 3h 4s 5d 6c 8h 9s Jd Qc Kh'],
+    ['12 lá đồng chất','3s 4s 5s 6s 7s 8s 9s 10s Js Qs Ks 2s 7h'],
+    ['4 sám','3s 3c 3d 5s 5c 5d 7s 7c 7d 9s 9c 9d Ah'],
+    ['Tứ quý 3 đầu ván','3s 3c 3d 3h 4s 5d 7c 8h 9s Js Qd Kc 2h',true],
+    ['3 đôi thông có 3 bích đầu ván','3s 3c 4s 4c 5s 5c 7d 8h 9s Js Qd Kc 2h',true]
+  ];
+  for(const [label,hand,opening=false] of examples){
+    assert.equal(tienWhite(cards(hand),opening),label);
+    if(opening)assert.equal(tienWhite(cards(hand),false),null);
+  }
+  assert.equal(tienWhite(cards('3s 4c 5d 6h 7s 8c 10d Js Qc Kd Ah 2s 2h')),null);
+  assert.equal(tienWhite(Array(13).fill(0),true),null);
+});
+test('Tiến lên white win settles automatically once, separately from normal and rot payouts',()=>{
+  const {whiteRate}=require('../games');
+  const h=cards('3s 4c 5d 6h 7s 8c 9d 10h Js Qc Kd Ah 2s');
+  const other=cards('3h 4h 5h 6c 7d 8d 9s 10c Jd Qs Kh As 2h');
+  // The second hand also has a dragon. In equal priority the original opening seat wins.
+  const deck=h.concat(other), g=new TienLen(100,0,deck.slice(),2,'count');
+  assert.equal(g.turn,-1);assert.equal(g.owner,0);assert.equal(g.white.label,'Sảnh rồng');
+  assert.deepEqual(g.white.cards,h.slice().sort((a,b)=>a-b));
+  assert.deepEqual(g.baseDeltas,[0,0]);assert.deepEqual(g.rotDeltas,[0,0]);assert.deepEqual(g.chopDeltas,[0,0]);
+  assert.deepEqual(g.deltas,[100*whiteRate,-100*whiteRate]);
+  g.play(h);g.bot();assert.equal(g.delta,100*whiteRate);
+  const g2=new TienLen(100,1,deck,2,'round');assert.equal(g2.owner,1);
+});
+test('Tiến lên rot charges distinct residual cards only and adds the base amount once',()=>{
+  const {tienRot,tienMinimum}=require('../games');
+  const h=cards('3s 3c 3d 3h 4s 4c 5s 5c 6s 6c 2s 2h');
+  const rot=tienRot(h,100);
+  assert.equal(rot.reduce((n,r)=>n+r.amount,0),550); // quad + 3-pair run + two different twos
+  assert.equal(new Set(rot.flatMap(r=>r.cards)).size,rot.flatMap(r=>r.cards).length);
+  assert.equal(tienRot(cards('2s 2c 2d 2h'),100).reduce((n,r)=>n+r.amount,0),300);
+  assert.equal(tienRot(cards('4s 4c 5s 5c 6s 6c 7s 7c'),100)[0].label,'Bốn đôi thông');
+  for(const mode of ['round','count']){
+    const g=normalTien(100,0,undefined,2,mode);g.hands=[cards('As'),h.slice()];
+    g.play(cards('As'));assert.equal(g.turn,-1);
+    const base=mode==='count'?100*h.length:100;
+    assert.deepEqual(g.baseDeltas,[base,-base]);
+    assert.deepEqual(g.rotDeltas,[550,-550]);
+    assert.deepEqual(g.deltas,[base+550,-base-550]);
+    assert.ok(-g.deltas[1]<=tienMinimum(100,mode));
+    g.play(cards('As'));assert.equal(g.rots.length,rot.length);
   }
 });

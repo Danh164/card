@@ -79,16 +79,40 @@ const Rooms = ((cards, classic, classicRules) => {
         perSeat(g.last, (s) => typeof s === 'string' && s.length < 32)
       );
     }
-    if (id === 'tienlen')
-      return (
-        g.mode === mode &&
-        list(g.passed, 4, seat) &&
-        perSeat(g.chopDeltas,Number.isSafeInteger) && g.chopDeltas.reduce((a,b)=>a+b,0)===0 &&
-        list(g.chops,52,c=>c&&seat(c.from)&&seat(c.to)&&c.from!==c.to&&['Heo đen','Heo đỏ','Đôi heo','Ba đôi thông','Tứ quý','Bốn đôi thông'].includes(c.label)&&Number.isSafeInteger(c.amount)&&c.amount>0&&c.amount<=stake*3) &&
-        g.chopDeltas.every((n,i)=>n===g.chops.reduce((v,c)=>v+(c.to===i?c.amount:c.from===i?-c.amount:0),0)) &&
-        (g.turn!==-1||(perSeat(g.baseDeltas,Number.isSafeInteger)&&g.baseDeltas.reduce((a,b)=>a+b,0)===0&&g.deltas.every((d,i)=>d===g.baseDeltas[i]+g.chopDeltas[i]))) &&
-        (!g.table || (seat(g.owner) && list(g.table.cards, 13, card) && typeof g.table.name === 'string'))
-      );
+    if (id === 'tienlen') {
+      const done=g.turn===-1, exists=!!g.white;
+      const balanced=v=>perSeat(v,Number.isSafeInteger)&&v.reduce((a,b)=>a+b,0)===0;
+      const event=c=>c&&seat(c.from)&&seat(c.to)&&c.from!==c.to&&Number.isSafeInteger(c.amount)&&c.amount>0&&c.amount<=stake*3;
+      const ledger=(d,events)=>d.every((n,i)=>n===events.reduce((v,c)=>v+(c.to===i?c.amount:c.from===i?-c.amount:0),0));
+      if(!(g.mode===mode&&list(g.passed,4,seat)&&balanced(g.chopDeltas)&&balanced(g.rotDeltas)&&balanced(g.whiteDeltas)&&
+        list(g.chops,52,c=>event(c)&&['Heo đen','Heo đỏ','Đôi heo','Ba đôi thông','Tứ quý','Bốn đôi thông'].includes(c.label))&&
+        list(g.rots,52,c=>event(c)&&c.to===g.owner&&cards.penaltyLabels.includes(c.label)&&list(c.cards,8,card)&&
+          c.cards.length>0&&new Set(c.cards).size===c.cards.length&&cards.tienRot(c.cards,stake).some(x=>x.label===c.label&&x.amount===c.amount&&x.cards.length===c.cards.length))&&
+        ledger(g.chopDeltas,g.chops)&&ledger(g.rotDeltas,g.rots)&&
+        (!g.table||(seat(g.owner)&&list(g.table.cards,13,card)&&typeof g.table.name==='string'))))return false;
+      if(!done)return !exists&&!g.rots.length&&g.rotDeltas.every(n=>n===0)&&g.whiteDeltas.every(n=>n===0)&&g.baseDeltas===null;
+      if(!seat(g.owner)||g.hands[g.owner].length!==0||!balanced(g.baseDeltas)||!g.deltas.every((d,i)=>d===g.baseDeltas[i]+g.chopDeltas[i]+g.rotDeltas[i]+g.whiteDeltas[i])||g.delta!==g.deltas[0])return false;
+      if(exists){
+        return typeof g.white.opening==='boolean'&&cards.whiteLabels.includes(g.white.label)&&list(g.white.cards,13,card)&&cards.tienWhite(g.white.cards,g.white.opening)===g.white.label&&
+          g.hands.every((h,i)=>i===g.owner||h.length===13&&h.every(card))&&new Set([...g.white.cards,...g.hands.flat()]).size===13*members.length&&
+          !g.table&&!g.chops.length&&!g.rots.length&&g.baseDeltas.every(n=>n===0)&&
+          g.whiteDeltas.every((n,i)=>n===stake*cards.whiteRate*(i===g.owner?members.length-1:-1));
+      }
+      if(g.whiteDeltas.some(n=>n!==0))return false;
+      // At settlement all remaining cards are visible so the penalty ledger is auditable.
+      if(g.hands.some(h=>h.some(c=>!card(c))))return false;
+      const paidCards=new Set();
+      for(const e of g.rots)for(const c of e.cards){
+        if(!g.hands[e.from].includes(c)||paidCards.has(c))return false;
+        paidCards.add(c);
+      }
+      for(let i=0;i<g.hands.length;i++)if(i!==g.owner){
+        if(g.baseDeltas[i]!==-stake*(mode==='count'?g.hands[i].length:1))return false;
+        const expected=cards.tienRot(g.hands[i],stake).reduce((n,x)=>n+x.amount,0);
+        if(g.rotDeltas[i]!==-expected)return false;
+      }
+      return true;
+    }
     return g.banker === null || seat(g.banker);
   }
 
@@ -99,7 +123,7 @@ const Rooms = ((cards, classic, classicRules) => {
     const count = g.hands?.length ?? g.bets.length;
     const relative = (i) => (i == null || i < 0 ? i : (i - seat + count) % count);
     const rotate = (list) => list.slice(seat).concat(list.slice(0, seat));
-    const showdown = g.turn < 0 && g.folded === undefined && g.id !== 'tienlen';
+    const showdown = g.turn < 0 && g.folded === undefined;
     const state = {
       id: g.id,
       stake: g.stake,
@@ -145,6 +169,10 @@ const Rooms = ((cards, classic, classicRules) => {
         chopDeltas: rotate(g.chopDeltas),
         baseDeltas: g.baseDeltas&&rotate(g.baseDeltas),
         chops:g.chops.map(c=>({...c,from:relative(c.from),to:relative(c.to)})),
+        rotDeltas:rotate(g.rotDeltas),
+        whiteDeltas:rotate(g.whiteDeltas),
+        rots:g.rots.map(c=>({...c,from:relative(c.from),to:relative(c.to)})),
+        white:g.white,
       });
     } else Object.assign(state, { hidden: g.hidden, banker: relative(g.banker) });
     return state;

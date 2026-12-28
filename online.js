@@ -81,9 +81,10 @@ function onlineRules(id) {
       'Ván đầu đánh bộ có 3 bích. Ván sau người thắng đi trước. Chặn bằng cùng loại, cùng số lá và lá cao nhất lớn hơn. Bỏ lượt thì đợi vòng mới. Khi tất cả đối thủ bỏ lượt, người đánh cuối mở vòng mới.',
     ],
     ...rules.tienlen.slice(3, -1),
+    rules.tienlen.at(-1),
     [
       'Hết giờ và tính điểm',
-      `Không có bài chặn thì tự bỏ lượt ngay. Hết giờ, máy bỏ lượt hoặc đánh lá thấp nhất nếu mở vòng. Mỗi người thua trả ${amount} cho cả ván hoặc cho từng lá còn lại nếu chọn Đếm lá. Người về nhất nhận toàn bộ và được ghi 1 ván thắng. Tiền chặt từng lượt: heo đen ½ mức, heo đỏ 1 mức, đôi heo cộng hai lá; ba đôi thông/tứ quý 2 mức, bốn đôi thông 3 mức. Người ra bộ bị chặt trả cho người chặt.`,
+      `Không có bài chặn thì tự bỏ lượt ngay. Hết giờ, máy bỏ lượt hoặc đánh lá thấp nhất nếu mở vòng. Mức tính phòng là ${amount}; người về nhất được ghi 1 ván thắng. Điểm ván, chặt, thối và tới trắng cộng riêng vào điểm phòng.`,
     ],
   ];
 }

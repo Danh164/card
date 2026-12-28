@@ -442,6 +442,7 @@ const tableFX = (() => {
     if (document.hidden) return;
     if (!profile.motion || !Element.prototype.animate || (!initial && !before)) {
       sound(done ? result : initial ? 'deal' : game.id === 'poker' ? 'chips' : 'card');
+      if(done&&game.delta>0)sound('collect');
       return;
     }
     layer = main.querySelector('.motion-layer');
@@ -460,6 +461,7 @@ const tableFX = (() => {
     if (done) {
       finish(now, length);
       cue(result, length + 30);
+      if(game.delta>0)cue('collect',length+280);
     } else if (game.turn === 0 && before?.active !== '0') cue('turn', length);
   }
   document.addEventListener('visibilitychange', () => {

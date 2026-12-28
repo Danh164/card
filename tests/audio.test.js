@@ -30,6 +30,7 @@ function setup({ local = false, webAudio = true, delayedBass } = {}) {
     createGain() { return new Gain(); }
     createBufferSource() {
       const source = {
+        playbackRate:{value:1},
         connect(next) { return next; }, disconnect() {},
         start() { sources.push(this); },
         stop() { this.stopped = true; },
@@ -277,4 +278,13 @@ test('Practice tables also have independent looping themes',async()=>{
     ctx.game={id};api.play();api.sync();
     assert.equal(media.at(-1).url,'assets/audio/'+track+'-theme.mp3');
   }
+});
+
+test('Payout plays layered chip and coin foley, respecting effect preference',async()=>{
+  const {ctx,api,sources}=setup();ctx.game={id:'tienlen'};ctx.profile.effects=true;
+  api.play('collect');await flush();
+  assert.equal(sources.filter(x=>x.buffer==='assets/audio/chips.wav').length,4);
+  assert.equal(sources.filter(x=>x.buffer==='assets/audio/coins.wav').length,1);
+  const before=sources.length;ctx.profile.effects=false;api.play('collect');await flush();
+  assert.equal(sources.length,before);
 });
