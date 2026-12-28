@@ -758,3 +758,229 @@
     left: 23cqh;
   }
 }
+
+/* Turbo Derby — original wood/metal arcade cabinet, with an inset pixel-style display. */
+.room.duangua .felt {
+  width: min(96vw, 1120px);
+  border: 3px solid #87582e;
+  border-radius: 20px;
+  background: linear-gradient(145deg,#4e2b27,#211b27 40%,#3b2925 77%,#1d141b);
+  box-shadow: inset 0 0 0 3px #e5af6240, inset 0 -8px 16px #0008, 0 8px 0 #160e18, 0 20px 45px #0008;
+  padding: clamp(8px, 1.55cqh, 18px);
+  gap: clamp(4px, 1.25cqh, 10px);
+}
+.room.duangua .felt:before,.room.duangua .felt:after,
+.room.duangua .felt > .rail,.room.duangua .felt > .cloth { display: none; }
+.race-screen {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 59cqh;
+  min-height: 0;
+  padding: clamp(4px, 0.85cqh, 8px);
+  gap: clamp(3px, 0.7cqh, 7px);
+  background: linear-gradient(145deg,#ae7547,#553730 26%,#211c23 53%,#9d6944);
+  border: 1px solid #f3ce88;
+  border-radius: 11px;
+  box-shadow: inset 0 0 0 2px #271b22,0 4px 6px #0007;
+}
+.race-marquee {
+  display: grid;
+  grid-template-columns: auto minmax(0,1fr) auto;
+  align-items: center;
+  gap: 8px;
+  min-height: clamp(22px, 5.5cqh, 43px);
+  padding: 2px 8px;
+  border: 1px solid #f5b95c;
+  border-radius: 6px;
+  background: linear-gradient(#702f26,#3b101d);
+  box-shadow: inset 0 0 8px #ff902a55;
+  color: #ffecb8;
+}
+.race-marquee strong {
+  text-align: center;
+  font-size: clamp(13px, 3.5cqh, 26px);
+  font-weight: 1000;
+  line-height: 1;
+  letter-spacing: .06em;
+  white-space: nowrap;
+  text-shadow: 2px 2px #9e402b,0 0 10px #ffc34e80;
+}
+.race-marquee small { font-size: .52em; font-weight: 900; color: #ffd68c; }
+.race-stage,.race-info,.race-podium {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-weight: 900;
+}
+.race-stage {
+  min-width: 6ch;
+  color: #ffcf72;
+  text-align: center;
+  font-size: clamp(9px, 2.5cqh, 14px);
+  background: #210d13;
+  border: 1px solid #c9843a;
+  border-radius: 3px;
+  padding: 3px 4px;
+  text-shadow: 0 0 7px #ffab4e;
+}
+.race-lights { display: flex; gap: 4px; }
+.race-lights i {
+  width: clamp(7px, 2.15cqh, 14px);
+  aspect-ratio: 1;
+  background: #411514;
+  border: 1px solid #9b6535;
+  border-radius: 50%;
+  box-shadow: inset 0 2px 3px #0008;
+}
+.race-screen[data-count="3"] .race-lights i:nth-child(1),
+.race-screen[data-count="2"] .race-lights i:nth-child(-n+2),
+.race-screen[data-count="1"] .race-lights i {
+  background: #ff5c2c;
+  box-shadow: 0 0 11px #ff502a;
+}
+.race-screen[data-stage="running"] .race-lights i,
+.race-screen[data-stage="finished"] .race-lights i {
+  background: #a0ff7d;
+  box-shadow: 0 0 8px #84ff69;
+}
+.race-monitor {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 0;
+  padding: clamp(3px, .8cqh, 7px);
+  border-radius: 7px;
+  border: 2px solid #150e19;
+  background: #102523;
+  box-shadow: inset 0 0 15px #000b;
+}
+.race-info,.race-podium {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #baf6af;
+  font-size: clamp(9px, 2.2cqh, 13px);
+  line-height: 1;
+  min-height: 13px;
+}
+.race-progress {
+  flex: 1;
+  height: 7px;
+  background: #07160f;
+  border: 1px solid #4e7960;
+  border-radius: 2px;
+  overflow: hidden;
+}
+.race-progress i {
+  display: block; width: 100%; height: 100%;
+  background: repeating-linear-gradient(90deg,#a9f994 0 8px,#386f45 8px 10px);
+  transform: scaleX(0); transform-origin: left center;
+}
+.race-percent { min-width: 4ch; text-align: right; }
+.room.duangua .track {
+  flex: 1;
+  height: auto;
+  min-height: 0;
+  border: 2px solid #7c6b3a;
+  border-radius: 3px;
+  background: repeating-linear-gradient(0deg,#966536 0 2px,#a97440 2px 4px);
+  box-shadow: inset 0 0 20px #1c210f9c;
+}
+.room.duangua .track:before {
+  z-index: 0;
+  right: 10%;
+  opacity: .85;
+}
+.room.duangua .track:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(0deg,#0000 0 2px,#0002 2px 3px);
+  pointer-events: none;
+  z-index: 3;
+}
+.room.duangua .lane {
+  border-bottom: 1px dashed #ffe4a58c;
+  background: linear-gradient(90deg,#26472955,transparent 13%,#deba6b12 70%);
+}
+.room.duangua .lane:nth-child(even) { background-color: #6b401e44; }
+.room.duangua .lane.backed { background-color: #f4d56345; }
+.room.duangua .lane.champion { background: linear-gradient(90deg,#ffeb8e44,#ffe282aa); }
+.room.duangua .course { right: 10%; left: calc(4% + clamp(19px,5cqh,33px) + 10cqh); }
+.room.duangua .lane .bib,.room.duangua .rank-flag { z-index: 2; height: clamp(15px,4.7cqh,30px); font-size: clamp(10px,3.2cqh,18px); }
+.room.duangua .runner { max-width: 19vw; }
+.race-countdown {
+  position: absolute;
+  inset: 0;
+  display: none;
+  place-items: center;
+  color: #ffe395;
+  text-shadow: 3px 4px #773a25, 0 0 16px #ff991f;
+  font: 1000 clamp(50px,19cqh,120px)/1 ui-monospace, monospace;
+  background: #19130942;
+  z-index: 5;
+  pointer-events: none;
+}
+.race-screen[data-stage="countdown"] .race-countdown { display: grid; }
+.race-screen[data-stage="countdown"] .lane :is(.leg,.shin,.stride,.jockey),.race-screen[data-stage="countdown"] .pace:before { animation-play-state: paused; }
+.race-screen[data-stage="countdown"] .pace:before { display: none; }
+.race-podium { justify-content: flex-end; min-height: clamp(16px,3.7cqh,24px); }
+.race-podium > span:first-child { margin-right: auto; }
+.podium-place { display: inline-flex; align-items: center; gap: 4px; min-width: 31px; }
+.podium-place > b { color: #ffda89; }
+.podium-horse { color: #a6b7ab; display: grid; place-items: center; min-width: 16px; }
+.podium-horse .bib { height: clamp(15px,3.5cqh,23px); font-size: clamp(10px,2.5cqh,14px); }
+.room.duangua .roll-label {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #ffda91;
+  background: #23161d;
+  border: 1px solid #9b6641;
+  border-radius: 4px;
+  width: 100%;
+  font-size: clamp(10px,2.9cqh,17px);
+  line-height: 1.1;
+}
+.room.duangua .bet-deck { height: 30cqh; width: 100%; gap: clamp(4px,1.2cqh,9px); }
+.room.duangua .bet-groups { border-radius: 6px; background: #1f171f; border-color: #9b6441; }
+.room.duangua .bet-groups button { border-radius: 4px; min-height: clamp(23px,5cqh,40px); color: #f8d9a4; }
+.room.duangua .bet-groups button[aria-pressed="true"] { color: #4c2316; }
+.room.duangua .bet-grid { gap: clamp(5px,1.2cqh,10px); }
+.room.duangua .bet-tile {
+  border-radius: 5px;
+  border: 1px solid #f4c47c;
+  background: linear-gradient(#fff0c4,#d99d58);
+  color: #46271f;
+  box-shadow: inset 0 2px #fff5d9,0 3px #754326,0 5px 6px #0006;
+  font-size: clamp(11px,min(3.2vw,3.4cqh),20px);
+}
+.room.duangua .bet-tile.placed { background: linear-gradient(#fff7c8,#ffbb48); box-shadow: 0 0 0 2px #ffdf73,0 0 12px #f69e3b; }
+.room.duangua .bet-tile b { min-width: 0; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.room.duangua .bet-tile:active:not(:disabled) { transform: translateY(2px); }
+.room.duangua.rolling .bottom-panel .message,.room.duangua.rolling .bottom-panel .actions { visibility: hidden; }
+@media (max-width: 540px) {
+  .room.duangua .felt { width: 96%; border-radius: 12px; padding: 7px; }
+  .room.duangua .race-marquee { gap: 4px; padding-inline: 5px; }
+  .race-marquee small { display: none; }
+  .room.duangua .bet-tile { flex-direction: row; gap: 4px; font-size: clamp(10px,3vw,14px); }
+  .room.duangua .bet-tile .bib { flex-shrink: 0; height: 1.45em; }
+  .room.duangua .course { left: calc(5% + 23px + 9cqh); }
+}
+@media (min-width: 541px) and (max-height: 540px) {
+  .room.duangua .felt { display: grid; grid-template-columns: 52% 46%; grid-template-rows: auto minmax(0,1fr) auto; gap: 3px 2%; padding: 5px; }
+  .room.duangua .race-screen { grid-area: 2/1; height: 100%; }
+  .room.duangua .track { height: auto; }
+  .room.duangua .bet-deck { grid-area: 1/2/4/3; height: 91cqh; }
+  .room.duangua .roll-label { grid-area: 3/1; }
+  .race-marquee strong { font-size: 13px; }
+  .race-marquee small { display: none; }
+  .race-info,.race-podium { font-size: 9px; }
+  .room.duangua .bet-tile { flex-direction: row; font-size: clamp(10px,1.55vw,14px); }
+  .room.duangua .race-screen .course { left: 23cqh; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .room.duangua .pace:before { animation: none !important; }
+}
+.room.duangua.rolling .bet-tile .multiplier { visibility: hidden; }

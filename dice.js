@@ -91,7 +91,7 @@ const diceTable = (() => {
     group = spots()[bet.findIndex(Boolean)].group || 0;
     clearPicks();
     bet.forEach((n, i) => { if (n) addPick(i, n); });
-    if (game.id !== 'bass') sound('chips');
+    if (!['bass', 'duangua'].includes(game.id)) sound('chips');
     panel();
   }
 
@@ -319,12 +319,12 @@ const diceTable = (() => {
     if (online) startClock();
     if (!done) return;
     const arena = main.querySelector('.felt');
-    const duration = rolling ? (id === 'duangua' ? 5600 : 1050) : 0;
+    const duration = rolling ? (id === 'duangua' ? 7600 : 1050) : 0;
     function reveal() {
       if (!arena.isConnected) return;
       main.classList.remove('rolling');
       main.querySelector('.roll-label').textContent = outcome();
-      sound(game.delta > 0 ? 'win' : game.delta < 0 ? 'lose' : 'tap');
+      sound(id === 'duangua' ? (game.delta > 0 ? 'horse-win' : game.delta < 0 ? 'horse-loss' : 'horse-even') : (game.delta > 0 ? 'win' : game.delta < 0 ? 'lose' : 'tap'));
     }
     if (rolling) {
       const wallet = header.querySelector('.balance b');
@@ -350,7 +350,7 @@ const diceTable = (() => {
     if (action === 'dice-group') {
       group = i;
       choices();
-      sound('tap');
+      sound(game.id === 'duangua' ? 'horse-key' : 'tap');
       return;
     }
     if (main.classList.contains('rolling')) return;
@@ -359,6 +359,7 @@ const diceTable = (() => {
       if (action === 'dice-table') return bassMachine.paytable(anchor);
       if (action === 'dice-choice') return bassMachine.decide(anchor.dataset.side, refreshBass);
     }
+    if (game.id === 'duangua' && ['dice-pick', 'dice-roll', 'dice-clear', 'dice-undo', 'dice-repeat'].includes(action)) sound('horse-key');
     if (action === 'dice-slip') return slip(anchor);
     if (action === 'dice-repeat') return repeat();
     if (game.turn < 0 || game.bets[0]) return;
@@ -375,13 +376,13 @@ const diceTable = (() => {
           ? 'Không đủ xu để đặt thêm'
           : 'Đã đạt mức tối đa ' + money(limit()) + ' phỉnh');
       addPick(i);
-      if (game.id !== 'bass') sound('chips');
+      if (!['bass', 'duangua'].includes(game.id)) sound('chips');
     } else if (action === 'dice-clear') {
       clearPicks();
-      if (game.id !== 'bass') sound('tap');
+      if (!['bass', 'duangua'].includes(game.id)) sound('tap');
     } else if (action === 'dice-undo') {
       undoPick();
-      if (game.id !== 'bass') sound('tap');
+      if (!['bass', 'duangua'].includes(game.id)) sound('tap');
     }
     panel();
   }

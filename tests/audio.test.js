@@ -184,3 +184,23 @@ test('cabinet effects have separate oscillator voices and obey sound settings an
   api.play('bass-key');
   assert.equal(oscillators.length, count, 'cabinet sounds must remain in Bass');
 });
+
+test('Horse cabinet effects are scoped to racing and respect mute', async () => {
+  const {ctx,api,gains,oscillators} = setup();
+  ctx.game = {id:'duangua'};
+  ctx.profile.effects = true;
+  api.play('horse-count');
+  api.play('horse-start');
+  api.play('horse-hoof');
+  assert.ok(oscillators.length >= 4);
+  assert.equal(gains[3].gain.value,1);
+  const before=oscillators.length;
+  ctx.game = {id:'bass'}; api.sync();
+  api.play('horse-finish');
+  assert.equal(oscillators.length,before);
+  assert.equal(gains[3].gain.value,0);
+  ctx.game = {id:'duangua'}; ctx.profile.effects=false; api.sync();
+  api.play('horse-key');
+  assert.equal(oscillators.length,before);
+  await flush();
+});

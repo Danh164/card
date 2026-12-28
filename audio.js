@@ -11,6 +11,7 @@ const soundtrack = (() => {
   let ctx,
     effects,
     bassEffects,
+    horseEffects,
     music,
     started = false,
     musicKey,
@@ -100,6 +101,7 @@ const soundtrack = (() => {
     if (!ctx) return;
     effects.gain.setTargetAtTime(enabled && profile.effects ? 0.68 : 0, ctx.currentTime, 0.012);
     bassEffects.gain.setTargetAtTime(key === 'bassMusic' ? 1 : 0, ctx.currentTime, 0.012);
+    horseEffects.gain.setTargetAtTime(game?.id === 'duangua' ? 1 : 0, ctx.currentTime, 0.012);
     if (enabled && ctx.state === 'suspended') ctx.resume().catch(() => {});
   }
 
@@ -112,8 +114,10 @@ const soundtrack = (() => {
         effects = ctx.createGain();
         music = ctx.createGain();
         bassEffects = ctx.createGain();
-        effects.gain.value = music.gain.value = bassEffects.gain.value = 0;
+        horseEffects = ctx.createGain();
+        effects.gain.value = music.gain.value = bassEffects.gain.value = horseEffects.gain.value = 0;
         bassEffects.connect(effects);
+        horseEffects.connect(effects);
         effects.connect(ctx.destination);
         music.connect(ctx.destination);
       } catch {
@@ -167,8 +171,8 @@ const soundtrack = (() => {
   // Original cabinet-style synthesis: short pulse-wave beeps and filtered
   // relay/button noise. Sound events do not read stakes or change game rules.
   let cabinetNoise;
-  function cabinetTone(from, to, duration, delay = 0, gain = 0.045, wave = 'square') {
-    if (!ctx || !bassEffects) return;
+  function cabinetTone(from, to, duration, delay = 0, gain = 0.045, wave = 'square', bus = bassEffects) {
+    if (!ctx || !bus) return;
     const osc = ctx.createOscillator(), level = ctx.createGain();
     const t = ctx.currentTime + delay;
     osc.type = wave;
@@ -177,13 +181,13 @@ const soundtrack = (() => {
     level.gain.setValueAtTime(0, t);
     level.gain.linearRampToValueAtTime(gain, t + Math.min(0.004, duration * 0.25));
     level.gain.exponentialRampToValueAtTime(0.0001, t + duration);
-    osc.connect(level).connect(bassEffects);
+    osc.connect(level).connect(bus);
     osc.onended = () => { osc.disconnect(); level.disconnect(); };
     osc.start(t);
     osc.stop(t + duration + 0.003);
   }
-  function cabinetClick(duration, delay = 0, gain = 0.05, frequency = 1800) {
-    if (!ctx || !bassEffects) return;
+  function cabinetClick(duration, delay = 0, gain = 0.05, frequency = 1800, bus = bassEffects) {
+    if (!ctx || !bus) return;
     if (!cabinetNoise) {
       cabinetNoise = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * 0.25), ctx.sampleRate);
       const data = cabinetNoise.getChannelData(0);
@@ -197,7 +201,7 @@ const soundtrack = (() => {
     filter.Q.value = 0.85;
     level.gain.setValueAtTime(gain, t);
     level.gain.exponentialRampToValueAtTime(0.0001, t + duration);
-    src.connect(filter).connect(level).connect(bassEffects);
+    src.connect(filter).connect(level).connect(bus);
     src.onended = () => { src.disconnect(); filter.disconnect(); level.disconnect(); };
     src.start(t, Math.random() * Math.max(0, 0.25 - duration));
     src.stop(t + duration);
@@ -258,11 +262,42 @@ const soundtrack = (() => {
         break;
     }
   }
+  function horseSound(kind) {
+    if (!ctx) {
+      if (kind === 'horse-key' || kind === 'horse-start') sample('card', 0.3);
+      else if (kind === 'horse-finish') sample('chips', 0.38);
+      return;
+    }
+    const beep = (a, b, d, delay = 0, gain = 0.045, wave = 'square') =>
+      cabinetTone(a, b, d, delay, gain, wave, horseEffects);
+    const hit = (d, delay = 0, gain = 0.05, freq = 800) =>
+      cabinetClick(d, delay, gain, freq, horseEffects);
+    switch (kind) {
+      case 'horse-key': hit(0.035, 0, 0.08, 1450); beep(500, 350, 0.045); break;
+      case 'horse-count': beep(440, 440, 0.12, 0, 0.055); break;
+      case 'horse-start':
+        hit(0.15, 0, 0.1, 950); beep(880, 1050, 0.19, 0, 0.07); break;
+      case 'horse-hoof':
+        hit(0.06, 0, 0.085, 470); hit(0.045, 0.085, 0.06, 650);
+        beep(150, 53, 0.07, 0, 0.095, 'triangle');
+        beep(175, 70, 0.06, 0.085, 0.075, 'triangle'); break;
+      case 'horse-finish':
+        beep(984, 760, 0.13, 0, 0.045); beep(1160, 910, 0.10, 0.15, 0.045); break;
+      case 'horse-win':
+        beep(650, 850, 0.12, 0, 0.045); beep(1030, 1030, 0.16, 0.14, 0.045); break;
+      case 'horse-loss': beep(390, 185, 0.18, 0, 0.04, 'triangle'); break;
+      case 'horse-even': beep(435, 435, 0.1, 0, 0.035, 'triangle'); break;
+    }
+  }
   function play(kind = 'tap') {
     if (!profile.sound || document.hidden) return;
     if (!started) load();
     else if (local || !ctx || ctx.state === 'suspended') sync();
     if (!profile.effects) return;
+    if (kind.startsWith('horse-')) {
+      if (game?.id === 'duangua') horseSound(kind);
+      return;
+    }
     if (kind.startsWith('bass-')) {
       if (game?.id === 'bass') cabinetSound(kind);
       return;
