@@ -8,6 +8,16 @@ const soundtrack = (() => {
     music: 'assets/audio/lounge.mp3',
     bassMusic: 'assets/audio/bass-arcade.mp3',
     horseMusic: 'assets/audio/horse-arcade.mp3',
+    pokerMusic: 'assets/audio/poker-theme.mp3',
+    tienlenMusic: 'assets/audio/tienlen-theme.mp3',
+    xidachMusic: 'assets/audio/xidach-theme.mp3',
+    taixiuMusic: 'assets/audio/taixiu-theme.mp3',
+    baucuaMusic: 'assets/audio/baucua-theme.mp3',
+    samMusic: 'assets/audio/sam-theme.mp3',
+    balaMusic: 'assets/audio/bala-theme.mp3',
+    catteMusic: 'assets/audio/catte-theme.mp3',
+    maubinhMusic: 'assets/audio/maubinh-theme.mp3',
+    phomMusic: 'assets/audio/phom-theme.mp3',
   };
   let ctx,
     effects,
@@ -25,9 +35,19 @@ const soundtrack = (() => {
   // playback using media elements. Built HTML has embedded data URLs.
   const local = location.protocol === 'file:' && !files.card.startsWith('data:');
   const active = new Set();
-  const polished = (id) => ['xidach','poker','tienlen','taixiu','baucua'].includes(id);
-  const trackKey = () => game?.id === 'bass' ? 'bassMusic' : game?.id === 'duangua' ? 'horseMusic' : 'music';
-  const trackVolume = (key) => key === 'bassMusic' ? 0.3 : key === 'horseMusic' ? 0.25 : 0.24;
+  const polished = (id) => ['xidach','poker','tienlen','taixiu','baucua','sam','bala','catte','maubinh','phom'].includes(id);
+  const sceneTracks = Object.freeze({
+    bass: 'bassMusic', duangua: 'horseMusic',
+    poker: 'pokerMusic', tienlen: 'tienlenMusic', xidach: 'xidachMusic',
+    taixiu: 'taixiuMusic', baucua: 'baucuaMusic',
+    sam: 'samMusic', bala: 'balaMusic', catte: 'catteMusic', maubinh: 'maubinhMusic', phom: 'phomMusic',
+  });
+  const trackKey = () => sceneTracks[game?.id] || 'music';
+  const trackVolume = (key) => ({
+    bassMusic: 0.30, horseMusic: 0.25, pokerMusic: 0.22, tienlenMusic: 0.24,
+    xidachMusic: 0.22, taixiuMusic: 0.23, baucuaMusic: 0.24,
+    samMusic: 0.23, balaMusic: 0.22, catteMusic: 0.23, maubinhMusic: 0.21, phomMusic: 0.23,
+  })[key] ?? 0.24;
 
   function buffer(id) {
     if (!buffers[id]) {
@@ -299,7 +319,7 @@ const soundtrack = (() => {
   // A separate gain bus prevents scheduled effects from leaking into the lobby.
   function tableSound(id, kind) {
     if (!ctx || !tableEffects || !polished(id)) return false;
-    const palette = {xidach: 470, poker: 360, tienlen: 575, taixiu: 310, baucua: 580};
+    const palette = {xidach: 470, poker: 360, tienlen: 575, taixiu: 310, baucua: 580, sam: 515, bala: 440, catte: 620, maubinh: 385, phom: 500};
     const base = palette[id], dice = id === 'taixiu' || id === 'baucua';
     const beep = (a,b,d,delay=0,gain=0.045,wave='triangle') => cabinetTone(a,b,d,delay,gain,wave,tableEffects);
     const hit = (d,delay=0,gain=0.05,freq=1200) => cabinetClick(d,delay,gain,freq,tableEffects);
@@ -322,7 +342,7 @@ const soundtrack = (() => {
       beep(base,base*1.25,0.095,0,0.045);
       return true;
     }
-    if (kind === 'select' && id === 'tienlen') {
+    if (kind === 'select' && ['tienlen','sam','catte','maubinh','phom'].includes(id)) {
       hit(0.026,0,0.05,1800); beep(base,base*1.08,0.045,0.008,0.035);
       return true;
     }

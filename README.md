@@ -120,3 +120,16 @@ Chỉ cấp cơ sở dữ liệu riêng cho Preview nếu cần kiểm thử đ�
 [games.js](games.js) xử lý luật. [rooms.js](rooms.js) điều hành phòng và tạo trạng thái riêng cho mỗi ghế. [network.js](network.js) xử lý kết nối. [server.js](server.js) cung cấp máy chủ WebSocket. [app.js](app.js) và [online.js](online.js) điều khiển giao diện. [effects.js](effects.js) và [audio.js](audio.js) xử lý chuyển động và âm thanh.
 
 Thông tin hình ảnh và âm thanh nằm trong [assets/ART.md](assets/ART.md). Tệp đóng gói bao gồm giấy phép Nunito, Montserrat và PeerJS.
+
+
+## Các bàn luyện tập mới
+
+Sâm, Ba lá, Cát tê, Mậu binh và Phỏm được bổ sung vào sảnh chơi với máy. Đây là các phiên bản hai người không dùng xu, không ghi lịch sử cược và chưa hỗ trợ phòng online. Hướng dẫn cụ thể (bao gồm các luật phụ không áp dụng) nằm ở nút ⓘ của mỗi trò.
+
+- Sâm: đánh các bộ hợp lệ, chặn theo số và bỏ lượt.
+- Ba lá: lật ba lá so điểm, hòa khi bằng điểm.
+- Cát tê: sáu lá, tùng sau bốn vòng và so vòng cuối.
+- Mậu binh: xếp ba chi 3–5–5, kiểm tra binh lủng, tự xếp và so từng chi.
+- Phỏm: ăn/bốc, đánh bài, hạ phỏm tự động và so bài rác.
+
+Các bàn có nhạc nền nguyên bản riêng. Bản web chỉ tải MP3 phù hợp với bàn đang chơi; hai bản HTML ngoại tuyến vẫn nhúng đầy đủ tài nguyên.

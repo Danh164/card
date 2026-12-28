@@ -74,7 +74,7 @@ function setup({ local = false, webAudio = true, delayedBass } = {}) {
   return { ctx, api: ctx.soundtrackAPI, sources, media, gains, oscillators, listeners };
 }
 
-test('Bass has its own looping track, other screens keep lounge music', async () => {
+test('Bass has its own looping track, the lobby keeps lounge music', async () => {
   const { ctx, api, sources, gains, listeners } = setup();
   api.play();
   await flush();
@@ -129,7 +129,7 @@ test('a stale Bass fetch cannot start after leaving the table', async () => {
   resolveBass(arcade);
   await flush();
   assert.equal(sources.some((s) => s.buffer === arcade), false);
-  assert.equal(sources.at(-1).buffer, lounge);
+  assert.equal(sources.at(-1).buffer, 'assets/audio/poker-theme.mp3');
 });
 
 test('local and no-WebAudio fallback switch music and respect mute', () => {
@@ -256,4 +256,25 @@ test('Each remaining table has its own action and result sounds, isolated from l
   ctx.game={id:'bass'};api.sync();
   assert.equal(gains[4].gain.value,0);
   await flush();
+});
+
+test('All five existing tables use distinct looping soundtracks and switching does not stack tracks',async()=>{
+  const {ctx,api,sources}=setup();
+  api.play();await flush();
+  for(const id of ['poker','tienlen','xidach','taixiu','baucua']){
+    ctx.game={id};api.sync();await flush();
+    assert.equal(sources.at(-1).buffer,'assets/audio/'+id+'-theme.mp3');
+    assert.equal(sources.at(-1).loop,true);
+    assert.equal(sources.at(-2).stopped,true);
+    const count=sources.length;api.sync();await flush();assert.equal(sources.length,count);
+  }
+  ctx.game=null;api.sync();await flush();assert.equal(sources.at(-1).buffer,lounge);
+});
+test('Practice tables also have independent looping themes',async()=>{
+  const {ctx,api,media}=setup({webAudio:false});
+  const map={sam:'sam',bala:'bala',catte:'catte',maubinh:'maubinh',phom:'phom'};
+  for(const [id,track] of Object.entries(map)){
+    ctx.game={id};api.play();api.sync();
+    assert.equal(media.at(-1).url,'assets/audio/'+track+'-theme.mp3');
+  }
 });

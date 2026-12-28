@@ -31,7 +31,7 @@ if (process.env.BAIVUI_SERVER_URL) {
 }
 const scripts = Array.from(source.matchAll(/<script src="([^"]+)" defer>/g), (m) => m[1]);
 scripts.unshift('node_modules/peerjs/dist/peerjs.min.js');
-const html = source
+const bundled = source
   .replace(/\s*<link rel="preload"[^>]+>/g, '')
   .replace(/<link rel="stylesheet" href="([^"]+)">/g, (_, file) => '<style>' + read(file) + '</style>')
   .replace(/\s*<script src="[^"]+" defer><\/script>/g, '')
@@ -44,12 +44,19 @@ const html = source
         )
         .join('') + '</body>'
   )
-  .replace(/assets\/[\w/-]+\.(?:woff2|webp|svg|mp3|wav)/g, inlineAsset)
   .replace('</html>', () => '<!-- Licenses\n' + licenses.join('\n') + '\n-->\n</html>');
 const out = path.join(__dirname, 'dist');
 fs.mkdirSync(out, { recursive: true });
-// Static hosts serve index.html at /. Keep the original offline download URL too.
+// The web entry streams each soundtrack only when its table is entered.
+const audioDir = path.join(out, 'assets', 'audio');
+fs.mkdirSync(audioDir, { recursive: true });
+for (const name of fs.readdirSync(path.join(__dirname, 'assets', 'audio'))) {
+  if (name.endsWith('.mp3')) fs.copyFileSync(path.join(__dirname, 'assets', 'audio', name), path.join(audioDir, name));
+}
+const render = (offline) => bundled.replace(/assets\/[\w/-]+\.(?:woff2|webp|svg|mp3|wav)/g,
+  file => !offline && file.endsWith('.mp3') ? file : inlineAsset(file));
+// The two offline downloads remain fully self-contained.
 for (const file of ['index.html', 'Casino-TechNews.html', 'Bai-Vui.html']) {
-  fs.writeFileSync(path.join(out, file), html);
+  fs.writeFileSync(path.join(out, file), render(file !== 'index.html'));
   console.log('Created dist/' + file);
 }
