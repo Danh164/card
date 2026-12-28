@@ -16,7 +16,6 @@ const games = {
   maubinh: ['Mậu binh', 'Xếp ba chi'],
   phom: ['Phỏm', 'Ăn bài · Hạ phỏm'],
 };
-const classicArt = {sam:['3♠','4♦','5♣'],bala:['J♠','Q♥','K♣'],catte:['K♠','10♥','A♣'],maubinh:['5♠','5♥','5♣'],phom:['7♠','8♠','9♠']};
 const covers = {
   xidach: 'assets/xidach.webp',
   poker: 'assets/poker.webp',
@@ -25,6 +24,11 @@ const covers = {
   baucua: 'assets/baucua.webp',
   bass: 'assets/bass-retro.webp',
   duangua: 'assets/duangua.webp',
+  sam: 'assets/sam.webp',
+  bala: 'assets/bala.webp',
+  catte: 'assets/catte.webp',
+  maubinh: 'assets/maubinh.webp',
+  phom: 'assets/phom.webp',
 };
 const icons = {
   replay: '<path d="M3 11a9 9 0 1 1 2.5 7M3 5v6h6M12 7v5l3 2"/>',
@@ -111,7 +115,7 @@ function loadProfile(account, remote) {
   } catch {
     /* Keep playing if this browser blocks local storage. */
   }
-  for (const id of Object.keys(games).filter(id=>!ClassicRules.has(id))) profile.wins[id] ??= 0;
+  for (const id of Object.keys(games)) profile.wins[id] ??= 0;
   if (account) {
     profile.name = account.name;
     profile.avatar = account.avatar;
@@ -180,7 +184,7 @@ function lobby() {
   game = null;
   pendingGame = null;
   renderHeader();
-  main.className = 'lobby' + (onlineMode ? ' multiplayer' : ' expanded-lobby');
+  main.className = 'lobby expanded-lobby' + (onlineMode ? ' multiplayer' : '');
   const recent = profile.history[0]?.id;
   const lastBet = diceTable.savedBet(recent);
   const quick =
@@ -210,12 +214,11 @@ function lobby() {
     </div>
     <section class="covers" aria-label="Trò chơi">
       ${Object.entries(games)
-        .filter(([id])=>!onlineMode||!ClassicRules.has(id))
         .map(
           ([id, [name, subtitle]]) => `
         <article class="cover ${id}">
           <button class="launch" data-do="start" data-id="${id}" aria-label="${onlineMode ? 'Tạo phòng' : 'Chơi ngay'} ${name}">
-            ${ClassicRules.has(id) ? `<div class="classic-cover-art" aria-hidden="true">${classicArt[id].map(r=>`<i>${r}</i>`).join('')}</div>` : `<img src="${covers[id]}" alt="" draggable="false">`}
+            <img src="${covers[id]}" alt="" draggable="false">
             <span class="shade"></span>
             <span class="shimmer">${icon('star')}</span>
             <span class="cover-text"><strong>${name}</strong><span class="subtitle">${onlineMode ? onlineCaption(id) : subtitle}</span></span>
@@ -250,7 +253,7 @@ function lobby() {
 }
 
 function stakePicker(id, room = false, preferred = profile.stake, mode = 'round') {
-  const currency = room ? 'điểm' : 'xu';
+  const currency = room ? (ClassicRules.has(id)?'xu phòng':'điểm') : 'xu';
   const selected = Rooms.stakes.includes(preferred) ? preferred : 100;
   const chips = Rooms.stakes
     .map(
@@ -281,7 +284,7 @@ function updateStakeInfo() {
   const form = picker.form;
   const room = form.id === 'room-form';
   const stake = Number(form.elements.stake.value);
-  const unit = room ? ' điểm' : ' xu';
+  const unit = room ? (ClassicRules.has(id)?' xu phòng':' điểm') : ' xu';
   const amount = money(stake) + unit;
   let text;
   if (id === 'bass') text = 'Mỗi phỉnh ' + amount + (room ? ' · Không giới hạn phỉnh' : ' · Đặt theo số dư');
@@ -292,6 +295,7 @@ function updateStakeInfo() {
       form.elements.mode.value === 'count'
         ? amount + ' mỗi lá · Tối đa ' + money(13 * stake) + unit
         : 'Mỗi người thua trả ' + amount + ' mỗi ván';
+  else if (ClassicRules.has(id)) text = room ? amount + (id==='sam'?' mỗi lá còn lại':id==='maubinh'?' mỗi chi so với từng đối thủ':' mỗi người thua') : 'Thắng hoặc thua ' + amount + ' mỗi ván';
   else text = room ? 'Mỗi cửa ' + amount : 'Thắng hoặc thua ' + amount + ' mỗi ván';
   picker.querySelector('output').textContent = text;
 }
@@ -319,6 +323,7 @@ function start(id, replay = false, mode = replay ? game.mode : 'round', lastBet 
     showGift();
     return;
   }
+  if (ClassicRules.has(id)) return classicTable.start(id);
   if (dialog.open) dialog.close();
   clearSoloClock();
   clearTimeout(timer);
@@ -399,7 +404,7 @@ function startSoloClock() {
 }
 function schedule() {
   clearTimeout(timer);
-  if (ClassicRules.has(game?.id)) return classicTable.schedule();
+  if (ClassicRules.has(game?.id)) return online ? undefined : classicTable.schedule();
   if (online || !game || faceDown.size || game.turn <= 0 || dialog.open || document.hidden) return;
   const forced = game.id === 'tienlen' && game.mustPass();
   timer = setTimeout(
@@ -794,7 +799,7 @@ function updateSelection() {
   showCardChoices(move);
 }
 function renderGame(initial = false) {
-  if (ClassicRules.has(game.id)) return classicTable.render();
+  if (ClassicRules.has(game.id)) return online ? classicTable.renderOnline(initial) : classicTable.render();
   if (Cards.isBetting(game.id)) return diceTable.render(initial);
   main.classList.toggle('crowded', game.id !== 'tienlen' && game.hands.length > 2);
   const previous = tableFX.capture(initial);
@@ -893,11 +898,11 @@ const repeatBetRule = [
   'Chơi lại giữ đúng số phỉnh từng cửa và bắt đầu ngay. Trong phòng online, cược cũ tự chốt khi ván mới bắt đầu. Muốn chỉnh cược, chọn Đặt mới rồi bấm Cược lại để lấy phỉnh cũ trước khi chốt.',
 ];
 const rules = {
-  sam: [['Sâm luyện tập','Mỗi bên 10 lá. Đánh hết bài trước sẽ thắng. Lá cùng số bằng nhau, không phân biệt chất.'],['Bộ bài','Bài lẻ, đôi, sám, tứ quý, sảnh từ 3 lá không có 2. Chặn bằng cùng loại và số lá, tứ quý chặn 2 đơn. Bỏ lượt mở vòng mới cho người vừa đánh. Phiên bản không dùng xu, không báo Sâm hay luật đền.']],
+  sam: [['Sâm luyện tập','Mỗi bên 10 lá. Đánh hết bài trước sẽ thắng. Lá cùng số bằng nhau, không phân biệt chất.'],['Bộ bài','Bài lẻ, đôi, sám, tứ quý, sảnh từ 3 lá không có 2. Chặn bằng cùng loại và số lá, tứ quý chặn 2 đơn. Bỏ lượt mở vòng mới cho người vừa đánh. Tính một mức xu mỗi ván khi đấu máy; chưa áp dụng báo Sâm hay luật đền.']],
   bala: [['Ba lá','Mỗi bên 3 lá. Át là 1, lá 2–10 theo số, J Q K là 10. Lấy hàng đơn vị của tổng; ba lá J/Q/K được tính Ba tây, cao hơn 9. Bằng điểm hòa.']],
   catte: [['Cát tê luyện tập','Mỗi bên 6 lá. Người dẫn đánh một lá; đối thủ chặn bằng lá cùng chất có số cao hơn hoặc úp một lá. Người thắng dẫn vòng tiếp theo.'],['Tùng và vòng cuối','Sau vòng 4 bên chưa thắng vòng nào sẽ thua. Nếu cả hai có tùng, chơi tiếp vòng 5–6 theo lượt, thắng vòng 6 thắng ván. Bản hai người không áp dụng tới trắng/chưng đồng thời.']],
   maubinh: [['Xếp ba chi','Chọn các lá rồi xếp vào chi đầu 3 lá, chi giữa 5 lá, chi cuối 5 lá. Chi cuối phải mạnh hơn hoặc bằng chi giữa, chi giữa không yếu hơn chi đầu.'],['So chi','Mỗi chi thắng được một điểm, tổng điểm quyết định thắng thua. Tự xếp để gợi ý cách hợp lệ. Không áp dụng thưởng đặc biệt.']],
-  phom: [['Phỏm luyện tập','Bạn có 10 lá và đánh trước, máy có 9. Mỗi lượt ăn lá vừa đánh nếu ghép được phỏm, hoặc bốc nọc rồi đánh một lá. Phỏm gồm ít nhất 3 lá cùng số hoặc liên tiếp cùng chất (Át thấp).'],['Hạ phỏm','Máy tự hạ nhóm tối ưu sau 4 lượt mỗi bên; còn ít điểm rác hơn thắng, móm thua người có phỏm. Ù khi không còn bài rác. Bản hai người không gửi bài, tái hay đền.']],
+  phom: [['Phỏm luyện tập','Bạn có 10 lá và đánh trước, máy có 9. Mỗi lượt ăn lá vừa đánh nếu ghép được phỏm, hoặc bốc nọc rồi đánh một lá. Phỏm gồm ít nhất 3 lá cùng số hoặc liên tiếp cùng chất (Át thấp).'],['Hạ phỏm','Hai bên tự hạ nhóm tối ưu sau 4 lượt mỗi bên; còn ít điểm rác hơn thắng, móm thua người có phỏm. Ù khi không còn bài rác. Bản hai người không gửi bài, tái hay đền.']],
   taixiu: [
     [
       'Đặt cửa',
@@ -1137,7 +1142,6 @@ dialog.addEventListener('click', (event) => {
 });
 function showHelp(id = game?.id || online?.id || 'xidach', anchor) {
   const tabs = Object.entries(games)
-    .filter(([id])=>!(online||onlineMode)||!ClassicRules.has(id))
     .map(
       ([k, [name]]) =>
         `<button class="${id === k ? 'active' : ''}" data-do="help" data-id="${k}">${name}</button>`
@@ -1508,7 +1512,6 @@ document.addEventListener('click', (e) => {
       return diceTable.playAgain(id);
     case 'start':
       sound();
-      if (ClassicRules.has(id)) return classicTable.start(id);
       if (onlineMode) return roomForm(id, '', el);
       return chooseStake(id, el);
     case 'reveal':
@@ -1519,7 +1522,6 @@ document.addEventListener('click', (e) => {
     case 'again':
       return start(game.id, true);
     case 'home':
-      if (ClassicRules.has(game?.id)) return leave();
       if (online) return confirmExit();
       if (game.turn === -1) return leave();
       return popup(

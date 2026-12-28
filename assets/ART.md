@@ -132,3 +132,8 @@ Portrait 2:3 full bleed cover illustration for a premium casual game. Beautiful 
 ## Nhạc nền
 
 Các bản nhạc `*-theme.mp3` được tạo mới bằng Sound, nhạc không lời với nhịp điệu và hòa âm riêng cho từng bàn. Bản MP3 mono 32 kHz, 48 kbps, dài khoảng 24 giây; hệ thống âm thanh phát lặp và giảm âm lượng dưới hiệu ứng trò chơi. Không sử dụng bản thu hay giai điệu của bài hát có sẵn.
+
+
+### Ảnh bìa năm bàn bài truyền thống
+
+Năm ảnh `sam.webp`, `bala.webp`, `catte.webp`, `maubinh.webp`, `phom.webp` là minh họa nguyên bản do AI tạo riêng cho sảnh, tách từ contact sheet thành ảnh WebP 480 × 540 px.

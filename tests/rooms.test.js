@@ -395,7 +395,7 @@ for (const id of ['taixiu', 'baucua', 'bass', 'duangua']) {
     const revision = room.revision;
     const deadline = room.deadline;
     const bet = spots[id].map((_, i) => (i === 1 ? 2 : 0));
-    for (const n of [-1, 11, 1.25, '1', null]) {
+    for (const n of [-1, id === 'bass' ? Number.MAX_SAFE_INTEGER : 11, 1.25, '1', null]) {
       send(0, 'move', { action: 'bet', bet: [n, ...bet.slice(1)] });
       assert.equal(state(0).type, 'error');
     }

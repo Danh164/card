@@ -1,0 +1,88 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');
+const Rules=require('../classic-games'),RoomRules=require('../classic-room'),Rooms=require('../rooms');
+function room(id,n,t){
+  const table=new Rooms.Room(id,'ABCDEF',100);
+  const states=[],members=[];
+  for(let i=0;i<n;i++)members.push(table.join({name:'P'+i,avatar:i%4},p=>{
+    if(p.type==='state'){
+      assert.ok(Rooms.validState(JSON.parse(JSON.stringify(p))),id+' invalid state in '+p.round);
+      states[i]=JSON.parse(JSON.stringify(p));
+    }
+  }));
+  t.after(()=>table.leave(members[0]));
+  const send=(i,type,extra)=>table.handle(members[i],{type,revision:table.revision,...extra});
+  send(0,'start');
+  return {table,states,members,send};
+}
+for(const id of Rules.ids)test(id+' multiplayer, 2–'+RoomRules.capacity(id)+' seats, hidden cards, legal timeouts, zero-sum and rematch',t=>{
+  for(let n=2;n<=RoomRules.capacity(id);n++){
+    const {table,states,send}=room(id,n,t);
+    assert.equal(table.game.hands.length,n);
+    assert.equal(new Set(table.game.hands.flat()).size,table.game.hands.flat().length);
+    for(let i=0;i<n;i++){
+      assert.deepEqual(states[i].game.hands[0],table.game.hands[i]);
+      assert.ok(states[i].game.hands.slice(1).every(h=>h.every(c=>c===null)));
+      assert.ok(!Object.hasOwn(states[i].game,'deck'));
+      assert.ok(!states[i].game.groups||states[i].game.groups.slice(1).every(x=>x===null));
+    }
+    const revision=table.revision;
+    send((table.game.turn+1)%n,'move',{action:'play',hand:[999]});
+    assert.equal(table.revision,revision);
+    let turns=0;
+    while(table.game.turn>=0&&turns++<250)table.timeout();
+    assert.equal(table.game.turn,-1,id+' must finish');
+    assert.equal(table.game.deltas.reduce((a,b)=>a+b,0),0);
+    for(let i=0;i<n;i++)assert.equal(states[i].game.delta,table.game.deltas[i]);
+    for(let i=0;i<n;i++)send(i,'ready');
+    assert.equal(table.round,2);
+    assert.ok(table.game.turn>=0);
+  }
+});
+test('Sâm pass cycles back to last owner; payout per remaining card',()=>{
+  const g=new RoomRules.Table('sam',100,3,0);
+  g.hands=[[0],[4,8],[12,16,20]];
+  assert.equal(g.move(0,{action:'play',hand:[51]}),false);
+  assert.ok(g.move(0,{action:'play',hand:[0]}));
+  assert.deepEqual(g.deltas,[500,-200,-300]);
+});
+test('Ba lá ties share the net result without creating coins',()=>{
+  const g=new RoomRules.Table('bala',100,3,0);
+  g.hands=[[0,4,12],[1,5,13],[2,6,17]];
+  for(let i=0;i<3;i++)g.move(i,{action:'reveal'});
+  assert.equal(g.turn,-1);
+  assert.equal(g.deltas.reduce((x,y)=>x+y),0);
+});
+test('Mậu binh rejects foreign or repeated cards; compares each opponent',()=>{
+  const g=new RoomRules.Table('maubinh',50,3);
+  assert.equal(g.move(0,{action:'submit',groups:Rules.binhArrange(g.hands[1])}),false);
+  for(let i=0;i<3;i++)assert.ok(g.move(i,{action:'submit',groups:Rules.binhArrange(g.hands[i])}));
+  assert.equal(g.turn,-1);assert.equal(g.deltas.reduce((a,b)=>a+b,0),0);
+});
+
+test('three independent WebSocket clients join Ba lá, reveal in turn and share the settlement', {timeout:8000}, async t=>{
+  const http=require('node:http'),{once}=require('node:events'),{WebSocket}=require('ws');
+  const server=http.createServer();require('../server').attach(server);
+  server.listen(0,'127.0.0.1');await once(server,'listening');
+  const sockets=Array.from({length:3},()=>new WebSocket('ws://127.0.0.1:'+server.address().port+'/play'));
+  t.after(()=>{sockets.forEach(s=>s.terminate());server.close();});
+  await Promise.all(sockets.map(s=>once(s,'open')));
+  const person=i=>({name:'P'+i,avatar:i}),send=(i,p)=>sockets[i].send(JSON.stringify(p));
+  const next=i=>once(sockets[i],'message').then(([m])=>JSON.parse(m));
+  const broadcast=(i,p,n=3)=>{const pending=Array.from({length:n},(_,j)=>next(j));send(i,p);return Promise.all(pending);};
+  let [a]=await broadcast(0,{type:'create',id:'bala',person:person(0),stake:100},1);
+  let packets=await broadcast(1,{type:'join',code:a.code,person:person(1)},2);
+  packets=await broadcast(2,{type:'join',code:a.code,person:person(2)});
+  packets=await broadcast(0,{type:'start',revision:packets[0].revision});
+  for(let i=0;i<3;i++){
+    assert.ok(Rooms.validState(packets[i]));assert.equal(packets[i].game.hands[0].length,3);
+    assert.ok(packets[i].game.hands.slice(1).every(h=>h.every(c=>c===null)));
+  }
+  for(let i=0;i<3;i++){
+    assert.equal(packets[i].game.turn,0);
+    packets=await broadcast(i,{type:'move',revision:packets[i].revision,action:'reveal'});
+  }
+  assert.ok(packets.every(p=>p.game.turn===-1));
+  assert.equal(packets.reduce((n,p)=>n+p.game.delta,0),0);
+  assert.ok(packets.every(p=>p.game.hands.flat().every(Number.isInteger)));
+});

@@ -14,6 +14,7 @@ const {
 } = require('./account-core');
 const Rooms = require('./rooms');
 const Cards = require('./games');
+const ClassicRules = require('./classic-games');
 
 function progressOf(input) {
   const whole = (n) => Number.isSafeInteger(n) && n >= 0;
@@ -41,7 +42,7 @@ function progressOf(input) {
   if (['rank', 'suit', 'descending', 'pairs', 'runs'].includes(input.handOrder))
     saved.handOrder = input.handOrder;
   if (typeof input.gift === 'string' && /^\d{4}-\d\d-\d\d$/.test(input.gift)) saved.gift = input.gift;
-  for (const id of ['xidach', 'poker', 'tienlen', ...Object.keys(Cards.spots)]) {
+  for (const id of ['xidach', 'poker', 'tienlen', ...Object.keys(Cards.spots), ...ClassicRules.ids]) {
     const count = input.wins?.[id] ?? 0;
     if (!whole(count) || count > input.played) invalid();
     saved.wins[id] = count;

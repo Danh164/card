@@ -82,3 +82,29 @@
   .classic-phom-center { grid-template-columns:70px minmax(0,1fr);gap:6px; }
 }
 @media (prefers-reduced-motion:reduce){.classic-select{transition:none;}}
+
+/* Multiplayer table: seats remain visible, controls stay reachable on touch devices. */
+.classic-online {width:min(96vw,1240px)}
+.classic-online .classic-cabinet {background:radial-gradient(ellipse at 50% 30%,color-mix(in srgb,var(--base),#768599 18%),var(--base) 67%,#111427);border-color:color-mix(in srgb,var(--rim),transparent 30%)}
+.classic-roster {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(175px,100%),1fr));gap:8px}
+.classic-seat {min-width:0;display:flex;flex-direction:column;align-items:center;gap:6px;background:#0b1429a6;border:1px solid #fff2;padding:9px;border-radius:11px;--cw:clamp(28px,3.5vw,45px)}
+.classic-seat.current {border-color:var(--rim);box-shadow:0 0 12px color-mix(in srgb,var(--light),transparent 65%)}
+.classic-person {display:flex;align-items:center;gap:7px;min-width:0;width:100%}
+.classic-person .avatar {width:34px;height:34px;flex-shrink:0}
+.classic-person b,.classic-person small {display:block;overflow-wrap:anywhere}
+.classic-person small {font-size:10px;color:#ced9ee}
+.classic-seat .classic-cards {gap:2px}
+.classic-trick {display:flex;flex-wrap:wrap;justify-content:center;gap:12px}
+.classic-trick>div {display:grid;gap:4px;text-align:center;font-size:12px}
+.classic-status .clock {position:static;display:inline-grid;place-items:center;width:29px;height:29px;border-radius:50%;background:#0003;margin-left:6px;font-variant-numeric:tabular-nums}
+.classic-self {border-color:color-mix(in srgb,var(--rim),transparent 40%)}
+.classic-online .classic-cards {max-width:100%}
+@media(max-width:640px){
+  .classic-roster {grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+  .classic-seat {padding:6px;--cw:clamp(22px,6.2vw,33px)}
+  .classic-person b {font-size:12px}
+  .classic-online .classic-heading small {font-size:10px}
+  .classic-online .classic-status {white-space:normal;max-width:43%;text-align:center}
+  .classic-online .classic-actions .btn {flex:1;min-height:46px}
+  .classic-online .classic-hand {gap:4px}
+}

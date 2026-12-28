@@ -2,20 +2,20 @@
 
 // The same referee runs on the WebSocket server or in the private room owner's
 // browser on static hosts. Clients submit intentions, never hands or scores.
-const Rooms = ((cards) => {
+const Rooms = ((cards, classic, classicRules) => {
   const turnTime = 30000;
   const passTime = 550;
   const stakes = Object.freeze([50, 100, 200, 500]);
   const reactions = ['👏', '😎', '😂', '😮', '🔥', '❤️'];
   const validCode = (code) => typeof code === 'string' && /^[A-Z2-9]{6}$/.test(code);
-  const capacity = (id) => (id === 'tienlen' ? 4 : 6);
+  const capacity = (id) => classicRules.has(id) ? classic.capacity(id) : (id === 'tienlen' ? 4 : 6);
   const validMode = (mode) => mode === 'count' || mode === 'round';
   function code() {
     const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
     return [...crypto.getRandomValues(new Uint8Array(6))].map((x) => alphabet[x % 32]).join('');
   }
   function validGame(id) {
-    return cards.isBetting(id) || ['tienlen', 'poker', 'xidach'].includes(id);
+    return classicRules.has(id) || cards.isBetting(id) || ['tienlen', 'poker', 'xidach'].includes(id);
   }
   // In direct rooms the owner is another browser. Only accept the shapes and
   // bounded values used by the public table before passing them to the UI.
@@ -48,6 +48,7 @@ const Rooms = ((cards) => {
       g.turn === -1 ? !Number.isInteger(g.delta) || !perSeat(g.deltas, Number.isSafeInteger) : !seat(g.turn)
     )
       return false;
+    if (classicRules.has(id)) return classic.valid(g,members.length);
     if (cards.isBetting(id)) {
       if (id === 'bass' && g.guess != null && (g.turn !== -1 || !cards.bass.validGuess(g.guess)))
         return false;
@@ -90,6 +91,7 @@ const Rooms = ((cards) => {
   // Rotate the public table so each recipient always plays from seat zero.
   // Explicitly list visible fields. Never serialize the deck or other players' hole cards.
   function view(g, seat, delta) {
+    if (classicRules.has(g.id)) return g.view(seat,delta);
     const count = g.hands?.length ?? g.bets.length;
     const relative = (i) => (i == null || i < 0 ? i : (i - seat + count) % count);
     const rotate = (list) => list.slice(seat).concat(list.slice(0, seat));
@@ -144,6 +146,7 @@ const Rooms = ((cards) => {
   // Only the methods that read the visible table (labels, legal moves and hints)
   // are used on the client. No constructor runs, so no new cards are dealt.
   function restore(data) {
+    if (classicRules.has(data.id)) return data;
     const model = cards.isBetting(data.id)
       ? cards.BettingGame
       : { poker: cards.Poker, xidach: cards.XiDach, tienlen: cards.TienLen }[data.id];
@@ -227,6 +230,7 @@ const Rooms = ((cards) => {
       const stake = this.stake;
       const previous = this.game;
       const count = this.members.length;
+      if (classicRules.has(this.id)) this.game = new classic.Table(this.id,stake,count,this.round % count);
       if (this.id === 'poker')
         this.game = new cards.Poker(stake, stake * 20, this.round % count, undefined, count);
       if (this.id === 'xidach') this.game = new cards.Duel(stake, this.round % count, undefined, count);
@@ -290,6 +294,10 @@ const Rooms = ((cards) => {
       }
       if (g.turn !== i) return fail();
       const { action, amount, hand } = msg;
+      if (classicRules.has(g.id)) {
+        if (!g.move(i,msg)) return fail();
+        return this.advance();
+      }
       if (g.id === 'tienlen') {
         if (action === 'pass' && g.table) g.play([]);
         else if (
@@ -324,7 +332,8 @@ const Rooms = ((cards) => {
         g.finish();
         return this.advance();
       }
-      cards.expireTurn(g);
+      if (classicRules.has(g.id)) g.expire();
+      else cards.expireTurn(g);
       this.advance(this.fastPass ? '' : name + ' đã hết giờ.');
     }
     advance(note) {
@@ -360,5 +369,5 @@ const Rooms = ((cards) => {
     reactions,
     stakes,
   };
-})(typeof module === 'undefined' ? Cards : require('./games.js'));
+})(typeof module === 'undefined' ? Cards : require('./games.js'), typeof module === 'undefined' ? ClassicRoom : require('./classic-room'), typeof module === 'undefined' ? ClassicRules : require('./classic-games'));
 if (typeof module !== 'undefined') module.exports = Rooms;

@@ -122,14 +122,18 @@ Chỉ cấp cơ sở dữ liệu riêng cho Preview nếu cần kiểm thử đ�
 Thông tin hình ảnh và âm thanh nằm trong [assets/ART.md](assets/ART.md). Tệp đóng gói bao gồm giấy phép Nunito, Montserrat và PeerJS.
 
 
-## Các bàn luyện tập mới
+## Sâm, Ba lá, Cát tê, Mậu binh và Phỏm
 
-Sâm, Ba lá, Cát tê, Mậu binh và Phỏm được bổ sung vào sảnh chơi với máy. Đây là các phiên bản hai người không dùng xu, không ghi lịch sử cược và chưa hỗ trợ phòng online. Hướng dẫn cụ thể (bao gồm các luật phụ không áp dụng) nằm ở nút ⓘ của mỗi trò.
+Cả năm bàn có ảnh bìa riêng, chơi với máy và chơi online bằng mã phòng. Chơi với máy chọn 50, 100, 200 hoặc 500 xu ảo mỗi ván; thắng nhận mức đã chọn, thua mất mức đó, hòa không đổi. Kết quả được lưu vào lịch sử và ví xu hiện có. Không có nạp/rút tiền thật.
 
-- Sâm: đánh các bộ hợp lệ, chặn theo số và bỏ lượt.
-- Ba lá: lật ba lá so điểm, hòa khi bằng điểm.
-- Cát tê: sáu lá, tùng sau bốn vòng và so vòng cuối.
-- Mậu binh: xếp ba chi 3–5–5, kiểm tra binh lủng, tự xếp và so từng chi.
-- Phỏm: ăn/bốc, đánh bài, hạ phỏm tự động và so bài rác.
+Online: Sâm, Cát tê, Mậu binh và Phỏm có 2–4 ghế; Ba lá có 2–6 ghế. Phòng dùng cùng kết quả và mức tính, có 30 giây mỗi lượt, chỉ truyền bài của chính người nhận (bài đối thủ được úp đến kết thúc). Người chơi xác nhận chơi tiếp để mở ván mới. Số điểm ảo lãi/lỗ cộng dồn trong phòng, không cộng vào ví xu tài khoản; chủ phòng WebRTC phải giữ trang mở. Máy chủ Node là trọng tài độc lập nếu dùng WebSocket.
+
+Luật online theo biến thể đơn giản sau, chưa có báo Sâm, đền, tới trắng, gửi bài, tái hoặc thưởng đặc biệt:
+
+- Sâm: đánh bộ hợp lệ, bỏ lượt đến vòng mới. Người hết bài nhận mức phòng × số lá còn lại của từng đối thủ.
+- Ba lá: lần lượt lật bài; điểm cao nhất thắng. Người thua trả một mức phòng, chia đều cho người đồng hạng cao nhất.
+- Cát tê: sáu lá; sau bốn vòng loại người chưa có tùng. Thắng vòng sáu hoặc còn lại một người, nhận một mức phòng từ mỗi đối thủ.
+- Mậu binh: xếp ba chi 3–5–5, kiểm tra binh lủng, tự xếp và so từng chi với mỗi đối thủ; mỗi chi thắng/thua một mức phòng.
+- Phỏm: ăn/bốc, đánh bài, hạ phỏm sau bốn lượt; ù hoặc điểm rác thấp nhất thắng, người thua trả một mức phòng.
 
 Các bàn có nhạc nền nguyên bản riêng. Bản web chỉ tải MP3 phù hợp với bàn đang chơi; hai bản HTML ngoại tuyến vẫn nhúng đầy đủ tài nguyên.
