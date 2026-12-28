@@ -126,7 +126,7 @@ if (require.main === module) {
     ? page.replace(marker, marker + '<meta name="bai-vui-invite" content="' + invite + '">')
     : page;
   const server = http.createServer((req, res) => api(req,res,()=> {
-    if (!['/', '/index.html', '/Bai-Vui.html'].includes(req.url.split('?')[0])) {
+    if (!['/', '/index.html', '/Casino-TechNews.html', '/Bai-Vui.html'].includes(req.url.split('?')[0])) {
       res.writeHead(404).end();
       return;
     }
@@ -137,7 +137,7 @@ if (require.main === module) {
   }));
   const api=attach(server,accountFile());
   server.listen(port, () => {
-    console.log('Bài Vui · http://localhost:' + port);
+    console.log('Casino TechNews · http://localhost:' + port);
     if (invite) console.log('Chơi cùng mạng Wi-Fi · ' + invite);
   });
 }

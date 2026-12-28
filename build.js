@@ -49,7 +49,7 @@ const html = source
 const out = path.join(__dirname, 'dist');
 fs.mkdirSync(out, { recursive: true });
 // Static hosts serve index.html at /. Keep the original offline download URL too.
-for (const file of ['index.html', 'Bai-Vui.html']) {
+for (const file of ['index.html', 'Casino-TechNews.html', 'Bai-Vui.html']) {
   fs.writeFileSync(path.join(out, file), html);
   console.log('Created dist/' + file);
 }

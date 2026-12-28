@@ -1,4 +1,4 @@
-# Hình minh họa Bài Vui
+# Hình minh họa Casino TechNews
 
 Tạo bằng công cụ ImageGen tích hợp, lưu dưới định dạng WebP. Hai bộ ảnh đại diện và biểu tượng dùng lưới 2 × 2. Dưới đây là các câu lệnh đã dùng.
 
@@ -61,7 +61,7 @@ RIGHT: the King, a regal older king with a large curled white moustache and bear
 
 ## Âm thanh trong thư mục audio
 
-Sound tạo các bản thu gốc dành cho Bài Vui. Nhạc nền `lounge.mp3` là đoạn nhạc không lời 32 giây theo phong cách bossa nova, có guitar, bass, nhạc gõ và vibraphone. Đã chỉnh hai đầu để phát lặp và chuyển thành MP3. Các tiếng lướt bài `card.wav`, đặt chip `chips.wav` và nhận xu `coins.wav` được tách từ một bản hiệu ứng, cân mức âm và làm dịu đầu cuối. [audio.js](../audio.js) phối các tiếng này với tín hiệu ngắn của Web Audio khi chọn lá, chuyển lượt và kết thúc ván.
+Sound tạo các bản thu gốc dành cho Casino TechNews. Nhạc nền `lounge.mp3` là đoạn nhạc không lời 32 giây theo phong cách bossa nova, có guitar, bass, nhạc gõ và vibraphone. Đã chỉnh hai đầu để phát lặp và chuyển thành MP3. Các tiếng lướt bài `card.wav`, đặt chip `chips.wav` và nhận xu `coins.wav` được tách từ một bản hiệu ứng, cân mức âm và làm dịu đầu cuối. [audio.js](../audio.js) phối các tiếng này với tín hiệu ngắn của Web Audio khi chọn lá, chuyển lượt và kết thúc ván.
 
 ## Bàn bài và phòng chơi
 
@@ -97,6 +97,22 @@ Use case: stylized-concept. A single PORTRAIT 2:3 full-bleed illustration for a 
 
 A crisp original 3 column by 2 row 3:2 landscape SPRITE SHEET with EXACTLY SIX colorful chunky little individual stylized sculpted 3D icons of equal scale separated by very wide transparent gutters for the Vietnamese folk game Bầu Cua. TRUE transparent background. Equal square cells. All objects fit fully within their grid cell with at least 10% padding. Orthographic side profile or front view, extremely legible simple, polished and richly colored 3D rendered Vietnamese lunar new year game art, bold silhouettes, appealing classic folk motifs. No extra decorations, no shadows outside objects, no text, no frames, no numbers. TOP ROW left: one warm golden brown beautiful spotted deer with antlers in profile, full body. TOP ROW middle: one pear shaped yellow double bulb bottle gourd with a green leaf on stem. TOP ROW right: one bright orange red crab with large raised claws. BOTTOM ROW left: one red silver Koi fish facing left. BOTTOM ROW middle: full body rooster with proud red comb, yellow body and green tail. BOTTOM ROW right: one coral pink curled prawn shrimp. Each isolated in a separate cell at x=1/6,1/2,5/6 respectively, y=1/4,3/4. No other objects.
 
-## [Linh vật sảnh Bài Vui](dealer-cat.webp) · ImageGen tích hợp
+## [Linh vật sảnh Casino TechNews](dealer-cat.webp) · ImageGen tích hợp
 
 Use case stylized-concept. A single original premium game mascot cutout, waist-up bust with transparent background, wide horizontal 3:2 canvas. An adorable confident smiling fluffy orange tabby kitten with white muzzle and white paws, wearing dark shiny navy blue satin tuxedo and little bright red bowtie, one expressive green eye open and one winking playfully, tufted ears. Head on the RIGHT side of composition. With the paw on the LEFT of the picture the kitten displays two giant white playing cards fanned slightly, ace of spades and ace of hearts, excellent legibility, only the respective corner letter A and suit, simple big singular spade and heart pips in center. Direct playful gaze at viewer, whimsical luxurious AAA casual game art, sculpted CGI 3D, beautiful ultra detailed soft fur, clean silhouette, gold and cool cyan rim light, luminous warm face and big glossy eye. Make cat as large as possible, ear tips and cards completely in frame, torso can crop at bottom. Remove all other objects, no lettering except on cards, no logo, no ground, genuine transparent alpha.
+
+## Casino TechNews
+
+Tạo bằng ImageGen tích hợp. Hai ảnh bìa dùng bố cục dọc. Bộ biểu tượng Bass dùng lưới 3 × 3 nền trong suốt.
+
+### bass.webp
+
+Full-bleed PORTRAIT 2:3 premium mobile game illustration. Hyper-polished 3D game key art with bold playful forms, dramatic depth, lacquered surfaces and sculpted highlights. Legible even at tiny scale. Center a single large striking object group in the TOP 58 percent, its center at y=31% of the canvas, width 85%. Luminous four-point sparkles and swirling light trails. Keep the bottom 40% a nearly empty very dark gradient with faint glints, for later UI overlay. NO text anywhere except as specified, no UI, border, frame, human figures, watermark or logos. Retro fruit light machine. A stunning large pair of glossy red cherries with curled green stems, a big gold beveled red lucky 7 tilted to the left behind the cherries, a polished little golden bell on the right. Behind these is a circular halo of lit round golden marquee bulbs. A few little gold coins fly around. Bright glowing hot pink and crimson rays over a deep ruby magenta to near-black wine background.
+
+### duangua.webp
+
+Full-bleed PORTRAIT 2:3 premium mobile game illustration. Hyper-polished 3D game key art with bold playful forms, dramatic depth, lacquered surfaces and sculpted highlights. Legible even at tiny scale. Center a single large striking object group in the TOP 58 percent, its center at y=31% of the canvas, width 85%. Luminous four-point sparkles and swirling light trails. Keep the bottom 40% a nearly empty very dark gradient with faint glints, for later UI overlay. NO text anywhere except as specified, no UI, border, frame, human figures, watermark or logos. Heroic racehorse with dramatic windswept dark mane, magnificent athletic chestnut thoroughbred galloping towards the viewer, three quarter view from front, head turned a little to the right, white blaze, elegant sapphire and gold bridle, only the head neck shoulders and front hooves breaking out of a luminous sweeping horseshoe, racing checkered flags waving behind. Vivid cyan teal and turquoise stadium spotlights, a few gold sparks and emerald swooshes on deep petrol-green background fading to dark ink navy in lower third.
+
+### fruit.webp
+
+A single perfectly regular 3x3 grid of NINE very distinct original 3D arcade slot game icons, square transparent sprite atlas. 9 cells identical size, no margins between cells, icon precisely centered within each cell and occupies 78% of its cell. Crisp glossy reflections, bold sculpted beveled edges, saturated playful high-end toy illustration, smooth plastic with gold enamel accents, legible at small size. Each icon floating separately without any backgrounds, borders, tiles, shadows or decorations. Row 1 from left to right: a pair of ruby red cherries with a green leaf, one glossy red apple with green leaf, one round ripe orange fruit with dark green leaf. Row 2: a triangular slice of bright red watermelon with green rind and black seeds, a golden ringing bell, a golden five-pointed star. Row 3: a single red lucky numeral 7 edged in gold, a black rectangular slot badge with the word BAR in bold white letters and a gold outline, a brilliant blue faceted diamond gemstone. Only the numeral 7 and the single word BAR have lettering. Fully transparent background.

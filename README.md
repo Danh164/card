@@ -1,10 +1,10 @@
-# Bài Vui
+# Casino TechNews
 
-Mở [Bài Vui trực tuyến](https://card-mu-amber.vercel.app/) để chơi và lưu tiến độ theo tài khoản. Muốn chơi ngoại tuyến, mở [Bai-Vui.html](dist/Bai-Vui.html) trong trình duyệt. Tệp đã đóng gói chứa cả hình ảnh, phông chữ, âm thanh và mã trò chơi. Nếu vừa tải mã nguồn, dùng `npm ci` rồi `npm run build` để tạo tệp này. Bạn cũng có thể mở thẳng [index.html](index.html) để chơi với máy.
+Mở [Casino TechNews trực tuyến](https://card-mu-amber.vercel.app/) để chơi và lưu tiến độ theo tài khoản. Muốn chơi ngoại tuyến, mở [Casino-TechNews.html](dist/Casino-TechNews.html) trong trình duyệt. Tệp đã đóng gói chứa cả hình ảnh, phông chữ, âm thanh và mã trò chơi. Nếu vừa tải mã nguồn, dùng `npm ci` rồi `npm run build` để tạo tệp này. Bạn cũng có thể mở thẳng [index.html](index.html) để chơi với máy.
 
 ## Đăng nhập, kết bạn và mời chơi
 
-Dùng [trang đăng nhập](https://card-mu-amber.vercel.app/#taikhoan) trên Vercel. Nếu muốn chơi trong mạng nội bộ, chạy `npm start` và mở [Bài Vui trên máy chủ cục bộ](http://localhost:3000/). Trên điện thoại hoặc máy khác cùng Wi-Fi, dùng địa chỉ mạng in trong terminal. Mọi người cần mở cùng máy chủ.
+Dùng [trang đăng nhập](https://card-mu-amber.vercel.app/#taikhoan) trên Vercel. Nếu muốn chơi trong mạng nội bộ, chạy `npm start` và mở [Casino TechNews trên máy chủ cục bộ](http://localhost:3000/). Trên điện thoại hoặc máy khác cùng Wi-Fi, dùng địa chỉ mạng in trong terminal. Mọi người cần mở cùng máy chủ.
 
 1. Chọn **Đăng nhập → Tạo tài khoản**. Tên đăng nhập dài 3–18 ký tự gồm chữ cái không dấu, số và dấu gạch dưới. Mật khẩu dài 8–128 ký tự. Chọn ảnh đại diện ở sảnh để đổi hồ sơ hoặc đăng xuất.
 2. Trong **Bạn bè**, nhập tên đăng nhập để kết bạn, kể cả khi người đó đang ngoại tuyến. Mục **Lời mời** cho phép đồng ý, từ chối hoặc hủy yêu cầu đã gửi.
@@ -21,15 +21,15 @@ Tiến độ khách lưu riêng trong trình duyệt. Máy chủ Node cục bộ
 
 1. Chọn **Chơi online**, chọn trò và chọn mức cược 50, 100, 200 hoặc 500 điểm. Với Tiến lên, chọn thêm **Theo ván** hoặc **Đếm lá**. Nếu chưa đăng nhập, nhập tên. Nhấn **Tạo phòng**.
 2. Gửi mã phòng 6 ký tự cho bạn bè. Người cùng chơi mở game, chọn **Nhập mã** rồi **Vào phòng**. Khi chơi trên web, nút **Sao chép link** tạo liên kết điền sẵn mã.
-3. Xì dách, Poker, Tài xỉu và Bầu cua nhận 2–6 người. Tiến lên nhận 2–4 người. Với Tiến lên, chủ phòng chọn **Theo ván** hoặc **Đếm lá** trong phòng chờ rồi bấm **Bắt đầu**.
-4. Chạm biểu tượng mặt cười để gửi biểu cảm. Chạm mã phòng để xem tổng điểm và số ván thắng. Bấm **Chi tiết** khi kết thúc để xem kết quả từng ghế. Khi mọi người sẵn sàng, ván mới bắt đầu. Với hai trò xúc xắc, chọn **Chơi lại** để giữ cược cũ hoặc **Đặt mới** để chọn lại các cửa.
+3. Xì dách, Poker, Tài xỉu, Bầu cua, Bass và Đua ngựa nhận 2–6 người. Tiến lên nhận 2–4 người. Với Tiến lên, chủ phòng chọn **Theo ván** hoặc **Đếm lá** trong phòng chờ rồi bấm **Bắt đầu**.
+4. Chạm biểu tượng mặt cười để gửi biểu cảm. Chạm mã phòng để xem tổng điểm và số ván thắng. Bấm **Chi tiết** khi kết thúc để xem kết quả từng ghế. Khi mọi người sẵn sàng, ván mới bắt đầu. Ở các trò đặt phỉnh, chọn **Chơi lại** để giữ cược cũ hoặc **Đặt mới** để chọn lại các cửa.
 
 Chủ phòng chọn mức cược chung khi tạo phòng, kể cả khi mời từ danh sách bạn bè. Mọi người xem mức này trong phòng chờ và bảng điểm. Mỗi lượt chơi bài có 30 giây. Điểm online chỉ tính trong phòng, tách khỏi ví xu và thành tích chơi với máy. Tất cả đều là điểm ảo.
 
 - **Xì dách** giữ luật đấu tay đôi khi có 2 người. Từ 3 người, vị trí nhà cái luân phiên sau mỗi ván. Cái đi cuối và so bài với từng người, mỗi cửa bằng mức cược phòng. Người chơi dằn từ 16, cái từ 17. Hết giờ, máy rút đến khi được dằn hoặc đủ 5 lá. Người khác quắc vẫn phải chờ cái chơi xong. Cùng quắc thì hòa.
 - **Poker** bắt đầu mỗi ván với 20 lần mức cược phòng cho mỗi ghế. Cược lớn bằng mức cược phòng, cược nhỏ bằng một nửa. Hết giờ, máy tự xem nếu có thể hoặc bỏ bài. Những người đồng hạng cao nhất chia tổng cược, điểm dư chia theo thứ tự từ sau ghế D. Bài của người đã bỏ luôn được giữ kín.
 - **Tiến lên** chia 13 lá mỗi người. Người hết bài đầu tiên được ghi một ván thắng. Theo ván, mỗi người thua trả một lần mức cược phòng. Đếm lá, mỗi người thua trả theo số lá còn lại. Ví dụ ở mức 100 điểm, nếu còn 2, 4, 7 lá thì ba người trả 200, 400, 700 điểm và người về nhất nhận 1.300 điểm. Hết giờ, máy tự bỏ lượt hoặc đánh lá nhỏ nhất khi mở vòng.
-- **Tài xỉu và Bầu cua** cho cả bàn 30 giây để đặt cùng lúc. Mỗi phỉnh bằng mức cược phòng. Nhấn **Chốt cược** để xác nhận. Khi tất cả đã chốt hoặc hết giờ, cả phòng nhận chung một kết quả. Cược của người khác được giữ kín đến lúc đó. Ai chưa chốt được bỏ qua. Mỗi người tính điểm riêng với nhà cái ảo.
+- **Tài xỉu, Bầu cua, Bass và Đua ngựa** cho cả bàn 30 giây để đặt cùng lúc. Mỗi phỉnh bằng mức cược phòng. Nhấn **Chốt cược** để xác nhận. Khi tất cả đã chốt hoặc hết giờ, cả phòng nhận chung một kết quả. Cược của người khác được giữ kín đến lúc đó. Ai chưa chốt được bỏ qua. Mỗi người tính điểm riêng với nhà cái ảo.
 
 Chủ phòng cần giữ trang mở. Đóng hoặc tải lại trang chủ phòng sẽ kết thúc phòng. Khi khách rời đi hoặc mất kết nối, ván hiện tại dừng và người còn lại về phòng chờ. Có thể dùng lại mã để vào khi phòng đang chờ.
 
@@ -49,14 +49,16 @@ Cả ba trò bài đều có đồng hồ 30 giây mỗi lượt khi chơi với
 - **Xì dách** đấu với nhà cái. Bạn được dằn từ 16 điểm. Với 2 hoặc 3 lá, Át có thể tính 1, 10 hoặc 11. Từ lá thứ 4, mọi lá Át trên tay đều tính 1, kể cả những lá đã rút trước đó. Quy tắc này áp dụng cho cả người chơi và nhà cái. Nhấn tỷ lệ quắc để xem rủi ro rút lá tiếp theo. Ngay cả khi bạn quắc, nhà cái vẫn rút đến ít nhất 17 điểm hoặc đủ 5 lá rồi mới so. Nếu cả hai cùng quắc thì hòa. Xì dách và Xì bàng được xét ngay sau khi chia.
 - **Poker Texas Hold’em** đấu tay đôi. Bạn có thể xem, theo, tố, tất tay hoặc bỏ bài. Nhấn **Phân tích bài** hoặc **Hòa vốn** để xem phần tổng cược kỳ vọng khi so bài với một tay bài ngẫu nhiên. Máy tính trên 320 lượt chia mô phỏng, hoặc xét mọi cặp bài có thể có của đối thủ khi đã mở đủ 5 lá chung. Khi so bài, năm lá tạo thành bộ thắng sáng lên.
 - **Tiến lên miền Nam** đấu với ba máy. Chọn **Theo ván** để mỗi người thua trả một lần mức chơi hoặc **Đếm lá** để trả theo số lá còn lại nhân mức chơi. Chạm từng lá hoặc vuốt ngang để chọn cả dãy.
-- **Tài xỉu** dùng tổng ba viên xúc xắc. Xỉu từ 4 đến 10, Tài từ 11 đến 17. Ba viên giống nhau thì cả hai cửa thua. Cửa đúng lãi bằng số xu đã đặt.
+- **Tài xỉu** dùng tổng ba viên xúc xắc. Xỉu từ 3 đến 10, Tài từ 11 đến 18. **Bộ ba vẫn tính tổng**. Ví dụ, đặt 1.500 xu vào Tài và ra 5–5–5 sẽ lãi 1.500 xu. Có 39 cửa gồm Tài, Xỉu, Chẵn, Lẻ, bộ ba bất kỳ, 16 tổng điểm, 6 đôi, 6 bộ ba theo số và 6 mặt số. Đôi trúng khi có ít nhất hai viên cùng số đã chọn. Mặt số lãi theo số lần xuất hiện. Mỗi cửa được tính độc lập.
 - **Bầu cua** có sáu hình Nai, Bầu, Cua, Cá, Gà, Tôm. Đặt được nhiều ô. Mỗi lần hình xuất hiện, bạn lãi thêm một lần mức đã đặt ở ô đó. Ô không xuất hiện mất phần đã đặt.
+- **Bass** có 24 ô đèn và 8 biểu tượng. Chạm vào một ô trên máy hoặc nút biểu tượng tương ứng rồi nhấn **Quay ngay**. Mỗi ô có xác suất như nhau. Đèn dừng ở biểu tượng nào thì cửa đó thắng. Lãi cho anh đào là ×3, táo và cam ×5, dưa hấu và chuông ×7, sao ×11, số 7 và BAR ×23.
+- **Đua ngựa** có 6 ngựa với cơ hội như nhau. Chọn **Về nhất** hoặc **Top 3**, chạm vào làn hoặc tên ngựa rồi nhấn **Đua ngay**. Ngựa về nhất lãi ×5 ở cửa Về nhất. Ngựa đứng hạng 1–3 lãi ×1 ở cửa Top 3. Có thể đặt cả hai loại vé cho cùng một ngựa.
 
-Ở hai trò xúc xắc, chạm nhiều lần để thêm phỉnh, tối đa 10 phỉnh mỗi người mỗi ván. Chọn **Hoàn tác** để rút phỉnh gần nhất, **Xóa hết** để bỏ toàn bộ phỉnh đã chọn hoặc **Lắc ngay** để xem kết quả. Mỗi phỉnh bằng mức cược đã chọn khi vào bàn.
+Ở bốn trò đặt phỉnh, mỗi lần chạm thêm một phỉnh bằng mức chơi đã chọn, tối đa 10 phỉnh mỗi ván. Chuyển nhóm cửa vẫn giữ các phỉnh đã đặt. **Hoàn tác** rút phỉnh gần nhất, **Xóa hết** bỏ tất cả. Hệ số × trên một cửa cho biết số lần lãi trên phần đặt đúng. Cửa trượt mất phần đã đặt. Tài xỉu, Bass và Đua ngựa có **Phiếu cược** để xem lãi lỗ từng cửa.
 
-Ở màn hình kết quả, **Chơi lại** dùng đúng số phỉnh và từng cửa đã đặt của ván vừa xong. Khi chơi với máy, bấm một lần để lắc ngay. Nút **Chơi lại** tại sảnh cũng lắc ngay theo mức cũ nếu trò vừa chơi là Bầu cua hoặc Tài xỉu. Khi chơi online, lựa chọn này tự chốt cược cũ ở ván tiếp theo. Nếu mọi người đều chơi lại, phòng lắc ngay. Nếu có người chọn **Đặt mới**, phòng đợi họ chốt hoặc hết giờ.
+Ở màn hình kết quả, **Chơi lại** dùng đúng số phỉnh và từng cửa của ván vừa xong. Khi chơi với máy, bấm một lần để chơi ngay. Nút **Chơi lại** tại sảnh cũng dùng mức cũ. Khi chơi online, lựa chọn này tự chốt cược cũ ở ván tiếp theo. Nếu mọi người đều chơi lại, phòng bắt đầu ngay. Nếu có người chọn **Đặt mới**, phòng đợi họ chốt hoặc hết giờ.
 
-Muốn thay đổi trước khi lắc, nhấn **Đặt mới**. Trong lúc chọn cửa, **Cược lại** chỉ khôi phục các phỉnh cũ để bạn chỉnh rồi bấm **Lắc ngay** hoặc **Chốt cược**.
+Muốn thay đổi trước khi chơi, nhấn **Đặt mới**. Trong lúc chọn cửa, **Cược lại** khôi phục các phỉnh cũ để bạn chỉnh trước khi xác nhận.
 
 Để tự mở bài, bật **Cài đặt → Chạm để lật bài** trước khi vào ván Xì dách hoặc Poker với máy. Chạm từng lá úp hoặc chọn **Lật cả hai lá**. Máy sẽ đợi bạn mở xong. Mặc định và khi chơi online, hai lá đầu tự lật. Bạn có thể tắt **Chuyển động** mà vẫn giữ âm thanh.
 
@@ -81,7 +83,7 @@ Dùng Node.js 24 trở lên để chạy máy chủ với SQLite tích hợp.
 - `npm ci` cài các gói theo tệp khóa.
 - `npm run dev` chạy Vite và WebSocket cho phát triển.
 - `npm test` kiểm tra luật chơi, gợi ý, bài riêng, lượt, thời gian, điểm, ván tiếp theo, kết nối giữa hai máy khách và tài khoản. Các kiểm thử Postgres dùng PGlite và không cần truy cập Neon.
-- `npm run build` tạo `dist/index.html` và `dist/Bai-Vui.html`. Trên Vercel, sử dụng lệnh này cho **Build Command** và `dist` cho **Output Directory**. Hai trang đều dùng WebRTC.
+- `npm run build` tạo `dist/index.html` và `dist/Casino-TechNews.html`. Trên Vercel, sử dụng lệnh này cho **Build Command** và `dist` cho **Output Directory**. Hai trang đều dùng WebRTC.
 - `npm start` đóng gói rồi chạy máy chủ Node. Có thể đặt biến môi trường `PORT`. Dữ liệu tài khoản nằm trong `~/.bai-vui/accounts.sqlite`. Đặt `BAIVUI_DB` để dùng đường dẫn khác, trên ổ đĩa bền vững ngoài thư mục web. Mật khẩu được băm bằng scrypt với salt riêng. Phiên dùng cookie HttpOnly.
 - Để mở dịch vụ trên Internet, dùng HTTPS, chuyển `/api/account` và hai kết nối WebSocket `/play`, `/social` tới cùng một tiến trình Node, giữ nguyên Host. Địa chỉ HTTP nội bộ chỉ dành cho phát triển hoặc mạng tin cậy.
 

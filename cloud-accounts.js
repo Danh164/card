@@ -41,16 +41,16 @@ function progressOf(input) {
   if (['rank', 'suit', 'descending', 'pairs', 'runs'].includes(input.handOrder))
     saved.handOrder = input.handOrder;
   if (typeof input.gift === 'string' && /^\d{4}-\d\d-\d\d$/.test(input.gift)) saved.gift = input.gift;
-  for (const id of ['xidach', 'poker', 'tienlen', 'taixiu', 'baucua']) {
+  for (const id of ['xidach', 'poker', 'tienlen', ...Object.keys(Cards.spots)]) {
     const count = input.wins?.[id] ?? 0;
     if (!whole(count) || count > input.played) invalid();
     saved.wins[id] = count;
     const last = input.lastDiceBets?.[id];
     if (
-      Cards.isDice(id) &&
+      Cards.isBetting(id) &&
       last &&
       Rooms.stakes.includes(last.stake) &&
-      Cards.Dice.validBet(id, last.bet)
+      Cards.BettingGame.validBet(id, last.bet)
     )
       saved.lastDiceBets[id] = { stake: last.stake, bet: last.bet };
   }
@@ -61,13 +61,7 @@ function progressOf(input) {
       invalid();
     const entry = { id, at, delta };
     if (id === 'tienlen' && mode === 'count') entry.mode = mode;
-    if (
-      Cards.isDice(id) &&
-      Array.isArray(dice) &&
-      dice.length === 3 &&
-      dice.every((n) => whole(n) && n >= 1 && n <= 6)
-    )
-      entry.dice = dice;
+    if (Cards.validResult(id, dice)) entry.dice = dice;
     return entry;
   });
   return saved;

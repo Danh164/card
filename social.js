@@ -167,9 +167,9 @@ const social = (() => {
       const server =
         document.querySelector('meta[name=bai-vui-server]')?.content || 'https://card-mu-amber.vercel.app/';
       popup(
-        'Tài khoản Bài Vui',
+        'Tài khoản Casino TechNews',
         `<p>Mở bản trực tuyến để đăng nhập, kết bạn và mời nhau vào phòng.</p>
-      <a class="btn gold" href="${safe(server)}#taikhoan">Mở Bài Vui trực tuyến</a>
+      <a class="btn gold" href="${safe(server)}#taikhoan">Mở Casino TechNews trực tuyến</a>
       <p class="note">Bản này vẫn chơi được với máy hoặc qua mã phòng. Tiến độ khách được lưu riêng trên thiết bị này.</p>`,
         '',
         anchor

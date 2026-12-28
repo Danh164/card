@@ -95,3 +95,25 @@ test('Postgres accounts survive function recycling and isolate sessions, saves, 
   assert.equal((await a.post('session')).me, null);
   assert.equal((await a2.post('session')).me.id, a.id);
 });
+
+test('Cloud saves support every betting table and legacy Tài xỉu tickets', () => {
+  const ids = ['taixiu', 'bass', 'duangua', 'baucua'];
+  const results = [[5, 5, 5], [23], [3, 4, 6, 1, 5, 2], [1, 2, 3]];
+  const { spots } = require('../games');
+  const lastDiceBets = Object.fromEntries(
+    ids.map((id) => [id, { stake: 500, bet: spots[id].map((_, i, a) => (i === a.length - 1 ? 3 : 0)) }])
+  );
+  const history = ids.map((id, i) => ({ id, at: Date.now(), delta: 100, dice: results[i] }));
+  const state = progressOf({
+    ...progress,
+    played: 4,
+    wins: { bass: 1, duangua: 1 },
+    history,
+    lastDiceBets,
+  });
+  assert.deepEqual(state.history, history);
+  assert.deepEqual(state.lastDiceBets, lastDiceBets);
+  assert.equal(state.wins.bass, 1);
+  assert.equal(state.wins.duangua, 1);
+  assert.deepEqual(progressOf(progress).lastDiceBets, progress.lastDiceBets);
+});

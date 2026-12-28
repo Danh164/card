@@ -413,20 +413,76 @@ test('poker highlights exactly a best five at showdown, including a shared board
   }
 });
 
-test('Tài xỉu counts every possible roll, including all six losing triples', () => {
-  const { diceRates } = require('../games');
-  const totals = [0, 0, 0];
+test('Tài xỉu counts all 216 rolls and pays triples alongside every matching side bet', () => {
+  const { betRates, spots } = require('../games');
+  const totals = [0, 0, 0, 0, 0];
+  assert.equal(spots.taixiu.length, 39);
   for (let i = 1; i <= 6; i++)
     for (let j = 1; j <= 6; j++)
       for (let k = 1; k <= 6; k++) {
-        const rates = diceRates('taixiu', [i, j, k]);
-        if (rates[0] === 1) totals[0]++;
-        else if (rates[1] === 1) totals[1]++;
-        else totals[2]++;
-        assert.deepEqual(rates, i === j && i === k ? [-1, -1] : i + j + k > 10 ? [1, -1] : [-1, 1]);
+        const roll = [i, j, k];
+        const sum = i + j + k;
+        const rates = betRates('taixiu', roll);
+        assert.deepEqual(rates.slice(0, 2), sum > 10 ? [1, -1] : [-1, 1]);
+        assert.deepEqual(rates.slice(2, 4), sum % 2 ? [-1, 1] : [1, -1]);
+        assert.equal(rates[4], i === j && j === k ? 30 : -1);
+        totals.forEach((_, n) => {
+          if (rates[n] > 0) totals[n]++;
+        });
+        assert.equal(rates.slice(5, 21).filter((n) => n > 0).length, 1);
+        assert.ok(rates[sum + 2] > 0);
+        for (let n = 1; n <= 6; n++) {
+          const hits = roll.filter((x) => x === n).length;
+          assert.equal(rates[20 + n], hits >= 2 ? 10 : -1);
+          assert.equal(rates[26 + n], hits === 3 ? 180 : -1);
+          assert.equal(rates[32 + n], hits || -1);
+        }
       }
-  assert.deepEqual(totals, [105, 105, 6]);
+  assert.deepEqual(totals, [108, 108, 108, 108, 6]);
 });
+
+test('Tài 5-5-5 pays 1,500 on an old saved ticket and settles each new bet once', (t) => {
+  const { BettingGame } = require('../games');
+  t.mock.method(crypto, 'getRandomValues', (array) => array.fill(4));
+  const g = new BettingGame('taixiu', 500, 3);
+  const ticket = Array(39).fill(0);
+  for (const i of [0, 1, 3, 4, 17, 25, 31, 37]) ticket[i] = 1;
+  assert.ok(g.place(0, [3, 0]));
+  assert.ok(g.place(1, ticket));
+  assert.ok(g.place(2, [0, 3]));
+  g.finish();
+  assert.deepEqual(g.dice, [5, 5, 5]);
+  assert.deepEqual(g.deltas, [1500, 500 * (1 - 1 + 1 + 30 + 18 + 10 + 180 + 3), -1500]);
+  assert.equal(g.place(0, [3, 0]), false);
+});
+
+test('Bass lights pay exactly one matching symbol at every stop', () => {
+  const { ring, betRates, validResult } = require('../games');
+  assert.equal(ring.length, 24);
+  assert.equal(new Set(ring).size, 8);
+  for (const [i, symbol] of ring.entries()) {
+    const rates = betRates('bass', [i]);
+    assert.equal(rates.filter((n) => n > 0).length, 1);
+    assert.equal(rates[symbol], 24 / ring.filter((v) => v === symbol).length - 1);
+  }
+  for (const result of [[-1], [24], [1, 2], [1.2], []]) assert.ok(!validResult('bass', result));
+});
+
+test('Horse tickets distinguish the winner, podium, and misses', () => {
+  const { betRates, validResult, BettingGame } = require('../games');
+  assert.deepEqual(betRates('duangua', [5, 1, 6, 4, 2, 3]), [-1, -1, -1, -1, 5, -1, 1, -1, -1, -1, 1, 1]);
+  assert.ok(!validResult('duangua', [1, 2, 3, 4, 5, 5]));
+  assert.ok(!validResult('duangua', [1, 2, 3, 4, 5, 7]));
+  for (const id of ['taixiu', 'bass', 'duangua']) {
+    const g = new BettingGame(id, 100);
+    assert.equal(g.place(0, [1]), false);
+    assert.equal(g.place(0, Array(39).fill(1)), false);
+    g.finish();
+    assert.ok(validResult(id, g.dice));
+    assert.equal(g.delta, 0);
+  }
+});
+
 test('Bầu cua pays repeated symbols, deducts misses and enforces the chip cap', () => {
   const { diceRates, Dice } = require('../games');
   assert.deepEqual(diceRates('baucua', [3, 3, 5]), [-1, -1, 2, -1, 1, -1]);

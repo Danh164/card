@@ -15,6 +15,8 @@ function onlineCaption(id) {
     tienlen: 'Miền Nam',
     taixiu: 'Ba viên',
     baucua: 'Sáu cửa',
+    bass: 'Trái cây',
+    duangua: 'Đường đua',
   };
   return label[id] + ' · 2–' + Rooms.capacity(id) + ' người';
 }
@@ -24,12 +26,12 @@ function onlineRules(id) {
     'Chơi online',
     'Chủ phòng chọn mức cược khi tạo phòng và bắt đầu khi có ít nhất hai người. Mỗi lượt có 30 giây. Điểm chỉ tính trong phòng, không ảnh hưởng đến ví xu.',
   ];
-  if (Cards.isDice(id))
+  if (Cards.isBetting(id))
     return [
       common,
       [
         'Cùng đặt trong 30 giây',
-        `Mỗi phỉnh bằng ${amount}. Nhấn Chốt cược để xác nhận. Khi tất cả đã chốt hoặc hết giờ, phòng lắc một lần cho mọi người. Ai chưa chốt sẽ không mất điểm. Mỗi người tính kết quả riêng với nhà cái ảo.`,
+        `Mỗi phỉnh bằng ${amount}. Nhấn Chốt cược để xác nhận. Khi tất cả đã chốt hoặc hết giờ, cả phòng nhận chung một kết quả. Ai chưa chốt sẽ không mất điểm. Mỗi người tính kết quả riêng với nhà cái ảo.`,
       ],
       ...rules[id],
     ];
@@ -255,7 +257,7 @@ function playersList(showFree = false) {
         detail = (seat === game.banker ? 'Cái · ' : '') + Cards.points(game.hands[seat]).label;
       if (game.id === 'poker')
         detail = game.out[seat] ? 'Bỏ bài' : game.winners.includes(seat) ? 'Thắng' : 'So bài';
-      if (Cards.isDice(game.id)) detail = diceTable.summary(seat);
+      if (Cards.isBetting(game.id)) detail = diceTable.summary(seat);
     }
     return `<div class="member" data-seat="${seat}">${mascot(Number(m.avatar))}
       <div><b>${safe(m.name)}${online.me === i ? ' (Bạn)' : ''}</b>
@@ -344,7 +346,7 @@ function reactionsMenu(anchor) {
 function rematchActions() {
   const players = online.members;
   const ready = players.filter((m) => m.ready).length;
-  const repeat = Cards.isDice(game.id) && !memberAt(0).ready ? diceTable.repeatButton() : '';
+  const repeat = Cards.isBetting(game.id) && !memberAt(0).ready ? diceTable.repeatButton() : '';
   return (
     button('home', icon('back') + 'Rời phòng', 'secondary') +
     button(

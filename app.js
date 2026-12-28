@@ -6,8 +6,10 @@ const games = {
   xidach: ['Xì dách', 'Đấu với nhà cái'],
   poker: ['Poker', 'Texas Hold’em'],
   tienlen: ['Tiến lên', 'Theo ván · Đếm lá'],
-  taixiu: ['Tài xỉu', 'Ba viên xúc xắc'],
+  taixiu: ['Tài xỉu', '39 cửa cược'],
   baucua: ['Bầu cua', 'Sáu linh vật'],
+  bass: ['Bass', 'Vòng quay trái cây'],
+  duangua: ['Đua ngựa', 'Sáu chiến mã'],
 };
 const covers = {
   xidach: 'assets/xidach.webp',
@@ -15,6 +17,8 @@ const covers = {
   tienlen: 'assets/tienlen.webp',
   taixiu: 'assets/taixiu.webp',
   baucua: 'assets/baucua.webp',
+  bass: 'assets/bass.webp',
+  duangua: 'assets/duangua.webp',
 };
 const icons = {
   replay: '<path d="M3 11a9 9 0 1 1 2.5 7M3 5v6h6M12 7v5l3 2"/>',
@@ -143,12 +147,12 @@ function renderHeader() {
   document.body.classList.toggle('in-game', !!game);
   const title = game ? games[game.id][0] : online ? 'Phòng chờ' : 'Sảnh trò chơi';
   header.classList.toggle('connected', !!online);
-  document.title = 'Bài Vui · ' + title;
+  document.title = 'Casino TechNews · ' + title;
   header.innerHTML = `<div class="topbar">
     ${
       game || online
         ? `<div class="table-heading">${tool('home', 'back', 'Về sảnh')}<strong>${title}</strong>${tool('help', 'info', 'Luật chơi')}</div>`
-        : '<div class="brand"><img src="assets/mark.svg" alt=""><span>Bài <b>Vui</b></span></div>'
+        : '<div class="brand"><img src="assets/mark.svg" alt=""><span>Casino <b>TechNews</b></span></div>'
     }
     <div class="controls">
       ${online ? onlineControls() : `<button class="balance" title="Nhận xu miễn phí" data-do="gift">${coin}<b>${money(profile.coins)}</b><span>${icon('plus')}</span></button>`}
@@ -270,7 +274,7 @@ function updateStakeInfo() {
   const unit = room ? ' điểm' : ' xu';
   const amount = money(stake) + unit;
   let text;
-  if (Cards.isDice(id)) text = 'Mỗi phỉnh ' + amount + ' · Tối đa 10 phỉnh';
+  if (Cards.isBetting(id)) text = 'Mỗi phỉnh ' + amount + ' · Tối đa 10 phỉnh';
   else if (id === 'poker') text = 'Cược nhỏ ' + money(stake / 2) + ' · Cược lớn ' + amount;
   else if (id === 'tienlen')
     text =
@@ -310,9 +314,9 @@ function start(id, replay = false, mode = replay ? game.mode : 'round', lastBet 
   if (id === 'poker') game = new Cards.Poker(profile.stake, profile.coins, replay ? 1 - game.button : 0);
   if (id === 'tienlen')
     game = new Cards.TienLen(profile.stake, replay ? game.owner : null, undefined, 4, mode);
-  if (Cards.isDice(id)) {
+  if (Cards.isBetting(id)) {
     if (lastBet) profile.stake = lastBet.stake;
-    game = new Cards.Dice(id, profile.stake);
+    game = new Cards.BettingGame(id, profile.stake);
     if (lastBet) game.place(0, lastBet.bet);
   }
   faceDown.clear();
@@ -328,7 +332,7 @@ function start(id, replay = false, mode = replay ? game.mode : 'round', lastBet 
 function settle() {
   document.querySelector('#toast').classList.remove('show');
   profile.coins += game.delta;
-  if (Cards.isDice(game.id)) profile.lastDiceBets[game.id] = { stake: game.stake, bet: game.bets[0] };
+  if (Cards.isBetting(game.id)) profile.lastDiceBets[game.id] = { stake: game.stake, bet: game.bets[0] };
   profile.played++;
   if (game.delta > 0) profile.wins[game.id]++;
   profile.history.unshift({
@@ -762,7 +766,7 @@ function updateSelection() {
   showCardChoices(move);
 }
 function renderGame(initial = false) {
-  if (Cards.isDice(game.id)) return diceTable.render(initial);
+  if (Cards.isBetting(game.id)) return diceTable.render(initial);
   main.classList.toggle('crowded', game.id !== 'tienlen' && game.hands.length > 2);
   const previous = tableFX.capture(initial);
   const view = { xidach: renderXiDach, poker: renderPoker, tienlen: renderTienLen }[game.id]();
@@ -857,23 +861,49 @@ function showCoach(anchor) {
 
 const repeatBetRule = [
   'Chơi lại và đặt mới',
-  'Chơi lại giữ đúng số phỉnh từng cửa và tự lắc. Trong phòng online, cược cũ tự chốt khi ván mới bắt đầu. Muốn chỉnh cược, chọn Đặt mới rồi bấm Cược lại để lấy phỉnh cũ trước khi chốt.',
+  'Chơi lại giữ đúng số phỉnh từng cửa và bắt đầu ngay. Trong phòng online, cược cũ tự chốt khi ván mới bắt đầu. Muốn chỉnh cược, chọn Đặt mới rồi bấm Cược lại để lấy phỉnh cũ trước khi chốt.',
 ];
 const rules = {
   taixiu: [
     [
       'Đặt cửa',
-      'Chạm Tài hoặc Xỉu để thêm một phỉnh bằng mức chơi. Đặt tối đa 10 phỉnh mỗi ván. Dùng Hoàn tác để rút lại phỉnh vừa đặt.',
+      'Mỗi lần chạm thêm một phỉnh. Đặt tối đa 10 phỉnh trên tất cả các nhóm. Đổi nhóm vẫn giữ cược. Số × trên mỗi cửa là mức lãi khi trúng.',
     ],
     repeatBetRule,
     [
-      'Kết quả',
-      'Cộng điểm 3 viên xúc xắc. Từ 4 đến 10 là Xỉu, từ 11 đến 17 là Tài. Nếu cả ba viên giống nhau, cả hai cửa đều thua.',
+      'Tài, Xỉu và chẵn lẻ',
+      'Xỉu từ 3 đến 10 điểm, Tài từ 11 đến 18 điểm, kể cả bộ ba. Chẵn hoặc Lẻ cũng tính theo tổng. Mỗi cửa đúng lãi ×1. Ví dụ 5–5–5 là Tài, Lẻ và tổng 15.',
     ],
     [
-      'Tính thưởng',
-      'Cửa đúng lãi bằng số đã đặt, cửa sai mất số đã đặt. Kết quả hiển thị là tổng lãi hoặc lỗ.',
+      'Tổng và mặt số',
+      'Chọn đúng tổng 3–18 để nhận mức lãi ghi trên ô. Cửa Mặt số trả lãi theo số lần mặt đó xuất hiện, từ ×1 đến ×3.',
     ],
+    [
+      'Đôi và bộ ba',
+      'Đôi cần ít nhất hai viên cùng số đã chọn. Bộ ba bất kỳ cần ba viên giống nhau. Bộ ba theo số cần cả ba viên đúng số đã chọn. Mỗi cửa được tính riêng. Cửa trượt mất phần đã đặt.',
+    ],
+  ],
+  bass: [
+    [
+      'Đặt biểu tượng',
+      'Chọn một hoặc nhiều trong 8 biểu tượng phía dưới, tối đa 10 phỉnh. Mỗi lần chạm thêm một phỉnh. Nhấn Quay ngay để đèn chạy vòng quanh máy.',
+    ],
+    [
+      'Đèn dừng ở đâu?',
+      'Mỗi ô trong 24 ô có cơ hội như nhau. Chỉ biểu tượng ở ô dừng thắng. Số × là tiền lãi trên mỗi phỉnh đúng. Đặt 100 xu vào chuông, đèn dừng ở chuông thì lãi 700 xu. Các cửa khác mất phần đã đặt.',
+    ],
+    repeatBetRule,
+  ],
+  duangua: [
+    [
+      'Chọn ngựa',
+      'Sáu ngựa có cơ hội như nhau. Mỗi lần chạm tên một ngựa thêm một phỉnh. Có thể đặt nhiều ngựa và cả hai loại vé, tối đa 10 phỉnh mỗi cuộc đua.',
+    ],
+    [
+      'Về nhất và Top 3',
+      'Vé Về nhất lãi ×5 nếu ngựa cán đích đầu tiên. Vé Top 3 lãi ×1 nếu ngựa về nhất, nhì hoặc ba. Vé trượt mất phần đã đặt. Hai loại vé tính riêng.',
+    ],
+    repeatBetRule,
   ],
   baucua: [
     [
@@ -1071,7 +1101,7 @@ function showHelp(id = game?.id || online?.id || 'xidach', anchor) {
     )
     .join('');
   const guides = online || onlineMode ? onlineRules(id) : [...rules[id]];
-  if (!online && !onlineMode && !Cards.isDice(id)) {
+  if (!online && !onlineMode && !Cards.isBetting(id)) {
     const timeouts = {
       tienlen:
         'Không có bài chặn thì tự bỏ lượt ngay. Hết giờ, máy bỏ lượt hoặc đánh lá nhỏ nhất nếu bạn mở vòng.',
@@ -1094,7 +1124,7 @@ function showSettings(anchor) {
     if (!game || game.id === 'xidach' || game.id === 'poker') {
       toggles.push(['manualReveal', 'Chạm để lật bài'], ['coach', 'Gợi ý Xì dách và Poker']);
     }
-    if (!game || !Cards.isDice(game.id)) toggles.push(['fast', 'Máy đánh nhanh']);
+    if (!game || !Cards.isBetting(game.id)) toggles.push(['fast', 'Máy đánh nhanh']);
   }
   popup(
     'Cài đặt',
@@ -1138,7 +1168,7 @@ function showGift(anchor) {
     `
     <div class="prize">${art('gift')}<h3>${claimed ? 'Đã nhận quà hôm nay' : '+' + money(giftAmount()) + ' xu'}</h3>
     <p>${claimed ? 'Hẹn bạn quay lại vào ngày mai!' : rescue ? 'Bạn chưa đủ xu cho ván mới. Nhận thêm xu miễn phí để chơi tiếp.' : 'Mỗi ngày bạn có thể nhận một phần quà miễn phí.'}</p></div>
-    ${button(claimed ? 'close' : 'claim', claimed ? 'Đã hiểu' : pendingGame?.lastBet ? 'Nhận xu và lắc lại' : 'Nhận xu', 'gold')}
+    ${button(claimed ? 'close' : 'claim', claimed ? 'Đã hiểu' : pendingGame?.lastBet ? 'Nhận xu và chơi lại' : 'Nhận xu', 'gold')}
     <p class="note centered">Xu ảo chỉ dùng trong trò chơi.</p>`,
     '',
     anchor
@@ -1189,9 +1219,7 @@ function showHistory(anchor) {
         day: '2-digit',
         month: '2-digit',
       });
-      const roll = Array.isArray(item.dice)
-        ? item.dice.map((n) => (item.id === 'taixiu' ? Number(n) : Cards.symbols[n - 1])).join(' · ')
-        : '';
+      const roll = Cards.validResult(item.id, item.dice) ? diceTable.history(item.id, item.dice) : '';
       return `<div class="record"><img src="${covers[item.id]}" alt=""><div><b>${games[item.id][0]}${item.mode === 'count' ? ' · Đếm lá' : ''}</b>${roll ? '<small class="past-roll">' + safe(roll) + '</small>' : ''}<small>${date}</small></div>
       <span>${item.delta > 0 ? 'Thắng' : item.delta < 0 ? 'Thua' : 'Hòa'}</span>
       <strong class="${item.delta < 0 ? 'minus' : 'plus'}">${signed(item.delta)} ${coin}</strong></div>`;
@@ -1398,7 +1426,7 @@ document.addEventListener('click', (e) => {
   if (!el || el.disabled) return;
   if (expireSoloTurn()) return;
   const { do: action, id, c } = el.dataset;
-  if (action.startsWith('dice-')) return diceTable.click(action, Number(el.dataset.i));
+  if (action.startsWith('dice-')) return diceTable.click(action, Number(el.dataset.i), el);
   if (main.contains(el)) tableFX.skip();
   if (action === 'select' || action === 'complete') sound('select');
   else if (action !== 'sound' && action !== 'start' && action !== 'sort') sound();

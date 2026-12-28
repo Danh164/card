@@ -1,0 +1,954 @@
+/* Casino TechNews */
+.bass {
+  --base: #60062f;
+  --rim: #ffab5d;
+  --light: #ff4973;
+  --shine: #fff9c3;
+  --tint: #ffe2ca;
+}
+.duangua {
+  --base: #003139;
+  --rim: #62f5cc;
+  --light: #10d5be;
+  --shine: #d6ffe4;
+  --tint: #b4ffea;
+}
+.brand {
+  white-space: nowrap;
+  font-size: clamp(24px, 2.45vw, 42px);
+}
+.tabs {
+  flex-wrap: wrap;
+  border-radius: 20px;
+}
+.tabs button {
+  flex: 1 0 auto;
+  padding: 0 9px;
+  white-space: nowrap;
+}
+@media (min-width: 1071px) {
+  .lobby {
+    --w: min(12.05vw, 225px);
+    --gap: min(1.25vw, 22px);
+    --shelf: calc(var(--w) * 7 + var(--gap) * 6);
+  }
+  .lobby .covers {
+    width: var(--shelf);
+    flex-wrap: nowrap;
+  }
+  .lobby .cover-text strong {
+    font-size: 0.135em;
+  }
+  .lobby .cover .play {
+    font-size: max(12px, 0.08em);
+  }
+  .lobby .subtitle {
+    font-size: max(10px, 0.065em);
+  }
+}
+@media (min-width: 761px) and (max-width: 1070px) and (min-height: 541px) {
+  .lobby {
+    --w: min(21vw, max(115px, calc(33svh - 118px)));
+    --gap: 1.7vw;
+    --shelf: calc(var(--w) * 4 + var(--gap) * 3);
+    padding-block: 14px;
+  }
+  .lobby .covers {
+    flex-wrap: wrap;
+    flex-direction: row;
+    justify-content: center;
+    width: var(--shelf);
+    row-gap: 18px;
+  }
+  .lobby .welcome,
+  .lobby .lobby-foot {
+    width: 92vw;
+  }
+}
+@media (min-width: 541px) and (max-height: 540px),
+  (min-width: 761px) and (max-width: 1070px) and (max-height: 690px) {
+  .lobby {
+    --w: min(12.13vw, calc(47svh - 75px));
+    --gap: 1.15vw;
+    --shelf: calc(7 * var(--w) + 6 * var(--gap));
+  }
+  .lobby .covers {
+    flex-flow: row nowrap;
+    width: var(--shelf);
+  }
+  .lobby .cover-text strong {
+    font-size: 0.135em;
+  }
+  .lobby .cover .play {
+    font-size: 0.096em;
+    width: 82%;
+    left: 9%;
+    height: 15%;
+    bottom: 9%;
+  }
+  .lobby .cover .subtitle {
+    display: none;
+  }
+  .lobby .cover .info {
+    width: 19px;
+    min-width: 0;
+    right: 3px;
+    top: 3px;
+  }
+  .lobby .cover-text {
+    top: 59%;
+  }
+}
+@media (min-width: 761px) and (max-width: 980px) {
+  .topbar:has(.social-entry) .brand {
+    font-size: 20px;
+  }
+  .topbar .controls {
+    gap: 10px;
+  }
+  .topbar:has(.social-entry) .profile :is(span, .ico) {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .topbar .brand {
+    font-size: 17px;
+    line-height: 1.1;
+  }
+  .topbar .brand span {
+    display: flex;
+    flex-direction: column;
+  }
+  .topbar:has(.social-entry) .brand span {
+    display: flex;
+    font-size: clamp(13px, 3.65vw, 18px);
+  }
+  .topbar:has(.social-entry) .brand img {
+    display: none;
+  }
+  .topbar .brand img {
+    width: 2em;
+  }
+  .topbar:has(.social-entry) .controls {
+    gap: 6px;
+  }
+}
+@media (max-width: 440px) {
+  .topbar:has(.social-entry) {
+    padding-inline: 2.2%;
+  }
+  .topbar:has(.social-entry) .balance {
+    font-size: 13px;
+    gap: 4px;
+    padding-inline: 5px;
+  }
+  .topbar:has(.social-entry) .social-entry {
+    font-size: 13px;
+    padding: 0 8px;
+  }
+}
+@media (max-width: 365px) {
+  .topbar:has(.social-entry) .balance span {
+    display: none;
+  }
+  .topbar:has(.social-entry) .brand span {
+    font-size: 12px;
+  }
+  .topbar:has(.social-entry) .controls {
+    gap: 4px;
+  }
+}
+@media (max-width: 760px) and (min-height: 541px), (max-width: 540px) {
+  .lobby .covers {
+    gap: 10px;
+  }
+  .lobby .cover {
+    height: clamp(66px, calc((100svh - 376px) / 7), 117px);
+  }
+  .lobby .launch img {
+    width: 32%;
+    object-fit: cover;
+    object-position: center 20%;
+  }
+  .lobby .shade {
+    background: linear-gradient(
+      90deg,
+      transparent 18%,
+      var(--base) 33%,
+      color-mix(in srgb, var(--base), var(--light) 9%)
+    );
+  }
+  .lobby .cover-text {
+    inset: 0 auto 0 31%;
+    align-items: start;
+    justify-content: center;
+  }
+  .lobby .cover-text strong {
+    font-size: clamp(15px, 4.45vw, 23px);
+  }
+  .lobby .cover .play {
+    width: 24%;
+    left: auto;
+    right: 4%;
+    height: 37%;
+    bottom: 26%;
+    font-size: clamp(11px, 3.2vw, 15px);
+  }
+  .lobby .play .ico {
+    display: none;
+  }
+  .lobby .cover .info {
+    width: 22px;
+    right: 4px;
+    top: 2px;
+  }
+  .lobby .cover .subtitle {
+    font-size: clamp(10px, 2.85vw, 14px);
+  }
+}
+@media (max-width: 540px) and (max-height: 780px) {
+  .lobby .cover {
+    height: clamp(58px, calc((100svh - 292px) / 7), 76px);
+  }
+  .lobby .covers {
+    gap: 8px;
+  }
+}
+
+/* Betting controls and receipts */
+.bet-deck {
+  display: contents;
+}
+.bet-groups:empty {
+  display: none;
+}
+.bet-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 4px;
+  border-top: 1px solid #b8deff33;
+  font-weight: 800;
+}
+.bet-line small {
+  display: block;
+  color: #b9c9ef;
+}
+.dice-table .result {
+  white-space: nowrap;
+}
+.dice-table .message {
+  flex-wrap: wrap;
+}
+.room:is(.bass, .duangua, .taixiu) .felt {
+  height: clamp(355px, calc(100svh - var(--bar) - 175px), 810px);
+  width: min(92vw, 1000px);
+  container-type: size;
+  border-radius: clamp(28px, 6vw, 78px);
+  gap: clamp(6px, 1.4svh, 15px);
+  padding: clamp(12px, 3svh, 28px) clamp(12px, 3vw, 36px);
+  justify-content: center;
+}
+:is(.taixiu, .bass, .duangua) .roll-label {
+  margin: 0;
+  padding: 3px 12px;
+  font-size: clamp(12px, min(3.9vw, 4cqh), 19px);
+  text-align: center;
+  white-space: nowrap;
+}
+:is(.taixiu, .bass, .duangua) .bet-deck {
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 720px);
+  gap: clamp(8px, 2cqh, 14px);
+  min-height: 0;
+}
+.bet-groups {
+  border: 1px solid #add4ff5e;
+  background: #061534bd;
+  border-radius: 50px;
+  display: flex;
+  padding: 3px;
+  box-shadow: inset 0 2px 7px #0007;
+}
+.bet-groups button {
+  flex: 1;
+  position: relative;
+  border-radius: 40px;
+  color: #d8ebff;
+  font-weight: 900;
+  white-space: nowrap;
+  min-height: clamp(29px, 7cqh, 43px);
+  font-size: clamp(12px, min(3.5vw, 3.4cqh), 17px);
+}
+.bet-groups button[aria-pressed='true'] {
+  background: linear-gradient(#fff0aa, #ffbe39);
+  box-shadow: 0 2px 4px #0007;
+  color: #522500;
+}
+.bet-groups button i {
+  position: absolute;
+  top: -7px;
+  right: 0;
+  background: #c4254b;
+  color: white;
+  font:
+    900 11px/17px Nunito,
+    sans-serif;
+  min-width: 18px;
+  padding-inline: 3px;
+  box-shadow: 0 0 0 1px #ffdd91;
+  border-radius: 10px;
+}
+:is(.taixiu, .bass, .duangua) .bet-grid {
+  width: 100%;
+  grid-auto-rows: minmax(0, 1fr);
+  gap: clamp(7px, min(2.35vw, 2cqh), 13px);
+  min-height: 0;
+  flex: 1;
+}
+:is(.taixiu, .bass, .duangua) .bet-tile {
+  height: auto;
+  min-width: 0;
+  min-height: 0;
+  border-radius: clamp(8px, 2.4cqh, 18px);
+  box-shadow:
+    inset 0 2px #ffffff4d,
+    0 3px #8d4821,
+    0 4px 8px #01041669;
+  padding: 0;
+}
+:is(.taixiu, .bass, .duangua) .bet-tile.placed {
+  box-shadow:
+    0 0 0 2px #ffcd53,
+    inset 0 0 0 2px #fffa,
+    0 0 16px #ffb51a;
+}
+.dice-table .bet-tile.hit:not(:enabled) {
+  cursor: default;
+}
+.dice-table:not(.rolling) .bet-tile.hit {
+  border-color: #58ffbc;
+  box-shadow:
+    0 0 0 2px #25e6aa,
+    0 0 15px #00c460;
+}
+:is(.taixiu, .bass, .duangua) .bet-chip,
+:is(.taixiu, .bass, .duangua) .multiplier {
+  border-width: 1px;
+  padding: 1px 6px;
+  font-size: clamp(10px, 2.6cqh, 15px);
+  line-height: 1.25;
+}
+:is(.taixiu, .bass, .duangua) .bet-chip {
+  background: linear-gradient(#db2253, #931d43);
+  bottom: -6px;
+  right: 0;
+}
+.taixiu .dice-tray {
+  --die: min(13vw, 12cqh, 90px);
+  margin-bottom: 1.6cqh;
+}
+.taixiu .bet-deck {
+  height: 55cqh;
+}
+.taixiu .bet-grid {
+  grid-template-columns: repeat(3, 1fr);
+}
+.taixiu .bet-grid[data-group='0'] {
+  grid-template-columns: repeat(6, 1fr);
+  grid-template-rows: 1.35fr 1fr;
+}
+.taixiu .bet-grid[data-group='0'] .bet-tile {
+  grid-column: span 2;
+}
+.taixiu .bet-grid[data-group='0'] .bet-tile:nth-child(-n + 2) {
+  grid-column: span 3;
+}
+.taixiu .bet-grid .bet-tile:not([data-i='0'], [data-i='1']) {
+  background: linear-gradient(165deg, #415da3, #1d3679 60%, #0a1d55);
+  border-color: #a2c2ff;
+}
+.taixiu .bet-tile[data-i='1'] {
+  background: radial-gradient(ellipse at 50% 0%, #4ac3ff, #1947b9 69%, #151a7e);
+}
+.taixiu .bet-grid .bet-tile[data-i='4'] {
+  background: linear-gradient(165deg, #af57de, #60199c);
+  border-color: #f9c6ff;
+}
+.taixiu .bet-tile b {
+  font-size: clamp(13px, min(5.1vw, 5cqh), 32px);
+  text-transform: none;
+}
+.taixiu .bet-tile:is([data-i='0'], [data-i='1']) b {
+  font-size: clamp(20px, min(8.5vw, 8cqh), 53px);
+  text-transform: uppercase;
+}
+.taixiu .bet-tile small {
+  font-size: clamp(11px, min(3.3vw, 3.2cqh), 18px);
+  font-weight: 850;
+}
+.taixiu .bet-tile[data-i='4'] b {
+  font-size: clamp(12px, min(3.35vw, 3.6cqh), 23px);
+}
+.taixiu .bet-grid[data-group='1'] {
+  grid-template-columns: repeat(4, 1fr);
+}
+.taixiu .bet-grid[data-group='1'] .bet-tile {
+  flex-direction: row;
+  gap: 8%;
+}
+.taixiu [data-group='1'] .bet-tile b {
+  font-size: clamp(13px, min(4.2vw, 4cqh), 22px);
+}
+.taixiu [data-group='1'] .bet-tile small {
+  color: #aeffed;
+  font-size: clamp(10px, min(3vw, 2.8cqh), 16px);
+}
+.taixiu [data-group='1'] .bet-tile.placed {
+  padding-bottom: 6px;
+}
+
+/* Bass light cabinet */
+.room.bass {
+  --table: #b11745;
+  --edge: #360d25;
+}
+.machine {
+  display: grid;
+  grid-template: repeat(7, minmax(0, 1fr)) / repeat(7, minmax(0, 1fr));
+  width: min(100%, 77cqh);
+  height: min(60cqh, 84cqw);
+  border: 3px solid #ffbc49;
+  border-radius: 5% / 7%;
+  box-shadow:
+    0 0 0 3px #8c411b,
+    0 0 0 5px #ffe598,
+    0 8px 18px #230723a6,
+    inset 0 0 22px #000;
+  padding: clamp(4px, 1.5cqh, 10px);
+  background: #280e23;
+  gap: clamp(2px, 0.7cqh, 5px);
+}
+.fruit {
+  display: inline-block;
+  aspect-ratio: 1;
+  background: url(assets/fruit.webp) no-repeat;
+  background-size: 300% 300%;
+  filter: drop-shadow(0 2px 1px #64241b33);
+}
+.lamp {
+  border-radius: 17%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #fffce8, #ffda91);
+  box-shadow: inset 0 -3px #b86228;
+}
+.lamp .fruit {
+  height: 90%;
+  max-width: 92%;
+}
+.lamp.lit {
+  background: white;
+  box-shadow:
+    0 0 0 3px #fffca0,
+    0 0 16px 5px #fd3;
+  z-index: 2;
+  transform: scale(1.12);
+}
+.bass:not(.rolling) .lit {
+  box-shadow:
+    0 0 0 3px #6effac,
+    0 0 22px 5px #6aff80;
+}
+.cabinet {
+  grid-area: 2/2/7/7;
+  border-radius: 7%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-evenly;
+  background:
+    radial-gradient(ellipse at 50% 60%, #b11740, transparent 64%),
+    repeating-conic-gradient(#ffd6640c 0 9deg, transparent 9deg 18deg), #4a0732;
+  border: 2px solid #ef9845;
+  box-shadow:
+    inset 0 0 19px #120029,
+    0 0 14px #0008;
+}
+.cabinet b {
+  font:
+    900 min(7cqh, 8cqw)/1 Montserrat,
+    sans-serif;
+  transform: skew(-8deg);
+  color: #fff19f;
+  letter-spacing: -0.04em;
+  text-shadow:
+    0 2px #eaa322,
+    0 4px #a83b12,
+    0 0 19px #ff7e34;
+}
+.jackpot {
+  height: 39%;
+  width: 86%;
+  border-radius: 10px;
+  background: linear-gradient(#b99170, #fffce9 24%, #fffcec 68%, #aa8462);
+  border: 2px solid #ffdf87;
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  box-shadow:
+    0 3px 0 #af5c20,
+    0 5px 10px #0008;
+}
+.jackpot .fruit {
+  height: 81%;
+  max-width: 30%;
+}
+.led {
+  background: linear-gradient(#26070d, #13071b);
+  color: #ffce88;
+  text-shadow: 0 0 6px #ff4232;
+  border-radius: 6px;
+  box-shadow:
+    inset 0 0 6px #000,
+    0 1px #ffce67a1;
+  font:
+    900 min(4cqw, 3.6cqh)/1.4 Nunito,
+    sans-serif;
+  letter-spacing: 0.08em;
+  width: 84%;
+  text-align: center;
+  text-transform: uppercase;
+}
+.bass .bet-deck {
+  height: 21cqh;
+}
+.bass .bet-grid {
+  grid-template-columns: repeat(8, 1fr);
+  gap: clamp(6px, 1.2cqh, 12px);
+}
+.bass .bet-tile {
+  flex-direction: column;
+  gap: 1%;
+  border-color: #fff2ca;
+  background: linear-gradient(#fffef7, #ffcb82);
+}
+.bass .bet-tile .fruit {
+  height: 55%;
+  max-width: 82%;
+}
+.bass .bet-tile small {
+  font-size: clamp(12px, 3.55cqh, 20px);
+  color: #62072b;
+  line-height: 1.08;
+}
+.bass .placed {
+  padding-bottom: 7px;
+}
+
+/* Racing lanes */
+.room.duangua {
+  --table: #03666c;
+  --edge: #012532;
+}
+.track {
+  width: 100%;
+  height: 54cqh;
+  overflow: hidden;
+  display: grid;
+  grid-template-rows: repeat(6, 1fr);
+  position: relative;
+  background:
+    linear-gradient(90deg, #06392440, #c4e85429, #1e521c18),
+    repeating-linear-gradient(90deg, #3e9b51 0 7%, #429f58 7% 14%);
+  border-radius: 16px;
+  border: 2px solid #edcd82;
+  box-shadow:
+    0 4px 0 #70532f,
+    inset 0 0 22px #052f2b;
+}
+.track:before {
+  content: '';
+  position: absolute;
+  right: 9%;
+  width: clamp(7px, 1.8cqh, 14px);
+  inset-block: 0;
+  background: repeating-conic-gradient(white 0 25%, #12243b 0 50%) center/100% clamp(7px, 1.8cqh, 14px);
+}
+.lane {
+  position: relative;
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid #f2ffc17a;
+  min-height: 0;
+}
+.lane:nth-child(even) {
+  background: #06251922;
+}
+.lane:last-child {
+  border: 0;
+}
+.bib,
+.rank-flag {
+  display: grid;
+  place-items: center;
+  color: white;
+  font-weight: 1000;
+  border-radius: 30%;
+  border: 1.5px solid #fffe;
+  box-shadow: 0 2px 3px #05163177;
+  background: var(--silk);
+  text-shadow: 0 1px 2px #0008;
+  height: clamp(17px, 5.5cqh, 32px);
+  aspect-ratio: 1;
+  font-size: clamp(12px, 3.6cqh, 21px);
+}
+.lane .bib {
+  margin-left: 1.5%;
+}
+.course {
+  position: absolute;
+  inset: 0 9% 0 calc(2% + clamp(17px, 5.5cqh, 32px) + 13cqh);
+}
+.pace {
+  height: 100%;
+  position: relative;
+}
+.runner {
+  position: absolute;
+  height: 100%;
+  right: 100%;
+  aspect-ratio: 130/94;
+  overflow: visible;
+  filter: drop-shadow(0 1px 1px #02201973);
+}
+.rank-flag {
+  display: none;
+  position: absolute;
+  right: 1.5%;
+  border-radius: 50%;
+  background: #053527b3;
+}
+.arrived .rank-flag {
+  display: grid;
+}
+.lane.champion {
+  background: linear-gradient(90deg, #ffd41629, #fc6b0033, #ffcc3a99);
+}
+.champion .rank-flag {
+  background: #ffdf64;
+  color: #72320e;
+  text-shadow: none;
+}
+.duangua .bet-deck {
+  height: 31cqh;
+}
+.duangua .bet-grid {
+  grid-template-columns: repeat(3, 1fr);
+}
+.duangua .bet-tile {
+  background: linear-gradient(#f9fffd, #c4ebed);
+  color: #102e40;
+  font-size: clamp(12px, min(3.8cqh, 2.9vw), 21px);
+  border-color: #eaffff;
+  box-shadow: 0 3px #437684;
+}
+.duangua .bet-tile b {
+  font-weight: 950;
+  white-space: nowrap;
+}
+.duangua .bet-tile.placed {
+  padding-bottom: 6px;
+}
+.duangua .bet-tile .bib {
+  font-size: 0.96em;
+  height: 1.55em;
+}
+.rolling .lane:not(.arrived) :is(.leg, .shin, .stride, .jockey) {
+  animation: stride 0.4s ease-in-out infinite;
+  animation-delay: var(--phase);
+}
+.rolling .lane:not(.arrived) .jockey {
+  animation-name: ride;
+}
+.rolling .lane:not(.arrived) .leg {
+  animation-name: gallop;
+  transform-origin: 0 0;
+}
+.rolling .lane:not(.arrived) .shin {
+  animation-name: flex-shin;
+  transform-origin: 0 17px;
+}
+.rolling .lane:not(.arrived) .hind,
+.rolling .lane:not(.arrived) .hind .shin {
+  animation-delay: calc(var(--phase) - 0.2s);
+}
+.rolling .lane:not(.arrived) .fore.far,
+.rolling .lane:not(.arrived) .fore.far .shin {
+  animation-delay: calc(var(--phase) - 0.06s);
+}
+.rolling .lane:not(.arrived) .hind.far,
+.rolling .lane:not(.arrived) .hind.far .shin {
+  animation-delay: calc(var(--phase) - 0.26s);
+}
+@keyframes stride {
+  0%,
+  100% {
+    transform: translateY(-4px);
+  }
+  50% {
+    transform: translateY(2px);
+  }
+}
+@keyframes ride {
+  0%,
+  100% {
+    transform: translateY(1px);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+@keyframes gallop {
+  0%,
+  100% {
+    transform: rotate(-55deg);
+  }
+  50% {
+    transform: rotate(49deg);
+  }
+}
+@keyframes flex-shin {
+  0%,
+  100%,
+  36% {
+    transform: rotate(2deg);
+  }
+  73% {
+    transform: rotate(64deg);
+  }
+}
+
+@media (max-width: 760px) {
+  .room:is(.bass, .duangua, .taixiu) .felt {
+    width: 94%;
+    height: clamp(330px, calc(100svh - var(--bar) - 151px), 750px);
+    padding-inline: 3vw;
+    gap: 10px;
+  }
+  .bass .bet-grid {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+  }
+  .bass .bet-deck {
+    height: 29cqh;
+  }
+  .bass .bet-tile {
+    flex-direction: row;
+    gap: 4%;
+  }
+  .bass .bet-tile .fruit {
+    width: 51%;
+    height: auto;
+  }
+  .bass .bet-tile small {
+    font-size: clamp(12px, 3.6vw, 17px);
+  }
+  .duangua .bet-tile {
+    font-size: clamp(11px, 3vw, 16px);
+  }
+  .duangua .bet-deck {
+    height: 33cqh;
+  }
+  .duangua .bet-grid {
+    gap: 9px;
+  }
+  .duangua .bet-tile {
+    flex-direction: column;
+  }
+  .duangua .bet-tile.placed {
+    padding-bottom: 8px;
+  }
+  .duangua .bet-tile .bib {
+    height: min(1.55em, 4cqh);
+  }
+  .duangua .bet-tile.placed .bib {
+    height: 1.18em;
+  }
+  .dice-table .message .details {
+    font-size: 11px;
+    margin-left: 4px;
+    padding: 4px 6px;
+  }
+  .dice-table .result .coin {
+    display: none;
+  }
+}
+@media (max-height: 680px) {
+  .room:is(.bass, .duangua, .taixiu) .felt {
+    gap: 7px;
+    padding-block: 11px;
+    height: calc(100svh - var(--bar) - 125px);
+  }
+  .machine {
+    height: 53cqh;
+  }
+  .duangua .bet-tile {
+    flex-direction: row;
+  }
+  .duangua .bet-tile .bib {
+    height: 1.35em;
+  }
+  .bet-groups button {
+    min-height: 25px;
+  }
+}
+@media (min-width: 541px) and (max-height: 540px) {
+  .room:is(.bass, .duangua, .taixiu) .felt {
+    height: calc(100svh - 143px);
+    display: grid;
+    grid-template-columns: 42% 55%;
+    grid-template-rows: auto auto auto;
+    align-content: center;
+    gap: 6px 3%;
+    padding: 6px 2%;
+  }
+  .room:is(.bass, .duangua, .taixiu) .bet-deck {
+    grid-area: 1/2/4/3;
+    height: 95cqh;
+  }
+  .room:is(.bass, .duangua, .taixiu) .roll-label {
+    grid-area: 3/1;
+    font-size: 11px;
+    padding: 1px 7px;
+    margin: 0;
+  }
+  .taixiu .dice-tray {
+    --die: min(6vw, 18cqh);
+    margin-block: 6px 12px;
+  }
+  .taixiu .bet-grid[data-group='1'] .bet-tile b {
+    font-size: 13px;
+  }
+  .room.bass .machine,
+  .room.duangua .track {
+    grid-area: 2/1;
+    height: 70cqh;
+    width: 100%;
+  }
+  .room.bass .machine {
+    width: min(100%, 94cqh);
+  }
+  .room.bass .bet-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .room.bass .bet-tile {
+    flex-direction: column;
+  }
+  .room.bass .bet-tile .fruit {
+    width: auto;
+    height: 55%;
+  }
+  .room.bass .cabinet b {
+    font-size: 8cqh;
+  }
+  .room.bass .led {
+    font-size: 5cqh;
+  }
+  .room.duangua .felt {
+    grid-template-columns: 51% 46%;
+  }
+  .room.duangua .bet-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .room.duangua .bet-tile {
+    font-size: clamp(10px, 1.55vw, 15px);
+  }
+  .room.duangua .lane .bib,
+  .rank-flag {
+    height: 8cqh;
+    font-size: min(6cqh, 12px);
+  }
+  .room.duangua .course {
+    left: 26cqh;
+  }
+  .bet-groups button {
+    min-height: 22px;
+    font-size: 12px;
+  }
+}
+
+.lamp:disabled,
+.lane:disabled {
+  opacity: 1;
+  filter: none;
+}
+.lane {
+  justify-content: start;
+}
+.pace {
+  display: block;
+}
+.lamp.backed:not(.lit) {
+  box-shadow:
+    inset 0 0 0 2px #ff977e,
+    0 0 0 1px #ff486a;
+  background: #ffba88;
+}
+.lane.backed .bib {
+  box-shadow:
+    0 0 0 2px #ffe464,
+    0 0 10px #ffff74;
+}
+.lane.backed:not(.champion) {
+  background: #fff78c38;
+}
+.rolling .lane:not(.arrived) .pace:before {
+  content: '';
+  position: absolute;
+  right: calc(100% + 9cqh);
+  bottom: 0;
+  width: 6cqh;
+  height: 42%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 73% 73%, #fff8bc88, transparent 68%);
+  animation: trail 0.18s infinite alternate;
+}
+@keyframes trail {
+  to {
+    opacity: 0.45;
+    transform: translateX(-15%) scaleY(0.75);
+  }
+}
+@media (hover: hover) {
+  .lane:enabled:hover {
+    background-color: #f5ffca40;
+  }
+  .lamp:enabled:hover {
+    background: #fff;
+  }
+}
+
+@media (max-height: 680px) {
+  .duangua .bet-tile .multiplier {
+    left: -4px;
+    top: -6px;
+    padding: 0 2px;
+    font-size: 10px;
+  }
+}
+@media (min-width: 541px) and (max-height: 365px) {
+  .room.live.bass .machine,
+  .room.live.duangua .track {
+    height: 56cqh;
+  }
+  .room.live.bass .machine {
+    width: 78cqh;
+  }
+  .room.live.duangua .course {
+    left: 23cqh;
+  }
+}

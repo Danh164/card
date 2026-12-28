@@ -7,7 +7,7 @@ const { once } = require('node:events');
 const { WebSocket } = require('ws');
 const { attach } = require('../server');
 const Rooms = require('../rooms');
-const { Duel, points, combination } = require('../games');
+const { Duel, points, combination, spots, validResult } = require('../games');
 
 function table(t, id, count = 2, stake, mode) {
   const room = new Rooms.Room(id, Rooms.code(), stake, mode);
@@ -25,7 +25,7 @@ function table(t, id, count = 2, stake, mode) {
 }
 
 test('a selected stake is shared by every seat and cannot be replaced by a move', (t) => {
-  for (const id of ['poker', 'tienlen', 'xidach', 'taixiu', 'baucua']) {
+  for (const id of ['poker', 'tienlen', 'xidach', 'taixiu', 'baucua', 'bass', 'duangua']) {
     for (const stake of Rooms.stakes) {
       const { room, send, state } = table(t, id, 3, stake, 'count');
       assert.equal(state(2).stake, stake);
@@ -361,10 +361,10 @@ test('only a waiting Tiến lên host can choose per-card scoring and it persist
   assert.equal(state(1).members[1].score, 1800);
 });
 
-for (const id of ['taixiu', 'baucua']) {
+for (const id of ['taixiu', 'baucua', 'bass', 'duangua']) {
   test(id + ' repeats each seat’s last bet once, preserving privacy for mixed rematches', (t) => {
     const { room, send, state } = table(t, id, 2, 200);
-    const a = id === 'taixiu' ? [2, 1] : [2, 1, 0, 3, 0, 0];
+    const a = id === 'taixiu' ? [2, 1] : [2, 1, 0, 3, ...Array(spots[id].length - 4).fill(0)];
     const b = a.slice().reverse();
     send(0, 'start');
     send(0, 'move', { action: 'bet', bet: a });
@@ -394,7 +394,7 @@ for (const id of ['taixiu', 'baucua']) {
     send(0, 'start');
     const revision = room.revision;
     const deadline = room.deadline;
-    const bet = id === 'taixiu' ? [1, 0] : [0, 2, 0, 1, 0, 0];
+    const bet = spots[id].map((_, i) => (i === 1 ? 2 : 0));
     for (const n of [-1, 11, 1.25, '1', null]) {
       send(0, 'move', { action: 'bet', bet: [n, ...bet.slice(1)] });
       assert.equal(state(0).type, 'error');
@@ -411,7 +411,9 @@ for (const id of ['taixiu', 'baucua']) {
     for (let i = 1; i < 6; i++) place(i);
     assert.equal(room.game.turn, -1);
     const roll = state(0).game.dice;
-    assert.equal(roll.length, 3);
+    assert.ok(validResult(id, roll));
+    const packet = state(0);
+    assert.equal(Rooms.validState({ ...packet, game: { ...packet.game, dice: [99] } }), false);
     people.forEach((m, i) => {
       assert.deepEqual(state(i).game.dice, roll);
       assert.equal(m.score, room.game.delta);

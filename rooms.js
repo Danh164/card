@@ -15,7 +15,7 @@ const Rooms = ((cards) => {
     return [...crypto.getRandomValues(new Uint8Array(6))].map((x) => alphabet[x % 32]).join('');
   }
   function validGame(id) {
-    return cards.isDice(id) || ['tienlen', 'poker', 'xidach'].includes(id);
+    return cards.isBetting(id) || ['tienlen', 'poker', 'xidach'].includes(id);
   }
   // In direct rooms the owner is another browser. Only accept the shapes and
   // bounded values used by the public table before passing them to the UI.
@@ -48,14 +48,11 @@ const Rooms = ((cards) => {
       g.turn === -1 ? !Number.isInteger(g.delta) || !perSeat(g.deltas, Number.isSafeInteger) : !seat(g.turn)
     )
       return false;
-    if (cards.isDice(id)) {
+    if (cards.isBetting(id)) {
       return (
-        perSeat(g.bets, (bet) => bet === null || cards.Dice.validBet(id, bet)) &&
+        perSeat(g.bets, (bet) => bet === null || cards.BettingGame.validBet(id, bet)) &&
         perSeat(g.locked, (x) => typeof x === 'boolean') &&
-        ((g.turn === 0 && g.dice === undefined) ||
-          (g.turn === -1 &&
-            list(g.dice, 3, (n) => Number.isInteger(n) && n >= 1 && n <= 6) &&
-            g.dice.length === 3))
+        ((g.turn === 0 && g.dice === undefined) || (g.turn === -1 && cards.validResult(id, g.dice)))
       );
     }
     if (
@@ -98,11 +95,11 @@ const Rooms = ((cards) => {
     const state = {
       id: g.id,
       stake: g.stake,
-      turn: cards.isDice(g.id) ? g.turn : relative(g.turn),
+      turn: cards.isBetting(g.id) ? g.turn : relative(g.turn),
       delta,
       deltas: g.deltas && rotate(g.deltas),
     };
-    if (cards.isDice(g.id)) {
+    if (cards.isBetting(g.id)) {
       const bets = rotate(g.bets);
       return {
         ...state,
@@ -144,8 +141,8 @@ const Rooms = ((cards) => {
   // Only the methods that read the visible table (labels, legal moves and hints)
   // are used on the client. No constructor runs, so no new cards are dealt.
   function restore(data) {
-    const model = cards.isDice(data.id)
-      ? cards.Dice
+    const model = cards.isBetting(data.id)
+      ? cards.BettingGame
       : { poker: cards.Poker, xidach: cards.XiDach, tienlen: cards.TienLen }[data.id];
     const game = Object.create(model.prototype, Object.getOwnPropertyDescriptors(data));
     if (data.id === 'tienlen') game.passed = new Set(data.passed);
@@ -230,8 +227,8 @@ const Rooms = ((cards) => {
       if (this.id === 'poker')
         this.game = new cards.Poker(stake, stake * 20, this.round % count, undefined, count);
       if (this.id === 'xidach') this.game = new cards.Duel(stake, this.round % count, undefined, count);
-      if (cards.isDice(this.id)) {
-        this.game = new cards.Dice(this.id, stake, count);
+      if (cards.isBetting(this.id)) {
+        this.game = new cards.BettingGame(this.id, stake, count);
         // Each player opts in once. Only copy their actual last bet from this table.
         this.members.forEach((m, i) => {
           if (previous && m.repeat) this.game.place(i, previous.bets[i]);
@@ -267,7 +264,7 @@ const Rooms = ((cards) => {
       if (msg.type === 'start' && !g && i === 0 && this.members.length > 1) return this.start();
       if (msg.type === 'ready' && g?.turn === -1) {
         if (m.ready) return;
-        m.repeat = cards.isDice(g.id) && msg.repeat === true && !!g.bets[i];
+        m.repeat = cards.isBetting(g.id) && msg.repeat === true && !!g.bets[i];
         m.ready = true;
         if (this.members.every((p) => p.ready)) return this.start();
         return this.broadcast();
@@ -275,7 +272,7 @@ const Rooms = ((cards) => {
       if (msg.type !== 'move' || !g || g.turn < 0) return fail();
       if (Date.now() >= this.deadline) return this.timeout();
       // Concurrent bets share one revision and deadline until the roll.
-      if (cards.isDice(g.id)) {
+      if (cards.isBetting(g.id)) {
         if (msg.action !== 'bet' || !g.place(i, msg.bet)) return fail();
         return g.turn < 0 ? this.advance() : this.broadcast();
       }
@@ -311,7 +308,7 @@ const Rooms = ((cards) => {
       const g = this.game;
       if (!g || g.turn < 0) return;
       const name = this.members[g.turn].name;
-      if (cards.isDice(g.id)) {
+      if (cards.isBetting(g.id)) {
         g.finish();
         return this.advance();
       }

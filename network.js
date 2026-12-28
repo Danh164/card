@@ -107,7 +107,7 @@ function connectRoom(request, receive) {
     const script = document.createElement('script');
     script.src = 'node_modules/peerjs/dist/peerjs.min.js';
     script.onload = peerRoom;
-    script.onerror = () => end('Thiếu PeerJS. Hãy mở bản Bài Vui đã đóng gói hoặc chạy npm ci.');
+    script.onerror = () => end('Thiếu PeerJS. Hãy mở bản Casino TechNews đã đóng gói hoặc chạy npm ci.');
     document.head.append(script);
   });
   return {

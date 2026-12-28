@@ -123,6 +123,14 @@ const soundtrack = (() => {
       case 'chips':
         sample('chips', 0.95);
         break;
+      case 'tick':
+        tone(1120, 410, 0.048, 0, 0.044);
+        break;
+      case 'hoof':
+        tone(160, 50, 0.089, 0, 0.15);
+        tone(265, 79, 0.068, 0.075, 0.08);
+        tone(187, 61, 0.068, 0.125, 0.075);
+        break;
       case 'roll':
         for (const delay of [0, 0.095, 0.26, 0.41, 0.53, 0.68, 0.78, 0.86]) {
           sample('chips', 0.32 - delay * 0.18, 1.3 + Math.random() * 0.45, delay);

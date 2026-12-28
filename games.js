@@ -605,24 +605,81 @@ const Cards = (() => {
       return drawn ? 'Đã rút thêm ' + drawn + ' lá' : 'Đã dằn bài';
     }
   }
-  // Both dice tables use the same three independent six-sided rolls.
-  // Bets are integer chip counts. A missing bet at the deadline costs nothing.
-  const isDice = (id) => id === 'taixiu' || id === 'baucua';
+  // A single result per table. The saved bet indices are stable across releases.
   const symbols = ['Nai', 'Bầu', 'Cua', 'Cá', 'Gà', 'Tôm'];
-  function rollDie() {
+  const horses = ['Hồng Vân', 'Sóng Xanh', 'Tia Chớp', 'Bão Tố', 'Lốc Tím', 'Sao Mai'];
+  const fruit = ['Anh đào', 'Táo', 'Cam', 'Dưa hấu', 'Chuông', 'Ngôi sao', 'Số 7', 'BAR'];
+  // Clockwise from the top left. Every light has an equal chance of stopping.
+  const ring = [7, 0, 3, 5, 1, 4, 2, 0, 1, 4, 2, 0, 6, 3, 1, 0, 5, 2, 4, 0, 2, 1, 3, 0];
+  const sumPrizes = [180, 60, 30, 18, 12, 8, 7, 6, 6, 7, 8, 12, 18, 30, 60, 180];
+  const faces = [1, 2, 3, 4, 5, 6];
+  const spots = {
+    taixiu: [
+      { name: 'Tài', rate: 1, range: '11–18' },
+      { name: 'Xỉu', rate: 1, range: '3–10' },
+      { name: 'Chẵn', rate: 1 },
+      { name: 'Lẻ', rate: 1 },
+      { name: 'Bộ ba bất kỳ', rate: 30 },
+      ...sumPrizes.map((rate, i) => ({ name: 'Tổng ' + (i + 3), rate, group: 1, face: i + 3 })),
+      ...faces.map((face) => ({ name: 'Đôi ' + face, rate: 10, group: 2, face })),
+      ...faces.map((face) => ({ name: 'Ba số ' + face, rate: 180, group: 3, face })),
+      ...faces.map((face) => ({ name: 'Mặt ' + face, group: 4, face })),
+    ],
+    baucua: symbols.map((name) => ({ name })),
+    bass: fruit.map((name, i) => ({ name, rate: ring.length / ring.filter((x) => x === i).length - 1 })),
+    duangua: [5, 1].flatMap((rate, group) => horses.map((name, i) => ({ name, rate, group, face: i + 1 }))),
+  };
+  const isBetting = (id) => typeof id === 'string' && Object.hasOwn(spots, id);
+  function randomIndex(size) {
     const byte = new Uint8Array(1);
     do crypto.getRandomValues(byte);
-    while (byte[0] >= 252);
-    return (byte[0] % 6) + 1;
+    while (byte[0] >= 256 - (256 % size));
+    return byte[0] % size;
   }
-  function diceRates(id, dice) {
-    if (id === 'baucua') {
-      return symbols.map((_, i) => dice.filter((n) => n === i + 1).length || -1);
+  function drawResult(id) {
+    if (id === 'bass') return [randomIndex(ring.length)];
+    if (id === 'duangua') {
+      const entries = faces.slice();
+      return faces.map(() => entries.splice(randomIndex(entries.length), 1)[0]);
     }
-    if (new Set(dice).size === 1) return [-1, -1];
-    return dice.reduce((a, b) => a + b, 0) >= 11 ? [1, -1] : [-1, 1];
+    return Array.from({ length: 3 }, () => randomIndex(6) + 1);
   }
-  class Dice {
+  function validResult(id, result) {
+    if (!Array.isArray(result) || !isBetting(id)) return false;
+    if (id === 'bass')
+      return (
+        result.length === 1 && Number.isInteger(result[0]) && result[0] >= 0 && result[0] < ring.length
+      );
+    const race = id === 'duangua';
+    return (
+      result.length === (race ? 6 : 3) &&
+      (!race || new Set(result).size === 6) &&
+      Array.from(result).every((n) => faces.includes(n))
+    );
+  }
+  // Rates are net profit, with -1 for a lost chip. A triple also pays its sum and parity.
+  function betRates(id, result) {
+    const count = (face) => result.filter((n) => n === face).length;
+    if (id === 'baucua') return faces.map((n) => count(n) || -1);
+    if (id === 'bass') return spots.bass.map((s, i) => (ring[result[0]] === i ? s.rate : -1));
+    if (id === 'duangua')
+      return spots.duangua.map((s) => (result.indexOf(s.face) < (s.group ? 3 : 1) ? s.rate : -1));
+    const sum = result.reduce((a, b) => a + b, 0);
+    const basic = [sum >= 11, sum <= 10, sum % 2 === 0, sum % 2 === 1, new Set(result).size === 1];
+    return spots.taixiu.map(({ group, face, rate }, i) => {
+      if (group === 4) return count(face) || -1;
+      const win =
+        group === 1
+          ? sum === face
+          : group === 2
+            ? count(face) >= 2
+            : group === 3
+              ? count(face) === 3
+              : basic[i];
+      return win ? rate : -1;
+    });
+  }
+  class BettingGame {
     constructor(id, stake, count = 1) {
       this.id = id;
       this.stake = stake;
@@ -631,23 +688,26 @@ const Cards = (() => {
     }
     static validBet(id, bet) {
       return (
+        isBetting(id) &&
         Array.isArray(bet) &&
-        bet.length === (id === 'taixiu' ? 2 : 6) &&
-        bet.every((n) => Number.isInteger(n) && n >= 0 && n <= 10) &&
+        // Two-slot Tài xỉu bets are still valid in existing profiles.
+        (bet.length === spots[id].length || (id === 'taixiu' && bet.length === 2)) &&
+        Array.from(bet).every((n) => Number.isInteger(n) && n >= 0 && n <= 10) &&
         bet.some(Boolean) &&
         bet.reduce((a, b) => a + b, 0) <= 10
       );
     }
     place(i, bet) {
-      if (this.turn < 0 || this.bets[i] !== null || !Dice.validBet(this.id, bet)) return false;
+      if (this.turn < 0 || this.bets[i] !== null || !BettingGame.validBet(this.id, bet)) return false;
       this.bets[i] = bet.slice();
       if (this.bets.every(Boolean)) this.finish();
       return true;
     }
     finish() {
       if (this.turn < 0) return;
-      this.dice = Array.from({ length: 3 }, rollDie);
-      const rates = diceRates(this.id, this.dice);
+      // Keep the dice key on the wire and in older saved histories.
+      this.dice = drawResult(this.id);
+      const rates = betRates(this.id, this.dice);
       this.deltas = this.bets.map((bet) =>
         bet ? bet.reduce((sum, n, i) => sum + n * rates[i], 0) * this.stake : 0
       );
@@ -657,10 +717,16 @@ const Cards = (() => {
   }
   return {
     expireTurn,
-    Dice,
-    isDice,
+    BettingGame,
+    isBetting,
+    validResult,
+    spots,
+    horses,
+    ring,
     symbols,
-    diceRates,
+    betRates,
+    Dice: BettingGame,
+    diceRates: betRates,
     ranks,
     suits,
     rank,
