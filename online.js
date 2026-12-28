@@ -1,0 +1,304 @@
+'use strict';
+
+let onlineMode = false,
+  online = null,
+  connection,
+  clockTimer;
+
+function memberAt(seat) {
+  return online.members[(online.me + seat) % online.members.length];
+}
+function onlineCaption(id) {
+  return { xidach: 'Đấu tay đôi · 2 người', poker: 'Hold’em · 2 người', tienlen: 'Miền Nam · 2–4 người' }[id];
+}
+function onlineRules(id) {
+  const common = [
+    'Chơi online',
+    'Chia sẻ mã phòng với bạn bè. Chủ phòng bắt đầu khi có ít nhất hai người. Mỗi lượt có 30 giây. Điểm chỉ tính trong phòng, không ảnh hưởng đến ví xu.',
+  ];
+  if (id === 'xidach')
+    return [
+      common,
+      [
+        'Đấu tay đôi',
+        'Hai người luân phiên đi trước giữa các ván. Mỗi người rút đến khi dằn từ 16 điểm, đạt 21 hoặc đủ 5 lá. Hai bên giữ kín bài cho đến khi kết thúc. Quắc là thua ngay.',
+      ],
+      rules.xidach[1],
+      rules.xidach[3],
+      [
+        'Hết giờ và tính điểm',
+        'Khi hết giờ, máy rút đến ít nhất 16 rồi dằn nếu có thể. Thắng hoặc thua 100 điểm, hòa giữ nguyên.',
+      ],
+    ];
+  if (id === 'poker')
+    return [
+      common,
+      ...rules.poker.slice(0, -1),
+      [
+        'Hết giờ và tính điểm',
+        'Máy tự xem khi hết giờ, hoặc bỏ bài nếu phải theo. Mỗi người có 2.000 điểm để cược mỗi ván. Lãi hoặc lỗ được cộng vào điểm phòng.',
+      ],
+    ];
+  return [
+    common,
+    [
+      'Tiến lên miền Nam',
+      'Từ 2 đến 4 người, mỗi người 13 lá. Chạm từng lá hoặc vuốt ngang để chọn nhiều lá. Người hết bài đầu tiên thắng. Bấm Gợi ý nhiều lần để duyệt các cách đánh.',
+    ],
+    rules.tienlen[1],
+    [
+      'Mở vòng',
+      'Ván đầu đánh bộ có 3 bích. Ván sau người thắng đi trước. Chặn bằng cùng loại, cùng số lá và lá cao nhất lớn hơn. Bỏ lượt thì đợi vòng mới. Khi tất cả đối thủ bỏ lượt, người đánh cuối mở vòng mới.',
+    ],
+    ...rules.tienlen.slice(3, 5),
+    [
+      'Hết giờ và tính điểm',
+      'Máy tự bỏ lượt khi hết giờ, hoặc đánh lá thấp nhất nếu mở vòng. Mỗi người thua chuyển 100 điểm cho người về nhất.',
+    ],
+  ];
+}
+
+function roomForm(id, code = '') {
+  popup(
+    id ? 'Tạo phòng ' + games[id][0] : 'Vào phòng online',
+    `<form id="room-form">
+      ${
+        id
+          ? `<div class="game-summary"><img src="${covers[id]}" alt=""><div><b>${onlineCaption(id)}</b><small>30 giây mỗi lượt</small></div></div>
+      <input name="game" type="hidden" value="${id}">`
+          : `<label class="field">Mã phòng<input required name="code" placeholder="Nhập 6 ký tự" autocapitalize="characters" autocomplete="off" minlength="6" maxlength="6" value="${safe(code)}"></label>`
+      }
+      <label class="field">Tên hiển thị<input required name="name" maxlength="18" autocomplete="off" value="${safe(profile.name)}"></label>
+      <p class="note">Điểm phòng không ảnh hưởng đến ví xu. ${document.querySelector('meta[name=bai-vui-socket]') ? '' : 'Phòng kết nối trực tiếp qua PeerJS. Chỉ chia sẻ mã với bạn bè.'}</p>
+      <p class="form-error" role="alert"></p>
+      <button class="btn gold" type="submit">${id ? icon('plus') + 'Tạo phòng' : icon('people') + 'Vào phòng'}</button>
+    </form>`
+  );
+  dialog.querySelector('input:not([type=hidden])').select();
+}
+
+function enterRoom(data) {
+  if (connection) return;
+  const id = data.get('game'),
+    code = data.get('code')?.trim().toUpperCase();
+  const name = data.get('name').trim();
+  const form = dialog.querySelector('form');
+  const error = form.querySelector('.form-error');
+  if (!name) {
+    error.textContent = 'Hãy nhập tên hiển thị.';
+    return;
+  }
+  if (!id && !Rooms.validCode(code)) {
+    error.textContent = 'Mã gồm 6 chữ cái hoặc số từ 2 đến 9.';
+    return;
+  }
+  const submit = form.querySelector('button');
+  submit.disabled = true;
+  submit.textContent = 'Đang kết nối…';
+  error.textContent = '';
+  sound();
+  const person = { name, avatar: profile.avatar };
+  const request = id ? { type: 'create', id, person } : { type: 'join', code, person };
+  connection = connectRoom(request, (packet) => {
+    if (packet.type === 'end' && !online) {
+      disconnectRoom();
+      error.textContent = packet.text;
+      submit.disabled = false;
+      submit.textContent = id ? 'Tạo phòng' : 'Vào phòng';
+      return;
+    }
+    if (packet.type === 'state' && !online) {
+      profile.name = name;
+      save();
+      onlineMode = true;
+      dialog.close();
+    }
+    receiveRoom(packet);
+  });
+}
+
+function setupRoomInvite() {
+  dialog.addEventListener('close', () => {
+    if (connection && !online) disconnectRoom();
+  });
+  function showInvite() {
+    const invite = new URLSearchParams(location.hash.slice(1)).get('phong')?.toUpperCase();
+    if (!game && !connection && Rooms.validCode(invite)) {
+      onlineMode = true;
+      lobby();
+      roomForm(null, invite);
+      history.replaceState(null, '', location.href.split('#')[0]);
+    }
+  }
+  window.addEventListener('hashchange', showInvite);
+  showInvite();
+}
+function disconnectRoom() {
+  clearInterval(clockTimer);
+  connection?.close();
+  connection = null;
+  online = null;
+}
+function roomAction(type, data = {}) {
+  if (online) connection.send({ type, revision: online.revision, ...data });
+}
+
+function receiveRoom(packet) {
+  if (packet.type === 'end') {
+    leave();
+    return notify(packet.text);
+  }
+  if (packet.type === 'error') return notify(packet.text);
+  if (packet.type === 'reaction' && Rooms.reactions.includes(packet.emoji)) {
+    const seat = (packet.from - online.me + online.members.length) % online.members.length;
+    const el = main.querySelector('[data-seat="' + seat + '"]');
+    if (!el) return;
+    el.querySelector('.reaction')?.remove();
+    const bubble = document.createElement('i');
+    bubble.className = 'reaction';
+    bubble.textContent = packet.emoji;
+    el.append(bubble);
+    setTimeout(() => bubble.remove(), 1600);
+    sound('select');
+    return;
+  }
+  if (packet.type !== 'state') return;
+  const previous = online;
+  online = packet;
+  if (packet.note) notify(packet.note);
+  if (game && packet.game && previous.revision === online.revision) {
+    main.querySelector('.actions').innerHTML = rematchActions();
+    return;
+  }
+  const initial = !game || previous?.round !== online.round;
+  if (dialog.open && (initial || !packet.game || dialog.querySelector('#size'))) dialog.close();
+  clearInterval(clockTimer);
+  game = packet.game ? Rooms.restore(packet.game) : null;
+  renderHeader();
+  if (!game) {
+    renderWaitingRoom();
+    if (previous && previous.members.length < packet.members.length) sound('turn');
+    return;
+  }
+  if (initial || previous?.game?.turn === 0 || game.turn === -1) selection = [];
+  hintIndex = 0;
+  if (initial) {
+    window.scrollTo(0, 0);
+    sound('deal');
+  } else if (game.turn !== -1) playMoveSound();
+  if (game.turn === -1) sound(game.delta > 0 ? 'win' : game.delta < 0 ? 'lose' : 'tap');
+  main.className = 'room live ' + online.id;
+  renderGame(initial);
+}
+
+function onlineControls() {
+  return `<button class="room-number" data-do="scores" title="Điểm phòng"><i class="signal"></i>${online.code}</button>
+    ${tool('emoji', 'smile', 'Gửi biểu cảm')}`;
+}
+function playersList(showFree = false) {
+  const rows = online.members.map((m, i) => {
+    const seat = (i - online.me + online.members.length) % online.members.length;
+    return `<div class="member" data-seat="${seat}">${mascot(Number(m.avatar))}
+      <div><b>${safe(m.name)}${online.me === i ? ' (Bạn)' : ''}</b>
+      <small>${i === 0 ? 'Chủ phòng' : 'Người chơi ' + (i + 1)}</small></div>
+      <strong>${signed(Number(m.score))} điểm</strong></div>`;
+  });
+  if (showFree)
+    while (rows.length < Rooms.capacity(online.id))
+      rows.push(`<div class="member vacant"><i>${icon('people')}</i>Đang chờ bạn vào…</div>`);
+  return rows.join('');
+}
+function renderWaitingRoom() {
+  const { id, members, code, me } = online;
+  main.className = 'waiting ' + id;
+  main.innerHTML = `<section class="party">
+    <div class="game-summary"><img src="${covers[id]}" alt=""><div><h2>${games[id][0]}</h2>
+      <small>${onlineCaption(id)} · 30 giây/lượt</small></div></div>
+    <div class="invitation">
+      <div><small>Mã phòng</small><b>${code}</b></div>
+      <button data-do="copy">${icon('copy')}${location.protocol === 'file:' ? 'Sao chép mã' : 'Sao chép link'}</button>
+    </div>
+    <div class="roster">${playersList(true)}</div>
+    ${
+      me === 0
+        ? button(
+            'begin',
+            icon('play') + 'Bắt đầu' + ' (' + members.length + '/' + Rooms.capacity(id) + ')',
+            'gold',
+            members.length < 2
+          )
+        : '<p class="centered">Chờ chủ phòng bắt đầu…</p>'
+    }
+  </section>`;
+}
+async function copyInvite() {
+  const file = location.protocol === 'file:';
+  const base = document.querySelector('meta[name=bai-vui-invite]')?.content || location.href.split('#')[0];
+  const invite = file ? online.code : base + '#phong=' + online.code;
+  try {
+    await navigator.clipboard.writeText(invite);
+    notify(file ? 'Đã sao chép mã phòng' : 'Đã sao chép liên kết mời');
+  } catch {
+    popup(
+      'Mời bạn vào phòng',
+      `<label class="field">Sao chép và gửi cho bạn bè<input value="${safe(invite)}" readonly></label>`
+    );
+    dialog.querySelector('input').select();
+  }
+}
+function showScores() {
+  popup(
+    'Phòng ' + online.code,
+    `<p class="note">Đã bắt đầu ${Number(online.round)} ván · Điểm chỉ tính trong phòng.</p>
+    ${playersList()}${button('close', 'Quay lại', 'gold')}`
+  );
+}
+function reactionsMenu() {
+  popup(
+    'Gửi biểu cảm',
+    `<div class="emojis">${Rooms.reactions
+      .map((x) => `<button data-do="react" data-emoji="${x}">${x}</button>`)
+      .join('')}</div>`
+  );
+}
+function rematchActions() {
+  const players = online.members;
+  const ready = players.filter((m) => m.ready).length;
+  return (
+    button('home', icon('back') + 'Rời phòng', 'secondary') +
+    button(
+      'ready',
+      (memberAt(0).ready ? 'Đang chờ' : 'Chơi tiếp') + ' ' + ready + '/' + players.length,
+      'gold',
+      memberAt(0).ready
+    )
+  );
+}
+function confirmExit() {
+  const message =
+    online.me === 0
+      ? 'Bạn là chủ phòng. Rời bàn sẽ đóng phòng cho tất cả người chơi.'
+      : 'Bạn sẽ mất điểm phòng. Ván đang chơi sẽ dừng và mọi người về phòng chờ.';
+  popup(
+    'Rời phòng?',
+    '<p>' +
+      message +
+      '</p><div class="choices">' +
+      button('leave', 'Rời phòng', 'secondary') +
+      button('close', 'Ở lại', 'gold') +
+      '</div>'
+  );
+}
+function startClock() {
+  const clock = main.querySelector('.clock');
+  if (!clock) return;
+  const until = Date.now() + Math.min(Rooms.turnTime, Number(online.remaining));
+  function tick() {
+    const seconds = Math.max(0, Math.ceil((until - Date.now()) / 1000));
+    clock.textContent = seconds;
+    clock.style.setProperty('--time', (seconds * 1000) / Rooms.turnTime);
+    clock.classList.toggle('urgent', seconds <= 5);
+  }
+  tick();
+  clockTimer = setInterval(tick, 250);
+}

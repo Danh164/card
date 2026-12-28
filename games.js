@@ -73,6 +73,31 @@ const Cards = (() => {
     }
   }
 
+  // Two people take turns drawing. Keep both hands private until comparison.
+  class Duel extends XiDach {
+    constructor(stake, first, deck) {
+      super(stake, deck);
+      this.first = first;
+      this.turn = first;
+      if (this.hands.some((h) => points(h).score >= 90)) this.finish();
+    }
+    play(action) {
+      if (this.turn < 0) return;
+      const hand = this.hands[this.turn];
+      if (action === 'hit') {
+        hand.push(this.deck.pop());
+        if (points(hand).total < 21 && hand.length < 5) return;
+      } else if (action !== 'stand' || points(hand).total < 16) return;
+      if (this.turn === this.first && points(hand).score) this.turn = 1 - this.turn;
+      else this.finish();
+    }
+    finish() {
+      this.hidden = false;
+      this.delta = Math.sign(points(this.hands[0]).score - points(this.hands[1]).score) * this.stake;
+      this.turn = -1;
+    }
+  }
+
   // Evaluate a poker holding directly, without enumerating its 21 five-card subsets.
   // Arrays are lexicographic, e.g. [2, highPair, lowPair, kicker].
   const categories = [
@@ -135,6 +160,16 @@ const Cards = (() => {
   function pokerLabel(cards) {
     const [type, high] = evaluate(cards);
     return type === 8 && high === 14 ? 'Sảnh chúa' : categories[type];
+  }
+  // For the showdown only. Prefer the board when several equivalent fives exist.
+  function bestFive(seven) {
+    const score = evaluate(seven);
+    for (let i = 0; i < 6; i++) {
+      for (let j = i + 1; j < 7; j++) {
+        const five = seven.filter((_, k) => k !== i && k !== j);
+        if (compare(score, evaluate(five)) === 0) return five;
+      }
+    }
   }
 
   // Only the board and the bot's own two cards are known to the simulation.
@@ -308,10 +343,16 @@ const Cards = (() => {
     return found;
   }
   class TienLen {
-    constructor(stake, leader = null, deck = shuffle()) {
+    constructor(stake, leader = null, deck = shuffle(), count = 4) {
       this.id = 'tienlen';
       this.stake = stake;
-      this.hands = Array.from({ length: 4 }, (_, i) => ordered(deck.slice(i * 13, i * 13 + 13)));
+      // For short tables deal 13 each, including the opening 3♠.
+      const index = deck.indexOf(0);
+      if (leader === null && index >= count * 13) {
+        const pos = Math.floor(Math.random() * count * 13);
+        [deck[pos], deck[index]] = [deck[index], deck[pos]];
+      }
+      this.hands = Array.from({ length: count }, (_, i) => ordered(deck.slice(i * 13, i * 13 + 13)));
       this.opening = leader === null;
       this.turn = leader ?? this.hands.findIndex((hand) => hand.includes(0));
       this.passed = new Set();
@@ -353,13 +394,13 @@ const Cards = (() => {
         this.owner = i;
         this.hands[i] = this.hands[i].filter((c) => !cards.includes(c));
         if (!this.hands[i].length) {
-          this.delta = (i === 0 ? 3 : -1) * this.stake;
+          this.delta = (i === 0 ? this.hands.length - 1 : -1) * this.stake;
           this.turn = -1;
           return;
         }
       }
       do {
-        this.turn = (this.turn + 1) % 4;
+        this.turn = (this.turn + 1) % this.hands.length;
       } while (this.passed.has(this.turn));
       if (this.turn === this.owner) {
         this.table = null;
@@ -378,9 +419,11 @@ const Cards = (() => {
     shuffle,
     points,
     XiDach,
+    Duel,
     evaluate,
     compare,
     pokerLabel,
+    bestFive,
     Poker,
     combination,
     beats,

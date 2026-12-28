@@ -1,0 +1,192 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const http = require('node:http');
+const { once } = require('node:events');
+const { WebSocket } = require('ws');
+const { attach } = require('../server');
+const Rooms = require('../rooms');
+const { Duel, points } = require('../games');
+
+function table(t, id, count = 2) {
+  const room = new Rooms.Room(id, Rooms.code());
+  const inbox = Array.from({ length: count }, () => []);
+  const people = inbox.map((messages, i) =>
+    room.join({ name: 'Player ' + i, avatar: i }, (packet) => {
+      if (packet.type === 'state') assert.ok(Rooms.validState(packet));
+      messages.push(JSON.parse(JSON.stringify(packet)));
+    })
+  );
+  t.after(() => room.leave(people[0]));
+  const send = (i, type, props = {}) => room.handle(people[i], { revision: room.revision, type, ...props });
+  const state = (i) => inbox[i].at(-1);
+  return { room, people, send, state };
+}
+
+test('only the host starts, extra seats are refused, and closing the host ends the room', (t) => {
+  const { room, people, send, state } = table(t, 'poker');
+  assert.ok(Rooms.validCode(room.code));
+  let rejected;
+  room.join({ name: 'Third', avatar: 0 }, (msg) => {
+    rejected = msg;
+  });
+  assert.equal(rejected.type, 'end');
+  send(1, 'start');
+  assert.equal(state(1).type, 'error');
+  assert.equal(room.game, null);
+  send(0, 'start');
+  room.leave(people[0]);
+  assert.equal(state(1).type, 'end');
+  assert.equal(room.members.length, 0);
+});
+
+test('poker protects hole cards, checks turn, raise size and revision, and rotates the button on rematch', (t) => {
+  const { room, send, state } = table(t, 'poker');
+  send(0, 'start');
+  const first = state(0);
+  for (const i of [0, 1]) {
+    const g = Rooms.restore(state(i).game);
+    assert.equal(g.turn, i);
+    assert.equal(g.deck, undefined);
+    assert.deepEqual(g.hands[0], room.game.hands[i]);
+    assert.deepEqual(g.hands[1], [null, null]);
+    assert.equal(g.pot, 150);
+  }
+  send(1, 'move', { action: 'fold' });
+  send(0, 'move', { action: 'raise', amount: 999999 });
+  assert.equal(room.revision, first.revision);
+  send(0, 'move', { action: 'raise', amount: 300 });
+  send(1, 'move', { action: 'fold', revision: first.revision });
+  assert.equal(room.game.turn, 1);
+  send(1, 'move', { action: 'fold' });
+  assert.deepEqual(state(0).game.hands[1], [null, null]);
+  assert.equal(state(0).game.delta, 100);
+  assert.equal(state(1).game.delta, -100);
+  send(0, 'ready');
+  send(0, 'ready');
+  assert.equal(room.round, 1);
+  send(1, 'ready');
+  assert.equal(room.round, 2);
+  assert.equal(state(1).game.button, 0);
+  assert.equal(state(0).members[0].score, 100);
+  assert.equal(state(0).game.delta, undefined);
+  room.timeout();
+  assert.equal(room.game.turn, -1);
+  assert.equal(state(1).game.folded, 0);
+});
+
+test('poker automatically runs out the board on an all-in and reveals the hands', (t) => {
+  const { send, state } = table(t, 'poker');
+  send(0, 'start');
+  send(0, 'move', { action: 'raise', amount: 2000 });
+  send(1, 'move', { action: 'call' });
+  assert.equal(state(0).game.board.length, 5);
+  assert.equal(state(1).game.turn, -1);
+  assert.deepEqual(state(1).game.hands[1], state(0).game.hands[0]);
+  assert.equal(state(0).game.delta + state(1).game.delta, 0);
+});
+
+test('both Xì dách seats draw, stand, and handle special hands', () => {
+  // 8♠, 9♠ against 3♠, 4♠. Player two draws a ten for a tie.
+  const duel = new Duel(100, 1, [28, 4, 0, 24, 20]);
+  duel.play('stand');
+  assert.equal(duel.turn, 1);
+  duel.play('hit');
+  assert.equal(points(duel.hands[1]).total, 17);
+  duel.play('stand');
+  assert.equal(duel.turn, 0);
+  duel.play('stand');
+  assert.equal(duel.turn, -1);
+  assert.equal(duel.delta, 0);
+  assert.equal(duel.hidden, false);
+  assert.equal(new Duel(100, 0, [28, 40, 44, 45]).delta, 100);
+});
+
+test('Xì dách auto-plays timed-out turns to completion and points are zero sum', (t) => {
+  const { room, send, state } = table(t, 'xidach');
+  send(0, 'start');
+  for (let i = 0; i < 2 && room.game.turn !== -1; i++) {
+    assert.ok(state(i).game.hands[1].every((c) => c === null));
+    room.timeout();
+  }
+  assert.equal(state(0).game.turn, -1);
+  assert.equal(state(1).game.delta + state(0).game.delta, 0);
+  assert.deepEqual(state(0).game.hands[1], state(1).game.hands[0]);
+});
+
+for (const count of [2, 3, 4]) {
+  test('Tiến lên plays a complete ' + count + '-person table using hints from the private views', (t) => {
+    const { room, send, state, people } = table(t, 'tienlen', count);
+    send(0, 'start');
+    const first = room.game.turn;
+    assert.ok(state(first).game.hands[0].includes(0));
+    assert.equal(new Set(room.game.hands.flat()).size, count * 13);
+    const revision = room.revision;
+    for (const hand of [[0, 0], ['0'], [999], [0, 4], undefined]) {
+      send(first, 'move', { action: 'play', hand });
+      assert.equal(room.revision, revision);
+    }
+    room.timeout();
+    assert.deepEqual(room.game.table.cards, [0]);
+    for (let i = 0; i < 220 && room.game.turn >= 0; i++) {
+      const seat = room.game.turn;
+      const local = Rooms.restore(state(seat).game);
+      assert.equal(local.turn, 0);
+      assert.ok(
+        local.hands
+          .slice(1)
+          .flat()
+          .every((x) => x === null)
+      );
+      const hand = local.options()[0]?.cards;
+      send(seat, 'move', { action: hand ? 'play' : 'pass', hand });
+    }
+    assert.equal(room.game.turn, -1);
+    const winner = room.game.owner;
+    assert.equal(state(winner).game.owner, 0);
+    assert.equal(state(winner).game.delta, 100 * (count - 1));
+    assert.equal(
+      people.reduce((total, p) => total + p.score, 0),
+      0
+    );
+    people.forEach((_, i) => send(i, 'ready'));
+    assert.equal(room.game.turn, winner);
+    room.leave(people[1]);
+    assert.equal(state(0).game, null);
+  });
+}
+
+test('two WebSocket clients create, join, play, and leave an isolated room', { timeout: 5000 }, async (t) => {
+  const server = http.createServer();
+  attach(server);
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const url = 'ws://127.0.0.1:' + server.address().port + '/play';
+  const host = new WebSocket(url),
+    guest = new WebSocket(url);
+  t.after(() => {
+    host.terminate();
+    guest.terminate();
+    server.close();
+  });
+  await Promise.all([once(host, 'open'), once(guest, 'open')]);
+  async function next(socket) {
+    const [msg] = await once(socket, 'message');
+    return JSON.parse(msg);
+  }
+  const person = { name: 'Test', avatar: 0 };
+  host.send(JSON.stringify({ type: 'create', id: 'poker', person }));
+  const { code } = await next(host);
+  guest.send(JSON.stringify({ type: 'join', code, person }));
+  const [lobby, joined] = await Promise.all([next(host), next(guest)]);
+  assert.equal(joined.members.length, 2);
+  host.send(JSON.stringify({ type: 'start', revision: lobby.revision }));
+  const [a, b] = await Promise.all([next(host), next(guest)]);
+  assert.deepEqual(b.game.hands[1], [null, null]);
+  assert.equal(a.game.turn, 0);
+  host.send(JSON.stringify({ type: 'move', revision: a.revision, action: 'fold' }));
+  assert.equal((await next(guest)).game.delta, 50);
+  host.close();
+  assert.equal((await next(guest)).type, 'end');
+});

@@ -58,3 +58,7 @@ Each one is a beautiful, bold, elegant, ORIGINAL classic European playing-card c
 LEFT: the Jack, a handsome smiling youthful dark-haired clean shaven page with a soft red beret with a yellow feather and a gold collar.
 CENTER: the Queen, a graceful adult queen with wavy black hair, vivid red lips, elegant golden crown and red brocade collar. 
 RIGHT: the King, a regal older king with a large curled white moustache and beard, spectacular tall gold crown and ornate red and blue robe collar.
+
+## Âm thanh trong thư mục audio
+
+Sound tạo các bản thu gốc dành cho Bài Vui. Nhạc nền `lounge.mp3` là đoạn nhạc không lời 32 giây theo phong cách bossa nova, có guitar, bass, nhạc gõ và vibraphone. Đã chỉnh hai đầu để phát lặp và chuyển thành MP3. Các tiếng lướt bài `card.wav`, đặt chip `chips.wav` và nhận xu `coins.wav` được tách từ một bản hiệu ứng, cân mức âm và làm dịu đầu cuối. [audio.js](../audio.js) phối các tiếng này với tín hiệu ngắn của Web Audio khi chọn lá, chuyển lượt và kết thúc ván.

@@ -172,3 +172,14 @@ test('automated hands finish, settle once and maintain valid chip balances', () 
     }
   }
 });
+test('poker highlights exactly a best five at showdown, including a shared board', () => {
+  const { bestFive } = require('../games');
+  const board = cards('10s Js Qs Ks As');
+  assert.deepEqual(bestFive(cards('6h 3c').concat(board)), board);
+  for (let i = 0; i < 300; i++) {
+    const seven = shuffle().slice(0, 7);
+    const five = bestFive(seven);
+    assert.equal(five.length, 5);
+    assert.deepEqual(evaluate(five), evaluate(seven));
+  }
+});

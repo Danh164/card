@@ -28,6 +28,12 @@ const icons = {
   hint: '<path d="M10 21h4M9 17c0-4-4-3-4-9a7 7 0 0 1 14 0c0 6-4 5-4 9Z"/>',
   cards:
     '<rect x="9" y="4" width="11" height="16" rx="2" transform="rotate(10 14 12)"/><path d="M6 18 2 6l4-1.5"/>',
+  bot: '<rect x="3" y="7" width="18" height="14" rx="5"/><path d="M12 3v4M9 3h6M1 12v4m22-4v4M8 12v2m8-2v2m-6 3h4"/>',
+  people:
+    '<circle cx="9" cy="8" r="3.5"/><path d="M2 20v-1a6 5 0 0 1 6-5h2a6 5 0 0 1 6 5v1M16 5a3.5 3.5 0 0 1 0 6.5M18 14q4 1 4 6"/>',
+  ticket: '<path d="M3 5h18v5a2 2 0 0 0 0 4v5H3v-5a2 2 0 0 0 0-4zM14 6v2m0 3v2m0 3v2M7 12h3"/>',
+  copy: '<rect x="8" y="8" width="13" height="13" rx="3"/><path d="M4 16q-1-1-1-3V6q0-3 3-3h7q2 0 3 1"/>',
+  smile: '<circle cx="12" cy="12" r="9"/><path d="M8 14q4 5 8 0M9 9v1m6-1v1"/>',
   star: '<path fill="currentColor" stroke="none" d="M12 0Q13 10 23 12Q13 14 12 24Q11 14 1 12Q11 10 12 0"/>',
 };
 function icon(id) {
@@ -37,7 +43,7 @@ function icon(id) {
     '</svg>'
   );
 }
-const money = (v) => v.toLocaleString('vi-VN');
+const money = (v) => Number(v).toLocaleString('vi-VN');
 const signed = (v) => (v > 0 ? '+' : '') + money(v);
 const coin = '<i class="coin" aria-hidden="true"></i>';
 const mascot = (n, extra = '') => '<i class="avatar a' + n + ' ' + extra + '" aria-hidden="true"></i>';
@@ -67,6 +73,8 @@ const profile = {
   played: 0,
   wins: { xidach: 0, poker: 0, tienlen: 0 },
   sound: true,
+  music: true,
+  effects: true,
   fast: false,
   motion: !matchMedia('(prefers-reduced-motion: reduce)').matches,
   gift: '',
@@ -87,36 +95,9 @@ function save() {
 let game = null,
   timer,
   toastTimer,
-  audio,
   pendingGame;
 let selection = [],
   hintIndex = 0;
-function sound(kind = 'tap') {
-  if (!profile.sound) return;
-  try {
-    audio ??= new AudioContext();
-    if (audio.state === 'suspended') audio.resume();
-    const tone = audio.createOscillator(),
-      volume = audio.createGain();
-    const [from, to, time] = {
-      tap: [650, 410, 0.065],
-      deal: [340, 120, 0.1],
-      win: [560, 1320, 0.32],
-      lose: [285, 160, 0.29],
-    }[kind];
-    const t = audio.currentTime;
-    tone.type = 'sine';
-    tone.frequency.setValueAtTime(from, t);
-    tone.frequency.exponentialRampToValueAtTime(to, t + time);
-    volume.gain.setValueAtTime(0.045, t);
-    volume.gain.exponentialRampToValueAtTime(0.001, t + time);
-    tone.connect(volume).connect(audio.destination);
-    tone.start(t);
-    tone.stop(t + time);
-  } catch {
-    /* Audio is optional. */
-  }
-}
 function notify(message) {
   const el = document.querySelector('#toast');
   clearTimeout(toastTimer);
@@ -128,17 +109,18 @@ function notify(message) {
 function renderHeader() {
   document.body.classList.toggle('still', !profile.motion);
   document.body.classList.toggle('in-game', !!game);
-  const title = game ? games[game.id][0] : 'Sảnh trò chơi';
+  const title = game ? games[game.id][0] : online ? 'Phòng chờ' : 'Sảnh trò chơi';
+  header.classList.toggle('connected', !!online);
   document.title = 'Bài Vui · ' + title;
   header.innerHTML = `<div class="topbar">
     ${
-      game
+      game || online
         ? `<div class="table-heading">${tool('home', 'back', 'Về sảnh')}<strong>${title}</strong>${tool('help', 'info', 'Luật chơi')}</div>`
         : '<div class="brand"><img src="assets/mark.svg" alt=""><span>Bài <b>Vui</b></span></div>'
     }
     <div class="controls">
-      <button class="balance" title="Nhận xu miễn phí" data-do="gift">${coin}${money(profile.coins)}<span>${icon('plus')}</span></button>
-      ${game ? '' : `<button class="profile" data-do="profile" aria-label="Hồ sơ người chơi">${mascot(profile.avatar)}<span>${safe(profile.name)}</span>${icon('down')}</button>`}
+      ${online ? onlineControls() : `<button class="balance" title="Nhận xu miễn phí" data-do="gift">${coin}${money(profile.coins)}<span>${icon('plus')}</span></button>`}
+      ${game || online ? '' : `<button class="profile" data-do="profile" aria-label="Hồ sơ người chơi">${mascot(profile.avatar)}<span>${safe(profile.name)}</span>${icon('down')}</button>`}
       <div class="tools">${tool('sound', profile.sound ? 'sound' : 'mute', profile.sound ? 'Tắt âm thanh' : 'Bật âm thanh')}${tool('settings', 'settings', 'Cài đặt')}</div>
     </div>
   </div>`;
@@ -148,21 +130,30 @@ function lobby() {
   game = null;
   pendingGame = null;
   renderHeader();
-  main.className = 'lobby';
+  main.className = 'lobby' + (onlineMode ? ' multiplayer' : '');
   const ornament = `<span class="ornament">${icon('star')}${icon('star')}</span>`;
   main.innerHTML = `
-    <h1>${ornament}Chọn trò chơi${ornament}</h1>
+    <h1 class="sr-only">Chọn trò chơi</h1>
+    <nav class="modes" aria-label="Chế độ chơi">
+      ${ornament}
+      <div class="switcher">
+        <button data-do="solo" aria-pressed="${!onlineMode}">${icon('bot')}Chơi với máy</button>
+        <button data-do="online" aria-pressed="${onlineMode}">${icon('people')}Chơi online<i class="signal"></i></button>
+      </div>
+      <button class="enter-code" data-do="join">${icon('ticket')}Nhập mã</button>
+      ${ornament}
+    </nav>
     <section class="covers" aria-label="Trò chơi">
       ${Object.entries(games)
         .map(
           ([id, [name, subtitle]]) => `
         <article class="cover ${id}">
-          <button class="launch" data-do="start" data-id="${id}" aria-label="Chơi ngay ${name}">
+          <button class="launch" data-do="start" data-id="${id}" aria-label="${onlineMode ? 'Tạo phòng' : 'Chơi ngay'} ${name}">
             <img src="${covers[id]}" alt="" draggable="false">
             <span class="shade"></span>
             <span class="shimmer">${icon('star')}</span>
-            <span class="cover-text"><strong>${name}</strong><span class="subtitle">${subtitle}</span></span>
-            <span class="play gold">${icon('play')}Chơi ngay</span>
+            <span class="cover-text"><strong>${name}</strong><span class="subtitle">${onlineMode ? onlineCaption(id) : subtitle}</span></span>
+            <span class="play gold">${onlineMode ? icon('plus') + 'Tạo phòng' : icon('play') + 'Chơi ngay'}</span>
           </button>
           <button class="info" data-do="help" data-id="${id}" aria-label="Cách chơi ${name}" title="Cách chơi ${name}">${icon('info')}</button>
         </article>`
@@ -216,7 +207,7 @@ function settle() {
 }
 function schedule() {
   clearTimeout(timer);
-  if (!game || game.turn <= 0 || dialog.open || document.hidden) return;
+  if (online || !game || game.turn <= 0 || dialog.open || document.hidden) return;
   timer = setTimeout(
     () => {
       game.bot();
@@ -229,21 +220,24 @@ function updateGame() {
   if (game.turn === -1) {
     selection = [];
     settle();
-  } else sound('deal');
+  } else playMoveSound();
   if (game.turn === 0) hintIndex = 0;
   renderGame();
 }
 function player(i) {
   if (i === 0) return 'Bạn';
+  if (online) return memberAt(i).name;
   if (game.id === 'xidach') return 'Nhà cái';
   return ['Mèo Cam', 'Gấu Trúc', 'Cáo Đỏ', 'Thỏ Trắng'][(profile.avatar + i) % 4];
 }
 function seat(i, label, extra = '') {
   const current = game.turn === i;
-  return `<div class="seat ${current ? 'current' : ''} ${extra}">
-    ${mascot((profile.avatar + i) % 4)}
-    <span><b>${player(i)}${game.button === i ? ' <em title="Người chia bài">D</em>' : ''}</b>
+  const avatar = online ? Number(memberAt(i).avatar) : (profile.avatar + i) % 4;
+  return `<div class="seat ${current ? 'current' : ''} ${extra}" data-seat="${i}">
+    ${mascot(avatar)}
+    <span><b><span class="seat-name">${safe(player(i))}</span>${game.button === i ? ' <em title="Người chia bài">D</em>' : ''}</b>
     <small>${label}</small></span>
+    ${current && online ? '<time class="clock"></time>' : ''}
   </div>`;
 }
 const suitNames = ['bích', 'tép', 'rô', 'cơ'];
@@ -281,10 +275,10 @@ function card(c, clickable = false) {
   const red = c % 4 >= 2 ? 'red' : '';
   const tag = clickable ? 'button' : 'span';
   const selected = selection.includes(c);
-  const action = clickable ? `data-do="select" data-c="${c}" aria-pressed="${selected}"` : '';
+  const action = clickable ? `data-do="select" data-c="${Number(c)}" aria-pressed="${selected}"` : '';
   const corner = `<span class="corner">${r}<small>${suit}</small></span>`;
   const pip = cardCenter(r, suit, game.id === 'tienlen');
-  return `<${tag} class="card ${red} ${r === '10' ? 'ten' : ''}" aria-label="${r} ${suitNames[c % 4]}" ${action}>${corner}${pip}${corner}</${tag}>`;
+  return `<${tag} class="card ${red} ${r === '10' ? 'ten' : ''}" data-value="${Number(c)}" aria-label="${r} ${suitNames[c % 4]}" ${action}>${corner}${pip}${corner}</${tag}>`;
 }
 function hand(cards, cls = '', clickable = false) {
   return `<div class="hand ${cls} ${cards.length >= 8 ? 'dense' : cards.length === 5 ? 'five' : ''}" style="--n:${cards.length}">${cards.map((c) => card(c, clickable)).join('')}</div>`;
@@ -297,15 +291,17 @@ function renderXiDach() {
   const yourScore = Cards.points(you);
   const message =
     game.turn === 1
-      ? game.hidden
-        ? 'Nhà cái đang lật bài…'
-        : 'Đến lượt nhà cái…'
+      ? online
+        ? player(1) + ' đang rút bài…'
+        : game.hidden
+          ? 'Nhà cái đang lật bài…'
+          : 'Đến lượt nhà cái…'
       : !game.canStand
         ? 'Bạn cần ít nhất 16 điểm để dằn.'
         : 'Rút thêm bài hoặc dằn để so điểm.';
   return {
     table: `<div class="spot">${seat(1, game.hidden ? 'Bài úp' : Cards.points(dealer).label)}
-      ${hand(game.hidden ? [dealer[0], null] : dealer, 'dealers')}</div>
+      ${hand(game.hidden && !online ? [dealer[0], null] : dealer, 'dealers')}</div>
       <div class="middle">${stakeLabel('Mức chơi', game.stake)}</div>
       <div class="spot mine">${hand(you)}${seat(0, yourScore.label)}</div>`,
     message,
@@ -318,7 +314,7 @@ function renderPoker() {
   function playerArea(i) {
     const hide = i === 1 && (game.turn !== -1 || game.folded !== undefined);
     const holding = hide ? [null, null] : game.hands[i];
-    const action = game.last[i] + (game.bets[i] ? ' ' + money(game.bets[i]) : '');
+    const action = safe(game.last[i]) + (game.bets[i] ? ' ' + money(game.bets[i]) : '');
     return `<div class="spot ${i ? '' : 'mine'}">
         ${seat(i, coin + money(game.stack - game.paid[i]))}
         ${hand(holding)}
@@ -337,7 +333,9 @@ function renderPoker() {
       : game.turn === 1
         ? player(1) + ' đang suy nghĩ…'
         : 'Lượt của bạn' +
-          (game.cost ? ' · Cần thêm ' + money(game.cost) + ' xu để theo' : ' · Bạn có thể xem hoặc cược');
+          (game.cost
+            ? ' · Cần thêm ' + money(game.cost) + (online ? ' điểm' : ' xu') + ' để theo'
+            : ' · Bạn có thể xem hoặc cược');
   return {
     table:
       playerArea(1) +
@@ -367,8 +365,10 @@ function tienMessage() {
     : 'Không có bài để chặn · Hãy bỏ lượt';
 }
 function renderTienLen() {
-  const others = [1, 2, 3]
-    .map((i) => {
+  const others = game.hands
+    .slice(1)
+    .map((_, index) => {
+      const i = index + 1;
       const count = game.hands[i].length;
       const out = game.passed.has(i);
       const label = out ? 'Bỏ lượt' : count ? count + ' lá' : 'Về nhất';
@@ -379,8 +379,10 @@ function renderTienLen() {
     })
     .join('');
   const center = game.table
-    ? `<div class="last-play">${player(game.owner)} · ${game.table.name}</div>${hand(game.table.cards, 'spread')}`
-    : '<span class="lead">' + (game.opening ? 'Mở đầu với 3♠' : player(game.turn) + ' đi trước') + '</span>';
+    ? `<div class="last-play">${safe(player(game.owner))} · ${safe(game.table.name)}</div>${hand(game.table.cards, 'spread')}`
+    : '<span class="lead">' +
+      (game.opening ? 'Mở đầu với 3♠' : safe(player(game.turn)) + ' đi trước') +
+      '</span>';
   return {
     table: `<div class="others">${others}</div>
       <div class="middle">${center}</div>
@@ -401,8 +403,8 @@ function result() {
   let heading = won ? 'Bạn thắng!' : lost ? 'Bạn thua' : 'Hòa bài';
   if (game.id === 'tienlen' && lost) heading = player(game.owner) + ' về nhất';
   if (game.id === 'poker' && game.folded !== undefined) heading = player(game.folded) + ' bỏ bài';
-  return `<div class="result ${won ? 'won' : ''}"><strong>${heading}</strong>
-    <span class="${lost ? 'minus' : 'plus'}">${coin}${signed(game.delta)} xu</span></div>`;
+  return `<div class="result ${won ? 'won' : ''}"><strong>${safe(heading)}</strong>
+    <span class="${lost ? 'minus' : 'plus'}">${online ? '' : coin}${signed(game.delta)} ${online ? 'điểm' : 'xu'}</span></div>`;
 }
 function updateSelection() {
   if (game.turn !== 0) return;
@@ -416,18 +418,25 @@ function updateSelection() {
   });
 }
 function renderGame(initial = false) {
+  const oldPositions = tablePositions();
   const previous = new Set(
     [...main.querySelectorAll('.hand .card[aria-label]')].map((el) => el.getAttribute('aria-label'))
   );
   const view = { xidach: renderXiDach, poker: renderPoker, tienlen: renderTienLen }[game.id]();
   const done = game.turn === -1;
-  const actions = done
-    ? button('home', icon('back') + 'Về sảnh', 'secondary') +
-      button('again', icon('play') + 'Ván mới', 'gold')
-    : view.actions;
-  main.innerHTML = `<section class="felt ${initial ? 'dealing' : ''}" aria-label="Bàn ${games[game.id][0]}">${view.table}</section>
+  const actions =
+    done && online
+      ? rematchActions()
+      : done
+        ? button('home', icon('back') + 'Về sảnh', 'secondary') +
+          button('again', icon('play') + 'Ván mới', 'gold')
+        : view.actions;
+  main.innerHTML = `<section class="felt ${initial ? 'dealing' : ''}" aria-label="Bàn ${games[game.id][0]}">
+      ${view.table}
+      <div class="inlay" aria-hidden="true"><span>♠</span><span>♥</span><span>♣</span><span>♦</span></div>
+      </section>
     <div class="bottom-panel">
-      <div class="message" aria-live="polite">${done ? result() : view.message}</div>
+      <div class="message" aria-live="polite">${done ? result() : safe(view.message)}</div>
       <div class="actions">${actions}</div>
     </div>`;
   if (!initial && profile.motion) {
@@ -436,6 +445,15 @@ function renderGame(initial = false) {
     });
   }
   if (game.id === 'tienlen' && !done) updateSelection();
+  if (game.id === 'poker' && done && game.folded === undefined) {
+    const winner = game.delta < 0 ? 1 : 0;
+    const best = Cards.bestFive(game.hands[winner].concat(game.board));
+    main.querySelectorAll('.card[data-value]').forEach((el) => {
+      if (best.includes(+el.dataset.value)) el.classList.add('winner');
+    });
+  }
+  animateTable(oldPositions, initial);
+  if (online) startClock();
   schedule();
 }
 
@@ -485,7 +503,7 @@ const rules = {
   tienlen: [
     [
       'Tiến lên miền Nam',
-      'Bốn người, mỗi người 13 lá. Chạm để chọn bài, chạm lại để bỏ chọn. Người hết bài đầu tiên thắng. Nhấn Gợi ý nhiều lần để xem các cách đánh hợp lệ.',
+      'Bốn người, mỗi người 13 lá. Chạm từng lá hoặc vuốt ngang để chọn nhiều lá. Chạm lại để bỏ chọn. Người hết bài đầu tiên thắng. Nhấn Gợi ý nhiều lần để xem các cách đánh hợp lệ.',
     ],
     [
       'Thứ tự lá',
@@ -528,23 +546,25 @@ dialog.addEventListener('click', (event) => {
   if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom)
     dialog.close();
 });
-function showHelp(id = game?.id || 'xidach') {
+function showHelp(id = game?.id || online?.id || 'xidach') {
   const tabs = Object.entries(games)
     .map(
       ([k, [name]]) =>
         `<button class="${id === k ? 'active' : ''}" data-do="help" data-id="${k}">${name}</button>`
     )
     .join('');
-  const body = rules[id]
+  const body = (online || onlineMode ? onlineRules(id) : rules[id])
     .map(([label, text]) => `<section><h3>${label}</h3><p>${text}</p></section>`)
     .join('');
   popup('Hướng dẫn', `<div class="tabs">${tabs}</div><div class="rules">${body}</div>`, 'wide');
 }
 function showSettings() {
   const toggles = [
-    ['sound', 'Hiệu ứng âm thanh'],
+    ['sound', 'Âm thanh'],
+    ['music', 'Nhạc nền'],
+    ['effects', 'Hiệu ứng âm thanh'],
     ['motion', 'Chuyển động'],
-    ['fast', 'Máy đánh nhanh'],
+    ...(!online ? [['fast', 'Máy đánh nhanh']] : []),
   ];
   const options = [50, 100, 200, 500]
     .map((n) => `<option ${n === profile.stake ? 'selected' : ''} value="${n}">${n} xu</option>`)
@@ -557,8 +577,10 @@ function showSettings() {
     <label class="setting">${name}<input type="checkbox" role="switch" data-key="${key}" ${profile[key] ? 'checked' : ''}></label>`
       )
       .join('') +
-      `<label class="setting">Mức chơi mỗi ván<select data-key="stake">${options}</select></label>
-      <p class="note">Mức chơi áp dụng từ ván tiếp theo. Game chỉ dùng xu ảo, không quy đổi thành tiền.</p>` +
+      (online
+        ? '<p class="note">Mức chơi online cố định ở 100 điểm. Điểm chỉ tính trong phòng.</p>'
+        : `<label class="setting">Mức chơi mỗi ván<select data-key="stake">${options}</select></label>
+      <p class="note">Mức chơi áp dụng từ ván tiếp theo. Game chỉ dùng xu ảo, không quy đổi thành tiền.</p>`) +
       button('close', 'Xong', 'gold')
   );
 }
@@ -658,7 +680,7 @@ function refreshBet() {
   const amount = +dialog.querySelector('#size').value;
   dialog.querySelector('#amount').textContent = money(amount);
   dialog.querySelector('#price').textContent =
-    'Bạn sẽ đặt thêm ' + money(amount - game.bets[0]) + ' xu trong vòng này.';
+    'Bạn sẽ đặt thêm ' + money(amount - game.bets[0]) + (online ? ' điểm' : ' xu') + ' trong vòng này.';
 }
 dialog.addEventListener('input', (e) => {
   if (e.target.id === 'size') refreshBet();
@@ -667,6 +689,15 @@ dialog.addEventListener('change', (e) => {
   const key = e.target.dataset.key;
   if (!key) return;
   profile[key] = key === 'stake' ? +e.target.value : e.target.checked;
+  if (key === 'sound' && profile.sound && !profile.music && !profile.effects) {
+    profile.effects = true;
+    dialog.querySelector('[data-key=effects]').checked = true;
+  }
+  if (key === 'music' || key === 'effects') {
+    profile.sound = profile.music || profile.effects;
+    dialog.querySelector('[data-key=sound]').checked = profile.sound;
+  }
+  soundtrack.sync();
   save();
   renderHeader();
   sound();
@@ -674,6 +705,7 @@ dialog.addEventListener('change', (e) => {
 dialog.addEventListener('submit', (e) => {
   e.preventDefault();
   const data = new FormData(e.target);
+  if (e.target.matches('#room-form')) return enterRoom(data);
   profile.name = data.get('name').trim() || 'Người chơi';
   profile.avatar = +data.get('avatar');
   save();
@@ -681,13 +713,66 @@ dialog.addEventListener('submit', (e) => {
   renderHeader();
   notify('Đã lưu hồ sơ');
 });
+function reflectSelection() {
+  hintIndex = 0;
+  if (game.turn === 0) updateSelection();
+  else
+    main.querySelectorAll('[data-do="select"]').forEach((el) => {
+      el.setAttribute('aria-pressed', selection.includes(+el.dataset.c));
+    });
+}
 function chooseCard(c) {
   if (selection.includes(c)) selection = selection.filter((n) => n !== c);
   else selection.push(c);
-  hintIndex = 0;
-  if (game.turn === 0) updateSelection();
-  else main.querySelector('[data-c="' + c + '"]').setAttribute('aria-pressed', selection.includes(c));
+  reflectSelection();
 }
+
+// Keep native click and keyboard input for single cards. A horizontal drag
+// selects a contiguous range, undoing its own changes when you drag back.
+let swipe;
+main.addEventListener('pointerdown', (event) => {
+  const card = event.target.closest('[data-do=select]');
+  if (!card || !event.isPrimary || event.button !== 0) return;
+  const nodes = [...main.querySelectorAll('[data-do=select]')];
+  const first = nodes.indexOf(card);
+  swipe = {
+    pointer: event.pointerId,
+    card,
+    game,
+    first,
+    last: first,
+    original: [...selection],
+    add: !selection.includes(+card.dataset.c),
+    left: nodes.map((node) => node.getBoundingClientRect().left),
+  };
+  card.setPointerCapture(event.pointerId);
+});
+main.addEventListener('pointermove', (event) => {
+  if (event.pointerId !== swipe?.pointer || game !== swipe.game) return;
+  const last = Math.max(
+    0,
+    swipe.left.findLastIndex((x) => event.clientX >= x)
+  );
+  if (last === swipe.last) return;
+  swipe.last = last;
+  swipe.dragged = true;
+  const range = game.hands[0].slice(Math.min(swipe.first, last), Math.max(swipe.first, last) + 1);
+  selection = swipe.add
+    ? [...new Set([...swipe.original, ...range])]
+    : swipe.original.filter((c) => !range.includes(c));
+  reflectSelection();
+  sound('select');
+});
+main.addEventListener('lostpointercapture', (event) => {
+  if (event.pointerId !== swipe?.pointer) return;
+  if (swipe.dragged) {
+    const card = swipe.card;
+    const suppress = (e) => e.stopPropagation();
+    card.addEventListener('click', suppress, { once: true });
+    setTimeout(() => card.removeEventListener('click', suppress), 0);
+  }
+  swipe = null;
+});
 function suggest() {
   const choices = game.options();
   if (!choices.length) {
@@ -702,6 +787,7 @@ function suggest() {
   updateSelection();
 }
 function leave() {
+  disconnectRoom();
   if (dialog.open) dialog.close();
   lobby();
 }
@@ -709,13 +795,38 @@ document.addEventListener('click', (e) => {
   const el = e.target.closest('button[data-do]');
   if (!el || el.disabled) return;
   const { do: action, id, c } = el.dataset;
-  if (action !== 'sound' && action !== 'start') sound();
+  if (action === 'select') sound('select');
+  else if (action !== 'sound' && action !== 'start') sound();
   switch (action) {
+    case 'solo':
+    case 'online':
+      onlineMode = action === 'online';
+      return lobby();
+    case 'join':
+      return roomForm();
+    case 'copy':
+      return copyInvite();
+    case 'scores':
+      return showScores();
+    case 'emoji':
+      return reactionsMenu();
+    case 'react':
+      dialog.close();
+      return roomAction('reaction', { emoji: el.dataset.emoji });
+    case 'begin':
+      return roomAction('start');
+    case 'ready':
+      return roomAction('ready');
     case 'start':
+      if (onlineMode) {
+        sound();
+        return roomForm(id);
+      }
       return start(id);
     case 'again':
       return start(game.id, true);
     case 'home':
+      if (online) return confirmExit();
       if (game.turn === -1) return leave();
       return popup(
         'Rời bàn?',
@@ -731,6 +842,8 @@ document.addEventListener('click', (e) => {
       return dialog.close();
     case 'sound':
       profile.sound = !profile.sound;
+      if (profile.sound && !profile.effects && !profile.music) profile.effects = true;
+      soundtrack.sync();
       save();
       renderHeader();
       sound();
@@ -773,6 +886,11 @@ document.addEventListener('click', (e) => {
     case 'raise':
       return showRaise();
     case 'confirm':
+      if (online) {
+        const amount = +dialog.querySelector('#size').value;
+        dialog.close();
+        return roomAction('move', { action: 'raise', amount });
+      }
       game.play('raise', +dialog.querySelector('#size').value);
       dialog.close();
       break;
@@ -780,10 +898,12 @@ document.addEventListener('click', (e) => {
     case 'call':
     case 'hit':
     case 'stand':
+      if (online) return roomAction('move', { action });
       game.play(action);
       break;
     case 'play':
     case 'pass':
+      if (online) return roomAction('move', { action, hand: selection });
       game.play(action === 'pass' ? [] : selection);
       selection = [];
       break;
@@ -793,8 +913,8 @@ document.addEventListener('click', (e) => {
   updateGame();
 });
 document.addEventListener('keydown', (e) => {
-  if (!dialog.open && game && e.key === 'Escape') {
-    if (selection.length && game.turn >= 0) {
+  if (!dialog.open && (game || online) && e.key === 'Escape') {
+    if (selection.length && game?.turn >= 0) {
       selection = [];
       main
         .querySelectorAll('[aria-pressed=true]')
@@ -805,3 +925,4 @@ document.addEventListener('keydown', (e) => {
 });
 
 lobby();
+setupRoomInvite();

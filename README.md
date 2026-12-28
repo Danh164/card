@@ -1,24 +1,46 @@
 # Bài Vui
 
-Mở [index.html](index.html) bằng trình duyệt để chơi ngay. Tất cả hình ảnh, phông chữ và mã trò chơi đều có sẵn trong thư mục này.
+Mở [Bai-Vui.html](dist/Bai-Vui.html) trong trình duyệt để chơi. Tệp đã đóng gói chứa cả hình ảnh, phông chữ, âm thanh và mã trò chơi. Nếu vừa tải mã nguồn, dùng `npm ci` rồi `npm run build` để tạo tệp này. Bạn cũng có thể mở thẳng [index.html](index.html) để chơi với máy.
+
+## Chơi online cùng bạn bè
+
+1. Chọn **Chơi online**, chọn trò rồi nhấn **Tạo phòng** và nhập tên.
+2. Gửi mã phòng 6 ký tự cho bạn bè. Người cùng chơi mở game, chọn **Nhập mã** rồi **Vào phòng**. Khi chơi trên web, nút **Sao chép link** tạo liên kết điền sẵn mã.
+3. Chủ phòng chọn **Bắt đầu**. Xì dách và Poker cần 2 người. Tiến lên cần từ 2 đến 4 người, mỗi người nhận 13 lá.
+4. Chạm biểu tượng mặt cười để gửi biểu cảm. Chạm mã phòng để xem bảng điểm. Khi mọi người cùng chọn **Chơi tiếp**, ván mới bắt đầu.
+
+Mỗi lượt có 30 giây. Hết giờ, Xì dách tự rút đến ít nhất 16 điểm rồi dằn nếu có thể. Poker tự xem hoặc bỏ bài nếu cần theo. Tiến lên tự bỏ lượt hoặc đánh lá nhỏ nhất khi mở vòng.
+
+Điểm online chỉ tính trong phòng, tách khỏi ví xu và thành tích chơi với máy. Xì dách và Tiến lên tính 100 điểm mỗi người thua. Poker cho mỗi bên 2.000 điểm để cược trong một ván. Tất cả đều là điểm ảo.
+
+Chủ phòng cần giữ trang mở. Đóng hoặc tải lại trang chủ phòng sẽ kết thúc phòng. Khi khách rời đi hoặc mất kết nối, ván hiện tại dừng và người còn lại về phòng chờ. Có thể dùng lại mã để vào khi phòng đang chờ.
+
+### Chọn cách kết nối
+
+- **Tệp HTML hoặc web tĩnh**. Hai bên có thể ở khác mạng. Mỗi người mở bản đóng gói cùng phiên bản, có Internet và trình duyệt hỗ trợ WebRTC. PeerJS Cloud giúp thiết lập kết nối. Trình duyệt chủ phòng giữ bộ bài, kiểm tra lượt và gửi cho từng khách phần bài được phép xem. Chỉ dùng với bạn bè tin cậy. Nếu mạng chặn WebRTC hoặc không liên lạc được với dịch vụ kết nối, hãy dùng máy chủ Node.
+- **Máy chủ Node**. Chạy `npm start` rồi mở `http://localhost:3000`. Thiết bị cùng Wi-Fi dùng địa chỉ mạng in trong terminal hoặc liên kết mời của chủ phòng. Mọi người phải kết nối tới cùng máy chủ. Máy chủ quản lý bộ bài và lượt chơi qua WebSocket. Chế độ này dùng được trong mạng nội bộ khi không có Internet sau khi cài các gói.
+- Phòng WebSocket và phòng WebRTC hoạt động độc lập. Nếu mã không tìm thấy, kiểm tra hai bên đã mở cùng loại bản chơi và chủ phòng còn ở bàn.
+
+## Chơi với máy
 
 - **Xì dách** đấu với nhà cái. Rút thêm bài hoặc dằn khi đủ 16 điểm.
-- **Poker Texas Hold’em** đấu tay đôi. Cả hai bên có tối đa 20 lần mức chơi. Bạn có thể xem, theo, tố, tất tay hoặc bỏ bài.
-- **Tiến lên miền Nam** đấu với ba máy. Chọn các lá muốn đánh hoặc dùng **Gợi ý** nhiều lần để duyệt các bộ hợp lệ. Bấm Esc để bỏ chọn.
+- **Poker Texas Hold’em** đấu tay đôi. Bạn có thể xem, theo, tố, tất tay hoặc bỏ bài. Khi so bài, năm lá tạo thành bộ thắng sáng lên.
+- **Tiến lên miền Nam** đấu với ba máy. Chạm từng lá hoặc vuốt ngang để chọn cả dãy. Nhấn **Gợi ý** nhiều lần để xem các bộ hợp lệ. Nhấn Esc để bỏ chọn.
 
-Mở **Hướng dẫn** trong sảnh hoặc nút ⓘ ở bàn để xem chi tiết luật. Trong **Cài đặt**, bạn có thể điều chỉnh tốc độ máy đánh, chuyển động, âm thanh và mức xu cho ván tiếp theo.
+Mỗi người bắt đầu với 10.000 xu ảo. Nhận thêm 1.000 xu mỗi ngày hoặc khi thiếu xu vào ván. Hồ sơ, xu, thành tích và 50 kết quả gần nhất được lưu trong trình duyệt nếu được phép. Các địa chỉ web hoặc tệp khác nhau có thể lưu dữ liệu riêng.
 
-Mỗi người bắt đầu với 10.000 xu ảo. Bạn có thể nhận thêm 1.000 xu hằng ngày hoặc khi thiếu xu để vào ván. Game chỉ dùng xu ảo. Hồ sơ, xu, thành tích và 50 kết quả gần nhất được lưu trên trình duyệt nếu trình duyệt cho phép. Các bản mở từ địa chỉ hoặc tệp khác nhau có thể có dữ liệu riêng. Ván đang chơi sẽ mất khi đóng hoặc tải lại trang.
+Mở **Hướng dẫn** hoặc nút ⓘ ở bàn để xem luật theo chế độ. Trong **Cài đặt** có công tắc âm thanh tổng, nhạc nền, hiệu ứng âm thanh và chuyển động. Khi chơi với máy, bạn còn có thể đổi tốc độ và mức xu cho ván sau.
 
-## Phát triển
+## Phát triển và triển khai
 
-Dùng Node.js 22.12 trở lên để chạy máy chủ Vite. Mở trực tiếp tệp HTML không cần Node.js.
+Dùng Node.js 22.12 trở lên.
 
-- `npm ci` cài các gói phục vụ phát triển.
-- `npm run dev` mở máy chủ cục bộ.
-- `npm test` kiểm tra luật chơi, bộ bài hợp lệ và mô phỏng ván đấu.
-- `npm run build` tạo trang chủ `dist/index.html` và bản ngoại tuyến `dist/Bai-Vui.html`. Mỗi tệp đã chứa đầy đủ mã trò chơi, hình ảnh, phông chữ và giấy phép.
+- `npm ci` cài các gói theo tệp khóa.
+- `npm run dev` chạy Vite và WebSocket cho phát triển.
+- `npm test` kiểm tra luật chơi, bài riêng, lượt, thời gian, điểm, ván tiếp theo và kết nối giữa hai máy khách.
+- `npm run build` tạo `dist/index.html` và `dist/Bai-Vui.html`. Trên Vercel, sử dụng lệnh này cho **Build Command** và `dist` cho **Output Directory**. Hai trang đều dùng WebRTC.
+- `npm start` đóng gói rồi chạy máy chủ Node. Có thể đặt biến môi trường `PORT`. Khi triển khai sau proxy HTTPS, chuyển cả yêu cầu nâng cấp WebSocket tại `/play`, giữ nguyên Host và chạy một tiến trình cho các phòng lưu trong bộ nhớ.
 
-Trên Vercel, dùng `npm run build` cho **Build Command** và `dist` cho **Output Directory**. Trang chủ `/` và đường dẫn `/Bai-Vui.html` đều mở được game.
+[games.js](games.js) xử lý luật. [rooms.js](rooms.js) điều hành phòng và tạo trạng thái riêng cho mỗi ghế. [network.js](network.js) xử lý kết nối. [server.js](server.js) cung cấp máy chủ WebSocket. [app.js](app.js) và [online.js](online.js) điều khiển giao diện. [effects.js](effects.js) và [audio.js](audio.js) xử lý chuyển động và âm thanh.
 
-[games.js](games.js) xử lý bài và nước đi của máy. [app.js](app.js) xử lý giao diện, lượt đánh, âm thanh và lưu dữ liệu. Thông tin về các hình do ImageGen tạo có trong [assets/ART.md](assets/ART.md). Giấy phép phông chữ Nunito và Montserrat nằm trong thư mục [assets/fonts](assets/fonts).
+Thông tin hình ảnh và âm thanh nằm trong [assets/ART.md](assets/ART.md). Tệp đóng gói bao gồm giấy phép Nunito, Montserrat và PeerJS.
