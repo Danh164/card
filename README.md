@@ -2,7 +2,18 @@
 
 Mở [Bai-Vui.html](dist/Bai-Vui.html) trong trình duyệt để chơi. Tệp đã đóng gói chứa cả hình ảnh, phông chữ, âm thanh và mã trò chơi. Nếu vừa tải mã nguồn, dùng `npm ci` rồi `npm run build` để tạo tệp này. Bạn cũng có thể mở thẳng [index.html](index.html) để chơi với máy.
 
-## Chơi online cùng bạn bè
+## Đăng nhập, kết bạn và mời chơi
+
+Mở [Bài Vui trên máy chủ](http://localhost:3000/) sau khi chạy `npm start`. Trên điện thoại hoặc máy khác cùng Wi-Fi, dùng địa chỉ mạng in trong terminal. Mọi người cần mở cùng máy chủ.
+
+1. Chọn **Đăng nhập → Tạo tài khoản**. Tên đăng nhập dài 3–18 ký tự gồm chữ cái không dấu, số và dấu gạch dưới. Mật khẩu dài 8–128 ký tự. Chọn ảnh đại diện ở sảnh để đổi hồ sơ hoặc đăng xuất.
+2. Trong **Bạn bè**, nhập tên đăng nhập để kết bạn, kể cả khi người đó đang ngoại tuyến. Mục **Lời mời** cho phép đồng ý, từ chối hoặc hủy yêu cầu đã gửi.
+3. Chọn **Bạn bè → Online → Mời chơi**, rồi chọn trò. Game tạo phòng và gửi lời mời. Nếu đã có phòng, bấm **Mời người chơi** và chọn **Mời vào phòng**. Bạn có thể mời cả người chưa kết bạn đang rảnh.
+4. Người nhận chọn **Vào phòng** từ thông báo hoặc mục **Lời mời**. Lời mời có hiệu lực trong 90 giây và hết hiệu lực khi phòng đầy, đóng, bắt đầu ván hoặc người mời rời phòng.
+
+Tên đăng nhập, tên hiển thị, ảnh đại diện và trạng thái online hiển thị cho người đã đăng nhập trên cùng máy chủ. Hồ sơ và bạn bè được lưu trên máy chủ. Phiên đăng nhập kéo dài tối đa 7 ngày. Xu, lịch sử và thành tích chơi với máy được lưu riêng theo tài khoản trên từng trình duyệt.
+
+## Chơi online bằng mã phòng
 
 1. Chọn **Chơi online**, chọn trò rồi nhấn **Tạo phòng** và nhập tên.
 2. Gửi mã phòng 6 ký tự cho bạn bè. Người cùng chơi mở game, chọn **Nhập mã** rồi **Vào phòng**. Khi chơi trên web, nút **Sao chép link** tạo liên kết điền sẵn mã.
@@ -17,7 +28,7 @@ Chủ phòng cần giữ trang mở. Đóng hoặc tải lại trang chủ phòn
 
 ### Chọn cách kết nối
 
-- **Tệp HTML hoặc web tĩnh**. Hai bên có thể ở khác mạng. Mỗi người mở bản đóng gói cùng phiên bản, có Internet và trình duyệt hỗ trợ WebRTC. PeerJS Cloud giúp thiết lập kết nối. Trình duyệt chủ phòng giữ bộ bài, kiểm tra lượt và gửi cho từng khách phần bài được phép xem. Chỉ dùng với bạn bè tin cậy. Nếu mạng chặn WebRTC hoặc không liên lạc được với dịch vụ kết nối, hãy dùng máy chủ Node.
+- **Tệp HTML hoặc web tĩnh**. Chế độ khách dùng mã phòng và không cần đăng nhập. Hai bên có thể ở khác mạng. Mỗi người mở bản đóng gói cùng phiên bản, có Internet và trình duyệt hỗ trợ WebRTC. PeerJS Cloud giúp thiết lập kết nối. Trình duyệt chủ phòng giữ bộ bài, kiểm tra lượt và gửi cho từng khách phần bài được phép xem. Chỉ dùng với bạn bè tin cậy. Nếu mạng chặn WebRTC hoặc không liên lạc được với dịch vụ kết nối, hãy dùng máy chủ Node.
 - **Máy chủ Node**. Chạy `npm start` rồi mở `http://localhost:3000`. Thiết bị cùng Wi-Fi dùng địa chỉ mạng in trong terminal hoặc liên kết mời của chủ phòng. Mọi người phải kết nối tới cùng máy chủ. Máy chủ quản lý bộ bài và lượt chơi qua WebSocket. Chế độ này dùng được trong mạng nội bộ khi không có Internet sau khi cài các gói.
 - Phòng WebSocket và phòng WebRTC hoạt động độc lập. Nếu mã không tìm thấy, kiểm tra hai bên đã mở cùng loại bản chơi và chủ phòng còn ở bàn.
 
@@ -41,13 +52,15 @@ Mở **Hướng dẫn** hoặc nút ⓘ ở bàn để xem luật theo chế đ�
 
 ## Phát triển và triển khai
 
-Dùng Node.js 22.12 trở lên.
+Dùng Node.js 24 trở lên để chạy máy chủ với SQLite tích hợp.
 
 - `npm ci` cài các gói theo tệp khóa.
 - `npm run dev` chạy Vite và WebSocket cho phát triển.
 - `npm test` kiểm tra luật chơi, bài riêng, lượt, thời gian, điểm, ván tiếp theo và kết nối giữa hai máy khách.
 - `npm run build` tạo `dist/index.html` và `dist/Bai-Vui.html`. Trên Vercel, sử dụng lệnh này cho **Build Command** và `dist` cho **Output Directory**. Hai trang đều dùng WebRTC.
-- `npm start` đóng gói rồi chạy máy chủ Node. Có thể đặt biến môi trường `PORT`. Khi triển khai sau proxy HTTPS, chuyển cả yêu cầu nâng cấp WebSocket tại `/play`, giữ nguyên Host và chạy một tiến trình cho các phòng lưu trong bộ nhớ.
+- `npm start` đóng gói rồi chạy máy chủ Node. Có thể đặt biến môi trường `PORT`. Dữ liệu tài khoản nằm trong `~/.bai-vui/accounts.sqlite`. Đặt `BAIVUI_DB` để dùng đường dẫn khác, trên ổ đĩa bền vững ngoài thư mục web. Mật khẩu được băm bằng scrypt với salt riêng. Phiên dùng cookie HttpOnly.
+- Để mở dịch vụ trên Internet, dùng HTTPS, chuyển `/api/account` và hai kết nối WebSocket `/play`, `/social` tới cùng một tiến trình Node, giữ nguyên Host. Địa chỉ HTTP nội bộ chỉ dành cho phát triển hoặc mạng tin cậy.
+- Trang tĩnh trên Vercel không tự chạy dịch vụ tài khoản. Nếu đã có máy chủ Bài Vui riêng, đặt biến `BAIVUI_SERVER_URL` thành địa chỉ gốc HTTPS của máy chủ khi chạy `npm run build`. Nút đăng nhập trên trang tĩnh sẽ dẫn đến máy chủ đó.
 
 [games.js](games.js) xử lý luật. [rooms.js](rooms.js) điều hành phòng và tạo trạng thái riêng cho mỗi ghế. [network.js](network.js) xử lý kết nối. [server.js](server.js) cung cấp máy chủ WebSocket. [app.js](app.js) và [online.js](online.js) điều khiển giao diện. [effects.js](effects.js) và [audio.js](audio.js) xử lý chuyển động và âm thanh.
 
