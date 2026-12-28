@@ -23,9 +23,11 @@ const Cards = (() => {
         ++total;
       } else total += Math.min(10, value(c));
     }
-    // Start at one per ace. Each upgrade adds either nine or ten.
-    const upgrades = Math.min(aces, Math.floor((21 - total) / 9));
-    if (upgrades > 0) total = Math.min(21, total + upgrades * 10);
+    // At four cards every ace, including those already held, is worth one.
+    if (hand.length <= 3) {
+      const upgrades = Math.min(aces, Math.floor((21 - total) / 9));
+      if (upgrades > 0) total = Math.min(21, total + upgrades * 10);
+    }
     if (hand.length === 2 && aces === 2) return { total: 21, score: 100, label: 'Xì bàng' };
     if (total > 21) return { total, score: 0, label: 'Quắc · ' + total };
     if (hand.length === 2 && total === 21) return { total, score: 90, label: 'Xì dách' };
@@ -54,6 +56,9 @@ const Cards = (() => {
     }
     get canStand() {
       return points(this.hands[0]).total >= (this.banker === 0 ? 17 : 16);
+    }
+    get minimum() {
+      return 16;
     }
     play(action) {
       if (this.turn !== 0) return;
@@ -520,6 +525,9 @@ const Cards = (() => {
         m.cards.every((c) => this.hands[this.turn].includes(c))
       );
     }
+    mustPass() {
+      return this.turn >= 0 && !!this.table && !moves(this.hands[this.turn]).some((m) => this.legal(m));
+    }
     options() {
       if (this.turn < 0) return [];
       const hand = this.hands[this.turn];
@@ -564,6 +572,28 @@ const Cards = (() => {
     }
     bot() {
       if (this.turn > 0) this.play(this.options()[0]?.cards ?? []);
+    }
+  }
+  // Both the local player and the room referee use the same timeout rules.
+  function expireTurn(game) {
+    const i = game.turn;
+    if (i < 0 || !game.hands?.[i]) return;
+    if (game.id === 'tienlen') {
+      const pass = !!game.table;
+      game.play(pass ? [] : [Math.min(...game.hands[i])]);
+      return pass ? 'Đã bỏ lượt' : 'Đã đánh lá nhỏ nhất';
+    }
+    if (game.id === 'poker') {
+      const fold = game.cost > 0;
+      game.play(fold ? 'fold' : 'call');
+      return fold ? 'Đã bỏ bài' : 'Đã xem bài';
+    }
+    if (game.id === 'xidach') {
+      if (i !== 0 && !(game instanceof Duel)) return;
+      const before = game.hands[i].length;
+      while (game.turn === i) game.play(points(game.hands[i]).total < game.minimum ? 'hit' : 'stand');
+      const drawn = game.hands[i].length - before;
+      return drawn ? 'Đã rút thêm ' + drawn + ' lá' : 'Đã dằn bài';
     }
   }
   // Both dice tables use the same three independent six-sided rolls.
@@ -617,6 +647,7 @@ const Cards = (() => {
     }
   }
   return {
+    expireTurn,
     Dice,
     isDice,
     symbols,

@@ -4,6 +4,7 @@
 // browser on static hosts. Clients submit intentions, never hands or scores.
 const Rooms = ((cards) => {
   const turnTime = 30000;
+  const passTime = 550;
   const stakes = Object.freeze([50, 100, 200, 500]);
   const reactions = ['👏', '😎', '😂', '😮', '🔥', '❤️'];
   const validCode = (code) => typeof code === 'string' && /^[A-Z2-9]{6}$/.test(code);
@@ -229,12 +230,19 @@ const Rooms = ((cards) => {
       if (this.id === 'poker')
         this.game = new cards.Poker(stake, stake * 20, this.round % count, undefined, count);
       if (this.id === 'xidach') this.game = new cards.Duel(stake, this.round % count, undefined, count);
-      if (cards.isDice(this.id)) this.game = new cards.Dice(this.id, stake, count);
+      if (cards.isDice(this.id)) {
+        this.game = new cards.Dice(this.id, stake, count);
+        // Each player opts in once. Only copy their actual last bet from this table.
+        this.members.forEach((m, i) => {
+          if (previous && m.repeat) this.game.place(i, previous.bets[i]);
+        });
+      }
       if (this.id === 'tienlen')
         this.game = new cards.TienLen(stake, previous?.owner, undefined, count, this.mode);
       this.round++;
       for (const m of this.members) {
         m.ready = false;
+        m.repeat = false;
         m.delta = undefined;
       }
       this.advance();
@@ -258,6 +266,8 @@ const Rooms = ((cards) => {
       }
       if (msg.type === 'start' && !g && i === 0 && this.members.length > 1) return this.start();
       if (msg.type === 'ready' && g?.turn === -1) {
+        if (m.ready) return;
+        m.repeat = cards.isDice(g.id) && msg.repeat === true && !!g.bets[i];
         m.ready = true;
         if (this.members.every((p) => p.ready)) return this.start();
         return this.broadcast();
@@ -305,13 +315,8 @@ const Rooms = ((cards) => {
         g.finish();
         return this.advance();
       }
-      if (g.id === 'tienlen') g.play(g.table ? [] : [g.hands[g.turn][0]]);
-      if (g.id === 'poker') g.play(g.cost ? 'fold' : 'call');
-      if (g.id === 'xidach') {
-        const i = g.turn;
-        while (g.turn === i) g.play(cards.points(g.hands[i]).total < g.minimum ? 'hit' : 'stand');
-      }
-      this.advance(name + ' đã hết giờ.');
+      cards.expireTurn(g);
+      this.advance(this.fastPass ? '' : name + ' đã hết giờ.');
     }
     advance(note) {
       clearTimeout(this.timer);
@@ -325,12 +330,26 @@ const Rooms = ((cards) => {
           m.score += m.delta;
         });
       } else {
-        this.deadline = Date.now() + turnTime;
-        this.timer = setTimeout(() => this.timeout(), turnTime);
+        this.fastPass = g.id === 'tienlen' && g.mustPass();
+        const delay = this.fastPass ? passTime : turnTime;
+        this.deadline = Date.now() + delay;
+        this.timer = setTimeout(() => this.timeout(), delay);
       }
       this.broadcast(note);
     }
   }
-  return { Room, capacity, code, validCode, validGame, validState, restore, turnTime, reactions, stakes };
+  return {
+    Room,
+    capacity,
+    code,
+    validCode,
+    validGame,
+    validState,
+    restore,
+    turnTime,
+    passTime,
+    reactions,
+    stakes,
+  };
 })(typeof module === 'undefined' ? Cards : require('./games.js'));
 if (typeof module !== 'undefined') module.exports = Rooms;

@@ -701,7 +701,7 @@
   .lobby {
     --w: min(26vw, calc(68svh - 112px));
   }
-  .live.tienlen .own .seat {
+  .room.tienlen .own .seat {
     display: flex;
     position: absolute;
     left: 3%;
@@ -709,11 +709,11 @@
     padding: 0;
     border: none;
   }
-  .live.tienlen .own .seat:not(.current),
-  .live.tienlen .own .seat :is(.avatar, span) {
+  .room.tienlen .own .seat:not(.current),
+  .room.tienlen .own .seat :is(.avatar, span) {
     display: none;
   }
-  .live.tienlen .own .seat .clock {
+  .room.tienlen .own .seat .clock {
     left: 0;
     bottom: 0;
   }

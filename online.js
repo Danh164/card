@@ -78,7 +78,7 @@ function onlineRules(id) {
     ...rules.tienlen.slice(3, -1),
     [
       'Hết giờ và tính điểm',
-      `Máy tự bỏ lượt khi hết giờ, hoặc đánh lá thấp nhất nếu mở vòng. Mỗi người thua trả ${amount} cho cả ván hoặc cho từng lá còn lại nếu chọn Đếm lá. Người về nhất nhận toàn bộ và được ghi 1 ván thắng.`,
+      `Không có bài chặn thì tự bỏ lượt ngay. Hết giờ, máy bỏ lượt hoặc đánh lá thấp nhất nếu mở vòng. Mỗi người thua trả ${amount} cho cả ván hoặc cho từng lá còn lại nếu chọn Đếm lá. Người về nhất nhận toàn bộ và được ghi 1 ván thắng.`,
     ],
   ];
 }
@@ -344,15 +344,18 @@ function reactionsMenu(anchor) {
 function rematchActions() {
   const players = online.members;
   const ready = players.filter((m) => m.ready).length;
+  const repeat = Cards.isDice(game.id) && !memberAt(0).ready ? diceTable.repeatButton() : '';
   return (
     button('home', icon('back') + 'Rời phòng', 'secondary') +
-    (Cards.isDice(game.id) && !memberAt(0).ready ? diceTable.repeatButton() : '') +
     button(
       'ready',
-      (memberAt(0).ready ? 'Đang chờ' : 'Chơi tiếp') + ' ' + ready + '/' + players.length,
-      'gold',
+      repeat
+        ? 'Đặt mới'
+        : (memberAt(0).ready ? 'Đang chờ' : 'Chơi tiếp') + ' ' + ready + '/' + players.length,
+      repeat ? 'secondary' : 'gold',
       memberAt(0).ready
-    )
+    ) +
+    repeat
   );
 }
 function confirmExit() {
@@ -370,13 +373,14 @@ function confirmExit() {
       '</div>'
   );
 }
-function startClock() {
+function startClock(until = Date.now() + Math.min(Rooms.turnTime, Number(online.remaining))) {
+  clearInterval(clockTimer);
   const clock = main.querySelector('.clock');
   if (!clock) return;
-  const until = Date.now() + Math.min(Rooms.turnTime, Number(online.remaining));
   function tick() {
     const seconds = Math.max(0, Math.ceil((until - Date.now()) / 1000));
     clock.textContent = seconds;
+    clock.setAttribute('aria-label', 'Còn ' + seconds + ' giây');
     clock.style.setProperty('--time', (seconds * 1000) / Rooms.turnTime);
     clock.classList.toggle('urgent', seconds <= 5);
   }

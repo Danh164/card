@@ -7,7 +7,7 @@ const { once } = require('node:events');
 const { WebSocket } = require('ws');
 const { attach } = require('../server');
 const Rooms = require('../rooms');
-const { Duel, points } = require('../games');
+const { Duel, points, combination } = require('../games');
 
 function table(t, id, count = 2, stake, mode) {
   const room = new Rooms.Room(id, Rooms.code(), stake, mode);
@@ -362,6 +362,33 @@ test('only a waiting Tiến lên host can choose per-card scoring and it persist
 });
 
 for (const id of ['taixiu', 'baucua']) {
+  test(id + ' repeats each seat’s last bet once, preserving privacy for mixed rematches', (t) => {
+    const { room, send, state } = table(t, id, 2, 200);
+    const a = id === 'taixiu' ? [2, 1] : [2, 1, 0, 3, 0, 0];
+    const b = a.slice().reverse();
+    send(0, 'start');
+    send(0, 'move', { action: 'bet', bet: a });
+    send(1, 'move', { action: 'bet', bet: b });
+    const first = room.game;
+    send(1, 'ready', { repeat: true, bet: a });
+    send(1, 'ready');
+    send(0, 'ready', { repeat: true });
+    assert.equal(room.round, 2);
+    assert.equal(room.game.turn, -1);
+    assert.deepEqual(room.game.bets, [a, b]);
+    assert.notEqual(room.game.bets[0], first.bets[0]);
+    assert.equal(room.members[0].score, first.delta + room.game.delta);
+    send(0, 'ready', { repeat: true });
+    send(1, 'ready');
+    assert.equal(room.round, 3);
+    assert.deepEqual(state(0).game.bets, [a, null]);
+    assert.deepEqual(state(1).game.bets, [null, null]);
+    assert.deepEqual(state(1).game.locked, [false, true]);
+    room.timeout();
+    send(0, 'ready');
+    send(1, 'ready', { repeat: true });
+    assert.deepEqual(room.game.bets, [null, null]);
+  });
   test(id + ' accepts simultaneous sealed bets once, rolls once, and skips unconfirmed players', (t) => {
     const { room, state, send, people } = table(t, id, 6);
     send(0, 'start');
@@ -401,3 +428,30 @@ for (const id of ['taixiu', 'baucua']) {
     assert.equal(state(1).game.bets[0].length, bet.length);
   });
 }
+
+test('room quickly skips a blocked hand but gives the next playable seat the full turn', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 5000 });
+  const { room, send, state } = table(t, 'tienlen', 3);
+  send(0, 'start');
+  const g = room.game;
+  g.opening = false;
+  g.hands = [
+    [0, 1],
+    [2, 4],
+    [40, 41, 42, 43],
+  ];
+  g.turn = 1;
+  g.owner = 0;
+  g.table = combination([51]);
+  room.advance();
+  assert.equal(state(1).remaining, Rooms.passTime);
+  t.mock.timers.tick(Rooms.passTime);
+  assert.equal(g.turn, 2);
+  assert.equal(g.passed.has(1), true);
+  assert.equal(state(2).remaining, 30000);
+  t.mock.timers.tick(29999);
+  assert.equal(g.turn, 2);
+  t.mock.timers.tick(1);
+  assert.equal(g.turn, 0);
+  assert.equal(g.table, null);
+});

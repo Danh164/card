@@ -12,7 +12,7 @@ const diceTable = (() => {
     [0, 180],
   ];
   let picks = [];
-  let roomBet, repeatNext;
+  let roomBet;
   const labels = () => (game.id === 'taixiu' ? ['Tài', 'Xỉu'] : Cards.symbols);
   const symbol = (i) => `<i class="animal a-${i}" aria-hidden="true"></i>`;
   const limit = () => (online ? 10 : Math.min(10, Math.floor(profile.coins / game.stake)));
@@ -20,37 +20,47 @@ const diceTable = (() => {
   const amount = (n) => money(n * game.stake) + (online ? ' điểm' : ' xu');
 
   // Room bets stay local to this connection. Solo bets belong to the active profile.
+  function savedBet(id) {
+    if (!Cards.isDice(id)) return;
+    const last = profile.lastDiceBets[id];
+    if (Rooms.stakes.includes(last?.stake) && Cards.Dice.validBet(id, last.bet)) return last;
+  }
+  function total(last) {
+    return last.bet.reduce((sum, n) => sum + n * last.stake, 0);
+  }
   function previousBet() {
-    const last = online ? roomBet?.connection === connection && roomBet : profile.lastDiceBets[game.id];
-    if (Number.isSafeInteger(last?.stake) && last.stake > 0 && Cards.Dice.validBet(game.id, last.bet))
-      return last;
+    return online ? roomBet?.connection === connection && roomBet : savedBet(game.id);
+  }
+  function playAgain(id) {
+    const last = savedBet(id);
+    if (!online && last) start(id, false, 'round', last);
   }
   function repeatButton() {
     const last = previousBet();
     if (!last) return '';
-    const total = last.bet.reduce((sum, n) => sum + n * last.stake, 0);
-    const label = 'Cược lại<small>' + money(total) + (online ? ' điểm' : ' xu') + '</small>';
-    return button('dice-repeat', label, 'repeat-bet');
+    const done = game.turn < 0;
+    const label =
+      (done ? 'Chơi lại' : 'Cược lại') +
+      '<small>' +
+      money(total(last)) +
+      (online ? ' điểm' : ' xu') +
+      '</small>';
+    return button('dice-repeat', label, done ? 'gold replay-bet' : 'repeat-bet');
   }
   function repeat() {
     const last = previousBet();
     const done = game.turn < 0;
     if (!last || (!done && game.bets[0]) || (online && done && memberAt(0).ready)) return;
+    if (done) return online ? roomAction('ready', { repeat: true }) : playAgain(game.id);
     // A change of chip denomination must never silently change the amount wagered.
-    const stake = done && !online ? profile.stake : game.stake;
+    const stake = game.stake;
     const bet = last.bet.map((n) => (n * last.stake) / stake);
     if (!Cards.Dice.validBet(game.id, bet)) {
       return notify('Về sảnh và chọn lại mức ' + money(last.stake) + ' xu để cược lại đúng từng cửa.');
     }
-    const total = bet.reduce((a, b) => a + b, 0) * stake;
-    if (!online && total > profile.coins) return notify('Không đủ xu để cược lại ' + money(total) + ' xu.');
-    const chips = bet.flatMap((n, i) => Array(n).fill(i));
-    if (done) {
-      repeatNext = { last, chips };
-      if (online) return roomAction('ready');
-      return start(game.id, true);
-    }
-    picks = chips;
+    if (!online && total(last) > profile.coins)
+      return notify('Không đủ xu để cược lại ' + money(total(last)) + ' xu.');
+    picks = bet.flatMap((n, i) => Array(n).fill(i));
     sound('chips');
     panel();
   }
@@ -123,8 +133,8 @@ const diceTable = (() => {
       controls.innerHTML = online
         ? rematchActions()
         : button('home', icon('back') + 'Về sảnh', 'secondary') +
-          repeatButton() +
-          button('again', icon('play') + 'Ván mới', 'gold');
+          button('again', 'Đặt mới', 'secondary') +
+          repeatButton();
     } else if (locked) {
       status.textContent =
         'Đã chốt ' + amount(game.bets[0].reduce((a, b) => a + b, 0)) + ' · Chờ người chơi khác';
@@ -152,9 +162,8 @@ const diceTable = (() => {
   function render(initial) {
     if (initial) {
       tableFX.stop();
-      picks = repeatNext && repeatNext.last === previousBet() ? repeatNext.chips : [];
-      repeatNext = null;
-      sound(picks.length ? 'chips' : 'turn');
+      picks = [];
+      if (game.turn >= 0) sound('turn');
     }
     const done = game.turn < 0;
     if (done) {
@@ -229,5 +238,5 @@ const diceTable = (() => {
     }
     panel();
   }
-  return { render, click, summary, repeatButton };
+  return { render, click, summary, repeatButton, savedBet, total, playAgain };
 })();

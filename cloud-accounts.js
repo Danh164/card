@@ -36,7 +36,7 @@ function progressOf(input) {
     wins: {},
     lastDiceBets: {},
   };
-  for (const key of ['sound', 'music', 'effects', 'fast', 'manualReveal', 'motion', 'coach', 'autoPass'])
+  for (const key of ['sound', 'music', 'effects', 'fast', 'manualReveal', 'motion', 'coach'])
     if (typeof input[key] === 'boolean') saved[key] = input[key];
   if (['rank', 'suit', 'descending', 'pairs', 'runs'].includes(input.handOrder))
     saved.handOrder = input.handOrder;

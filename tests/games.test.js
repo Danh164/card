@@ -5,6 +5,7 @@ const {
   shuffle,
   points,
   drawRisk,
+  expireTurn,
   estimateEquity,
   XiDach,
   Poker,
@@ -84,6 +85,74 @@ test('Xì dách prevents standing under 16 and draws to 17 for the house', () =>
   while (g.turn === 1) g.bot();
   assert.equal(g.delta, 100);
   assert.equal(points(g.hands[1]).total, 17);
+});
+
+test('Xì dách uses flexible aces through three cards, then counts every ace as one', () => {
+  for (const [hand, total] of [
+    ['As 3d', 14],
+    ['As 3d 4h', 18],
+    ['As 5d 6h', 21],
+    ['As 7d 9h', 17],
+    ['As 3d 4h 2c', 10],
+    ['As 3d 4h Ac', 9],
+    ['As 3d 4h Ac Ah', 10],
+  ])
+    assert.equal(points(cards(hand)).total, total);
+  const g = new XiDach(100, deal('As 3d Qc 9s 4h 2c 5s'));
+  g.play('hit');
+  assert.equal(g.canStand, true);
+  g.play('hit');
+  assert.equal(g.canStand, false);
+  g.play('stand');
+  assert.equal(g.turn, 0);
+  expireTurn(g);
+  assert.equal(g.turn, 1);
+  assert.equal(points(g.hands[0]).label, 'Ngũ linh · 15');
+});
+
+test('timeouts stand when legal, draw when short and never skip the dealer', () => {
+  const g = new XiDach(100, deal('4s 5s As 3h 7s 3c'));
+  expireTurn(g);
+  assert.equal(points(g.hands[0]).total, 16);
+  assert.equal(g.turn, 1);
+  while (g.turn === 1) g.bot();
+  assert.equal(points(g.hands[1]).total, 17);
+  assert.equal(g.delta, -100);
+  const stand = new XiDach(100, deal('10s 9s 7h 6h'));
+  expireTurn(stand);
+  assert.equal(stand.hands[0].length, 2);
+  assert.equal(stand.turn, 1);
+});
+
+test('timed-out Poker checks for free and folds when there is a cost', () => {
+  const fold = new Poker(100, 2000);
+  expireTurn(fold);
+  assert.equal(fold.folded, 0);
+  assert.equal(fold.delta, -50);
+  const check = new Poker(100, 2000, 1);
+  check.play('call');
+  assert.equal(check.turn, 0);
+  expireTurn(check);
+  assert.equal(check.last[0], 'Xem');
+  assert.equal(check.out[0], false);
+});
+
+test('Tiến lên timeout leads lowest, passes in response and respects legal bombs', () => {
+  const g = new TienLen(100, 0);
+  g.hands = [cards('7d 3s'), cards('4s 5c')];
+  assert.equal(g.mustPass(), false);
+  expireTurn(g);
+  assert.deepEqual(g.table.cards, cards('3s'));
+  assert.equal(g.mustPass(), false);
+  expireTurn(g);
+  assert.equal(g.turn, 0);
+  assert.equal(g.table, null);
+  g.table = move('2h');
+  assert.equal(g.mustPass(), true);
+  for (const hand of ['4s 4c 4d 4h', '3s 3h 4s 4h 5s 5h']) {
+    g.hands[0] = cards(hand);
+    assert.equal(g.mustPass(), false);
+  }
 });
 test('Xì dách handles naturals, draws, busts, and a five-card hand', () => {
   for (const [deck, expect] of [
