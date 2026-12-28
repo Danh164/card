@@ -101,3 +101,51 @@ test('multi-AI tables play valid strategies through complete games and never ove
     }
   }
 });
+
+test('Mậu binh returns the three independent zero-sum chi ledgers only after all submissions',()=>{
+  const g=new RoomRules.Table('maubinh',100,4);
+  for(let i=0;i<4;i++){
+    assert.equal(g.view(i).chiDeltas,null);
+    assert.ok(g.view(i).groups.slice(1).every(x=>x===null));
+    assert.ok(g.move(i,{action:'submit',groups:Rules.binhArrange(g.hands[i])}));
+  }
+  for(let seat=0;seat<4;seat++){
+    const view=g.view(seat,g.deltas[seat]);
+    assert.equal(view.chiDeltas.length,3);
+    for(const d of view.chiDeltas)assert.equal(d.reduce((a,b)=>a+b,0),0);
+    assert.equal(view.chiDeltas.reduce((a,d)=>a+d[0],0),g.deltas[seat]);
+    assert.ok(RoomRules.valid(view,4));
+    view.chiDeltas[1][0]+=100;
+    assert.equal(RoomRules.valid(view,4),false);
+  }
+});
+test('Cát Tê persists each resolved trick with a winning seat and hides folded card values',()=>{
+  const g=new RoomRules.Table('catte',100,3);
+  g.hands=[[0,8,12,16,20,24],[5,9,13,17,21,25],[4,6,10,14,18,22]];
+  assert.ok(g.move(0,{action:'play',c:0}));
+  assert.ok(g.move(1,{action:'discard',c:5}));
+  assert.ok(g.move(2,{action:'play',c:4}));
+  assert.equal(g.round,2);
+  const view=g.view(1);
+  assert.deepEqual(view.history,[{round:1,winner:1,plays:[{i:2,c:0},{i:0,c:null},{i:1,c:4}]}]);
+  assert.deepEqual(view.trick,[]);
+  assert.equal(view.taken[1],1);
+  assert.ok(RoomRules.valid(view,3));
+});
+test('Ba Lá opens only seats which explicitly revealed, with correct visible score',()=>{
+  const g=new RoomRules.Table('bala',100,3);
+  assert.ok(g.move(0,{action:'reveal'}));
+  const v=g.view(1);
+  assert.equal(v.revealed[2],true);assert.deepEqual(v.hands[2],g.hands[0]);
+  assert.ok(v.hands[1].every(x=>x===null));assert.equal(v.scores[1],null);
+  assert.ok(RoomRules.valid(v,3));
+});
+test('Phỏm public discard ledger records the source and when a card is eaten',()=>{
+  const g=new RoomRules.Table('phom',100,2);
+  g.hands=[[0,20,24,28,32,36,40,44,48,51],[1,2,6,10,14,18,22,26,30]];
+  assert.ok(g.move(0,{action:'discard',c:0}));
+  assert.equal(g.view(1).discardOwner,1);
+  assert.ok(g.move(1,{action:'eat'}));
+  assert.deepEqual(g.view(1).discardHistory[1],[{c:0,eaten:0}]);
+  assert.equal(g.view(1).discardOwner,null);
+});

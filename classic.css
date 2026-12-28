@@ -212,3 +212,95 @@
 /* Tới trắng uses the same table and an accent for the instant hand reveal. */
 .tienlen .tien-white {border:1px solid #ffd473b0;background:linear-gradient(120deg,#55220deb,#a36517d9);color:#fff2b5;box-shadow:0 0 15px #ffc24745;font-size:clamp(12px,2.6vw,16px);text-align:center;white-space:normal;max-width:90vw}
 .tienlen .tien-chop-log small {white-space:normal;overflow-wrap:anywhere}
+
+/* Mậu binh: three compact rows at every seat, staged comparison on one table. */
+.binh-show .felt.classic-felt{grid-template-columns:minmax(0,1.15fr) minmax(0,1.35fr) minmax(0,1.15fr);grid-template-rows:auto auto auto;gap:12px;min-height:0;padding:clamp(14px,2.5vw,32px)}
+.binh-show .classic-seat,.binh-show .classic-player{gap:5px}
+.binh-show .binh-rows{width:100%;max-width:260px;display:grid;gap:3px;text-align:center;--cw:clamp(27px,3vw,40px)}
+.binh-show .classic-player .binh-rows{--cw:clamp(30px,4vw,48px);max-width:310px}
+.binh-row{border:1px solid transparent;border-radius:7px;padding:3px 5px;min-width:0;background:#111d3155;transition:border-color .25s,background .25s}
+.binh-row.current-chi{border-color:#ffe295;background:#fff2a222;box-shadow:0 0 13px #ffc74330}
+.binh-row.sealed{opacity:.72}
+.binh-line{display:flex;align-items:center;justify-content:space-between;gap:4px;color:#e3ebf6;font-size:10px;font-weight:800}
+.binh-line .classic-delta{font-size:11px}
+.binh-show .binh-row .classic-cards{justify-content:center;flex-wrap:nowrap;gap:2px;margin:3px 0 2px;padding:0}
+.binh-show .binh-row .card+.card,.binh-show .classic-seat .binh-row .classic-hidden .back+.back{margin-left:calc(var(--cw)*-.22)}
+.binh-type{display:block;color:#ffefc6;font-size:10px;line-height:1.15}
+.binh-row.current-chi .classic-cards .card{animation:binhReveal .35s ease-out both}
+.binh-row.current-chi .classic-cards .card:nth-child(2){animation-delay:.04s}
+.binh-row.current-chi .classic-cards .card:nth-child(3){animation-delay:.08s}
+.binh-row.current-chi .classic-cards .card:nth-child(4){animation-delay:.12s}
+.binh-row.current-chi .classic-cards .card:nth-child(5){animation-delay:.16s}
+@keyframes binhReveal{from{transform:rotateY(-80deg) scale(.85);opacity:.3}to{transform:rotateY(0) scale(1);opacity:1}}
+.still .binh-row.current-chi .classic-cards .card{animation:none}
+.binh-review-center{display:grid;gap:7px;justify-items:center;text-align:center;min-width:0}
+.binh-review-center>strong{font-size:clamp(27px,5vw,52px);font-weight:1000;line-height:1.1;text-shadow:0 3px 9px #00151f}
+.binh-review-center>small{color:#f0f6ff;line-height:1.25;font-size:clamp(11px,1.8vw,14px);font-weight:700}
+.binh-stepper{display:flex;align-items:center;justify-content:center;gap:4px;flex-wrap:wrap}
+.binh-stepper span{padding:5px 7px;border:1px solid #ffffff28;border-radius:20px;background:#09172c99;color:#aebbd0;white-space:nowrap;font-size:11px;font-weight:800}
+.binh-stepper span.open{color:#fff2c9;border-color:#fbcf7855}
+.binh-stepper span.live{background:#ffe08b;color:#161a22;border-color:#ffedb1}
+/* Cát tê: each player retains their six public trick slots, never the value of a folded card. */
+.catte-trail{width:100%;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px;--cw:clamp(17px,2.2vw,29px)}
+.catte-slot{border-radius:5px;min-width:0;display:grid;justify-items:center;align-content:start;gap:2px;padding:2px 0;background:#06172d65;border:1px solid #ffffff18;white-space:nowrap}
+.catte-slot>small{color:#c6d2e1;font-size:9px;font-weight:800}
+.catte-slot.now{border-color:#ffffff4e}
+.catte-slot.tung{border-color:#ffda78;background:#b98b2b26}
+.catte-slot.tung>small{color:#ffe38a}
+.catte-slot .classic-cards{padding:0;gap:0;max-width:100%}
+.catte-empty{width:var(--cw);height:calc(var(--cw)*1.405);display:grid;place-items:center;color:#7e96b1;font-size:10px}
+.catte .classic-player .catte-trail{max-width:400px;margin:0 auto 4px;--cw:clamp(24px,4vw,39px)}
+.catte-round-status{text-align:center;display:grid;gap:4px;border-radius:10px;padding:8px 13px;background:#0b172b8c;border:1px solid #f2cf7c38}
+.catte-round-status small{font-size:11px;color:#d8e5f5}
+.catte-round-status b{color:#ffdf93;font-size:clamp(15px,2.6vw,22px)}
+.phom-trail{display:flex;justify-content:center;align-items:center;gap:3px;min-height:24px;max-width:100%;--cw:clamp(22px,2.6vw,39px)}
+.phom-trail>span{position:relative}
+.phom-trail>small{font-size:10px;color:#c4d0e1}
+.phom-trail .eaten .card{opacity:.48}
+.phom-trail .eaten i{position:absolute;bottom:0;left:0;right:0;font-size:9px;font-style:normal;font-weight:800;background:#43c98a;color:#08271a;text-align:center;border-radius:3px}
+.phom .classic-player .phom-trail{--cw:clamp(25px,3.5vw,44px);margin-bottom:4px}
+@media(max-width:760px){
+  .binh-show .felt.classic-felt{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:auto auto auto auto;gap:5px 4px;padding:11px 6px}
+  .binh-show .binh-rows{--cw:clamp(17px,5.7vw,27px);gap:2px}
+  .binh-show .classic-player .binh-rows{--cw:clamp(26px,7vw,36px);max-width:190px}
+  .binh-row{padding:2px;min-height:0}
+  .binh-line,.binh-line .classic-delta,.binh-line small,.binh-type{font-size:9px}
+  .binh-show .binh-row .classic-cards{gap:0;margin:2px 0}
+  .binh-show .binh-row .card+.card,.binh-show .classic-seat .binh-row .classic-hidden .back+.back{margin-left:calc(var(--cw)*-.28)}
+  .binh-review-center{gap:4px}
+  .binh-stepper span{font-size:10px;padding:3px 6px}
+  .catte-trail{grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;--cw:clamp(18px,5.5vw,25px)}
+  .catte .classic-player .catte-trail{grid-template-columns:repeat(6,minmax(0,1fr));--cw:clamp(23px,7vw,32px)}
+  .catte .classic-seat .classic-hidden{padding:0}
+  .phom-trail{--cw:clamp(18px,5.3vw,25px);gap:2px}
+  .classic-around .classic-actions .btn{flex:1 1 auto}
+}
+@media(prefers-reduced-motion:reduce){.binh-row.current-chi .classic-cards .card{animation:none}}
+
+.binh-show .classic-player .binh-rows{margin-inline:auto}
+.phom-public-melds{display:flex;justify-content:center;flex-wrap:wrap;gap:3px;--cw:clamp(18px,2vw,27px)}
+.phom-public-melds .classic-cards{background:#092e28a6;border:1px solid #75dc9e53;border-radius:5px;padding:3px;gap:1px}
+.phom-public-melds .card+.card{margin-left:calc(var(--cw)*-.35)}
+@media(max-width:760px){.phom-public-melds{--cw:clamp(16px,5vw,23px)}}
+
+/* Wide screens keep the four showdown seats around a single compact felt. */
+@media(min-width:761px){
+  .binh-show .felt.classic-felt{position:relative;display:block;height:clamp(555px,calc(100svh - 235px),670px);min-height:555px;padding:0}
+  .binh-show .classic-seat,.binh-show .classic-player{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:min(29%,270px);max-width:none}
+  .binh-show .binh-rows,.binh-show .classic-player .binh-rows{width:100%;max-width:100%;--cw:clamp(23px,2.65vw,35px);gap:2px}
+  .binh-show .binh-row{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;align-items:center;column-gap:4px;padding:2px 4px;text-align:left}
+  .binh-show .binh-line{grid-column:1;grid-row:1;flex-wrap:wrap;justify-content:flex-start;gap:2px 5px;line-height:1.15}
+  .binh-show .binh-row .classic-cards{grid-column:2;grid-row:1/3;width:max-content;max-width:none;margin:0;gap:1px}
+  .binh-show .binh-type{grid-column:1;grid-row:2;font-size:10px;line-height:1.1;overflow-wrap:anywhere}
+  .binh-show .classic-seat{top:50%;translate:0 -50%}
+  .binh-show .classic-felt[data-seats="4"] [data-pos="1"],.binh-show .classic-felt[data-seats="3"] [data-pos="1"]{left:3%}
+  .binh-show .classic-felt[data-seats="4"] [data-pos="3"],.binh-show .classic-felt[data-seats="3"] [data-pos="2"]{right:3%}
+  .binh-show .classic-felt[data-seats="4"] [data-pos="2"],.binh-show .classic-felt[data-seats="2"] [data-pos="1"]{top:10px;left:50%;translate:-50% 0}
+  .binh-show .classic-player{bottom:10px;left:50%;translate:-50% 0;width:min(30%,285px)}
+  .binh-show .classic-middle{position:absolute;top:50%;left:50%;translate:-50% -50%;width:32%;min-height:0;padding:0;gap:4px}
+  .binh-show .classic-player .classic-running{margin:0}
+}
+@media(min-width:761px) and (max-width:1000px){
+  .binh-show .binh-rows,.binh-show .classic-player .binh-rows{--cw:clamp(21px,2.55vw,25px)}
+  .binh-show .binh-line,.binh-show .binh-line .classic-delta,.binh-show .binh-type{font-size:9px}
+}

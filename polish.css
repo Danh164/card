@@ -146,3 +146,16 @@
   .poker-streets span { padding: 2px 4px; }
   .xi-score { min-width: 95px; }
 }
+
+/* Exact Poker amount remains usable without dragging a slider on touch screens. */
+.raise-entry{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 0}
+.raise-entry label{font-size:12px;color:#ced9eb;font-weight:700}
+.raise-entry input{width:min(45%,145px);padding:9px;border:1px solid #ffffff40;border-radius:9px;background:#112038;color:#fff;font:inherit;text-align:right;font-variant-numeric:tabular-nums}
+.raise-range{display:flex;justify-content:space-between;color:#c0cce0;font-size:11px}
+
+.tien-remaining{display:grid;gap:7px;margin-top:12px}
+.tien-remaining h3{margin:0;font-size:15px;color:#ffe19a}
+.tien-remaining>div{display:grid;grid-template-columns:minmax(72px,1fr) 3fr;align-items:center;gap:6px;padding:7px;border-radius:8px;background:#ffffff08;font-size:12px}
+.tien-remaining>div>span{display:flex;flex-wrap:wrap;gap:3px;color:#d7e5f6}
+.tien-remaining i{display:inline-block;padding:2px 4px;background:#fff4dd;color:#142439;border-radius:3px;font-style:normal;font-weight:900}
+.tien-remaining i.red{color:#b62d36}

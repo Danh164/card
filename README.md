@@ -144,3 +144,10 @@ Các bàn có nhạc nền nguyên bản riêng. Bản web chỉ tải MP3 phù 
 - Tới trắng tự động ngay khi chia bài: sảnh rồng (đủ 3 đến A), 6 đôi, 5 đôi thông, tứ quý heo, 12 lá đồng chất, 4 sám; riêng ván đầu thêm tứ quý 3 hoặc ba đôi thông chứa 3 bích. Nếu nhiều người cùng có bộ, ưu tiên theo thứ tự trên, rồi theo lượt mở bàn. Người khác trả 5 mức, không tính thêm tiền ván hay thối; người tới trắng đi trước ván sau.
 - Chi tiết điểm và lịch sử ví lưu riêng tiền ván, chặt, thối, tới trắng; online cộng điểm riêng trong phòng. Bàn kết thúc công khai các lá còn lại để kiểm tra phạt.
 - Khi nhận xu, hiệu ứng thắng phối hợp tiếng chip va chạm và xu đổ về, dùng tài nguyên âm thanh hiện có và tuân theo tùy chọn bật/tắt hiệu ứng.
+
+### Bàn chơi và UX
+
+- Mậu binh: sau khi mọi ghế nộp bài, mở chi đầu, giữa, cuối lần lượt ngay quanh bàn (3–5–5). Mỗi chi hiện loại bài, điểm từng ghế, thắng/thua so với bạn và điểm tích lũy. Có tự động, tạm dừng, chuyển chi, bỏ qua và xem lại. Điểm thực tế chỉ chốt một lần, theo cùng bộ tính điểm cũ.
+- Cát tê: sáu ô vòng chơi trên từng ghế, lá ngửa có mặt bài, lá úp vẫn giữ kín, vòng có tùng được đánh dấu. Máy dùng lá nhỏ nhất đủ chặn để giữ bài mạnh.
+- Ba lá: mỗi ghế lật bài và hiện nút ngay khi đến lượt; Phỏm lưu bài rác từng ghế và đánh dấu lá đã bị ăn; Sâm hiện ghế bỏ lượt và gợi ý theo vòng chọn. Có xếp bài theo hạng/chất trên các bàn cần chọn lá.
+- Poker nhập số cược chính xác bên cạnh thanh trượt; Tiến lên có danh sách lá còn lại trong chi tiết kết quả. Các bàn Tài xỉu, Bầu cua, Bass, Đua ngựa xem toàn bộ phiếu đã chọn trước khi chốt. Luật trả xu ảo hiện hành giữ nguyên.

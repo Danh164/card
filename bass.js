@@ -226,6 +226,7 @@ const bassMachine = (() => {
           : 'Bấm phím trái cây để đặt';
       if (last && !locked)
         actions.innerHTML = `<button data-do="dice-repeat">Cược lại ${money(diceTable.total(last))}</button>`;
+      if(count&&!locked)actions.innerHTML+='<button data-do="dice-preview">Xem phiếu</button>';
       return;
     }
     const hits = game.dice.map((i) => ring[i]).filter((t) => !t.bonus);

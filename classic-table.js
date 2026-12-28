@@ -2,6 +2,8 @@
 
 const classicTable = (() => {
   let selected = [], botTimer, owner, roomKey, roomGroups=[[],[],[]], roomUntil=0, lastOnlineRound=-1, lastRoomRevision=null, settled=null, localRound=0, localFirst=0;
+  let reviewStage=-1,reviewAuto=true,reviewTimer=null,reviewPaid=false,handSort='rank',hintIndex=0;
+  const chiNames=['Chi đầu','Chi giữa','Chi cuối'];
   const config = {
     sam: {hint:'Chọn bài lẻ, đôi, sám, tứ quý hoặc sảnh để đánh.'},
     bala: {hint:'Lật ba lá và so điểm cả bàn.'},
@@ -14,7 +16,7 @@ const classicTable = (() => {
   const faces = (list,zone='') => `<div class="classic-cards ${list.length&&list.every(c=>c===null)?'classic-hidden':''}" ${zone!==''?'data-fx-zone="'+zone+'"':''}>${list.map(c=>card(c)).join('')}</div>`;
   const score = n=> n===10?'Ba tây':n+' nút';
   function stop(){
-    clearTimeout(botTimer);botTimer=null;owner=null;selected=[];roomKey=null;
+    clearTimeout(botTimer);clearTimeout(reviewTimer);reviewTimer=null;reviewStage=-1;reviewAuto=true;reviewPaid=false;handSort='rank';hintIndex=0;botTimer=null;owner=null;selected=[];roomKey=null;
     roomGroups=[[],[],[]];lastOnlineRound=-1;lastRoomRevision=null;settled=null;
     localRound=0;localFirst=0;
   }
@@ -27,6 +29,7 @@ const classicTable = (() => {
     syncSolo(false);renderHeader();window.scrollTo(0,0);render(true);
   }
   function hand(h,enabled){
+    h=Cards.arrangeHand(h,handSort);
     return `<div class="classic-cards classic-hand own" data-fx-zone="0" style="--n:${h.length}">${h.map(c=>card(c,true,{classic:true,selected:selected.includes(c),disabled:!enabled})).join('')}</div>`;
   }
   const pill=(label,value)=>`<div class="classic-pill"><small>${label}</small><b>${value}</b></div>`;
@@ -40,6 +43,7 @@ const classicTable = (() => {
     if(redraw)render(true);
   }
   function schedule(){
+    scheduleReview();
     if(online||!owner||owner.turn<=0||dialog.open||document.hidden){clearTimeout(botTimer);botTimer=null;return;}
     if(botTimer!=null)return;
     const current=owner;
@@ -58,17 +62,61 @@ const classicTable = (() => {
   function render(changed=false){if(online)return renderTable(false,changed);renderTable(changed);schedule();}
   function renderOnline(packet=false){return renderTable(packet);}
   function click(action,i){
+    if(action.startsWith('review-')&&game?.id==='maubinh'&&game.turn===-1){
+      if(action==='review-next')return advanceReview(1);
+      if(action==='review-skip')return advanceReview(3);
+      if(action==='review-prev')return advanceReview(-1);
+      if(action==='review-toggle'){reviewAuto=!reviewAuto;clearTimeout(reviewTimer);reviewTimer=null;return renderTable();}
+      if(action==='review-replay'){reviewStage=0;reviewAuto=false;return renderTable();}
+    }
     if(!online&&action==='new'&&game?.turn===-1)return nextSolo(game.id);
     return clickShared(action,i);
   }
   function sendMove(data){
     if(online)return roomAction('move',data);
     if(!owner||!owner.move(0,data)){notify('Thao tác chưa hợp lệ');return;}
-    selected=[];syncSolo();
+    selected=[];hintIndex=0;syncSolo();
   }
   function botMember(i){
     const name=i===0?'Bạn':i<4?['Mèo Cam','Gấu Trúc','Cáo Đỏ','Thỏ Trắng'][((profile.avatar||0)+i)%4]:['Sói Bạc','Hổ Vàng'][i-4];
     return {name,avatar:((profile.avatar||0)+i)%4,score:0};
+  }
+  function advanceReview(step){
+    clearTimeout(reviewTimer);reviewTimer=null;
+    const next=Math.max(0,Math.min(3,reviewStage+step));
+    if(next===reviewStage)return;
+    reviewStage=next;
+    if(step<0)reviewAuto=false;
+    if(next<3)sound('flip');
+    renderTable(false,true);
+  }
+  function scheduleReview(){
+    if(reviewTimer!=null||reviewStage<0||reviewStage>=3||!reviewAuto||game?.id!=='maubinh'||game.turn!==-1||document.hidden||dialog.open)return;
+    const key=roomKey;
+    reviewTimer=setTimeout(()=>{
+      reviewTimer=null;
+      if(key!==roomKey||!reviewAuto||document.hidden||dialog.open)return;
+      advanceReview(1);
+    },profile.fast?1050:2300);
+  }
+  document.addEventListener?.('visibilitychange',()=>{if(!document.hidden)scheduleReview();});
+  const chip=(n)=>`<strong class="classic-delta ${n>=0?'plus':'minus'}">${signed(n)} xu</strong>`;
+  function binhRows(g,i){
+    return `<div class="binh-rows" data-review-seat="${i}">${g.groups[i].map((cs,k)=>{
+      const opened=k<=reviewStage,now=k===reviewStage,delta=g.chiDeltas[k][i];
+      const duel=i&&opened?Cards.compare(Cards.evaluate(g.groups[0][k]),Cards.evaluate(cs)):0;
+      return `<div class="binh-row ${opened?'opened':'sealed'} ${now?'current-chi':''}" data-chi="${k}"><div class="binh-line"><span>${chiNames[k]}</span>${opened?chip(delta):'<small>Úp</small>'}</div>${faces(opened?cs:cs.map(()=>null),'binh'+i+'-'+k)}${opened?`<small class="binh-type">${Cards.pokerLabel(cs)}${i&&now?` <span class="${duel>0?'plus':duel<0?'minus':''}">· ${duel>0?'Bạn thắng':duel<0?'Bạn thua':'Hòa'}</span>`:''}</small>`:''}</div>`;
+    }).join('')}</div>`;
+  }
+  function catteTrail(g,i){
+    return `<div class="catte-trail" aria-label="Sáu vòng đã đánh">${Array.from({length:6},(_,j)=>{
+      const r=j+1,done=g.history.find(x=>x.round===r),entry=(done?.plays||(r===g.round?g.trick:[])).find(x=>x.i===i);
+      const label=entry?(entry.c===null?'Úp bài':'Đánh ngửa'):'Chưa đánh';
+      return `<div class="catte-slot ${done?.winner===i?'tung':''} ${r===g.round?'now':''}" title="Vòng ${r}: ${label}"><small>${r}${done?.winner===i?' ✓':''}</small>${entry?faces([entry.c],'trick'+i+'-'+r):'<span class="catte-empty">–</span>'}</div>`;
+    }).join('')}</div>`;
+  }
+  function phomTrail(g,i){
+    return `<div class="phom-trail" aria-label="Bài đã đánh">${(g.discardHistory[i]||[]).map(e=>`<span class="${e.eaten!==null?'eaten':''}" title="${e.eaten!==null?'Đã bị ăn':'Bài đã đánh'}">${card(e.c)}${e.eaten!==null?'<i>Ăn</i>':''}</span>`).join('')||'<small>Chưa đánh</small>'}</div>`;
   }
   function renderTable(packet=false,localAnimation=false){
     const g=game;if(!g||!ClassicRules.has(g.id))return;
@@ -78,58 +126,89 @@ const classicTable = (() => {
     const initial=key!==roomKey;
     const animate=initial||packet||localAnimation;
     const before=animate?tableFX.capture(initial):(tableFX.stop(),undefined);
-    if(initial){roomKey=key;roomGroups=[[],[],[]];selected=[];lastOnlineRound=-1;lastRoomRevision=null;}
-    if(packet&&live){roomUntil=Date.now()+Math.max(0,Math.min(Rooms.turnTime,Number(online.remaining)||0));selected=[];}
+    if(initial){clearTimeout(reviewTimer);reviewTimer=null;reviewStage=-1;reviewAuto=true;reviewPaid=false;hintIndex=0;roomKey=key;roomGroups=[[],[],[]];selected=[];lastOnlineRound=-1;lastRoomRevision=null;}
+    if(packet&&live){hintIndex=0;roomUntil=Date.now()+Math.max(0,Math.min(Rooms.turnTime,Number(online.remaining)||0));selected=[];}
     if(packet&&live)lastRoomRevision=online.revision;
     const done=g.turn===-1, active=g.turn===0, name=games[g.id][0], who=i=>i===0?'Bạn':safe(member(i).name);
-    const title=done?'Kết thúc':active?'Lượt bạn':'Lượt '+who(g.turn);
+    const review=g.id==='maubinh'&&done;
+    if(review&&reviewStage<0){reviewStage=0;sound('flip');}
+    const showing=review&&reviewStage<3;
+    const reviewSubtotal=review?g.chiDeltas.slice(0,Math.min(reviewStage+1,3)).reduce((v,x)=>v+x[0],0):0;
+    const title=showing?'So '+chiNames[reviewStage].toLowerCase():done?'Kết thúc':active?'Lượt bạn':'Lượt '+who(g.turn);
     let context='', own='', actions='', showdown='', message=done?'':active?config[g.id].hint:'Chờ '+who(g.turn)+'…';
     const roster=g.hands.slice(1).map((h,i)=>{
-      const seat=i+1,m=member(seat), info=g.id==='bala'&&done?score(g.scores[seat]):g.id==='maubinh'?(g.submitted[seat]?'Đã xếp':'Đang xếp'):g.id==='catte'&&!g.active.includes(seat)?'Đã bị loại':h.length+' lá';
-      const display=done?h:h.slice(0,g.id==='bala'?3:5);
-      return `<section class="classic-seat ${g.turn===seat?'current':''}" data-pos="${seat}"><div class="seat ${g.turn===seat?'current':''}" data-seat="${seat}">${mascot(Number(m.avatar))}<span><b class="seat-name">${who(seat)}</b><small>${info}</small></span></div>${g.id==='maubinh'&&done?'':faces(display,String(seat))}${done?`<strong class="classic-delta ${g.deltas[seat]>=0?'plus':'minus'}">${signed(g.deltas[seat])} xu</strong>`:live?`<small class="classic-running">${signed(m.score)} xu phòng</small>`:''}</section>`;
+      const seat=i+1,m=member(seat),info=g.id==='bala'&&g.revealed[seat]?score(g.scores[seat]):g.id==='maubinh'?(g.submitted[seat]?'Đã xếp':'Đang xếp'):g.id==='catte'&&!g.active.includes(seat)?'Đã bị loại':g.id==='catte'?h.length+' lá · '+g.taken[seat]+' tùng':g.id==='sam'&&g.passed.includes(seat)?'Bỏ lượt':g.id==='phom'&&done?(g.results[seat].groups.length?g.results[seat].points+' điểm':'Móm') : h.length+' lá';
+      const display=done||g.id==='bala'&&g.revealed[seat]?h:h.slice(0,g.id==='bala'?3:5);
+      const cards=review?binhRows(g,seat):faces(display,String(seat));
+      const trail=g.id==='catte'?catteTrail(g,seat):g.id==='phom'?phomTrail(g,seat)+((done?g.results[seat].groups:g.melds[seat]).length?`<div class="phom-public-melds">${(done?g.results[seat].groups:g.melds[seat]).map(cs=>faces(cs)).join('')}</div>`:''):'';
+      const delta=review?g.chiDeltas.slice(0,Math.min(reviewStage+1,3)).reduce((v,x)=>v+x[seat],0):g.deltas[seat];
+      return `<section class="classic-seat ${g.turn===seat?'current':''}" data-pos="${seat}"><div class="seat ${g.turn===seat?'current':''}" data-seat="${seat}">${mascot(Number(m.avatar))}<span><b class="seat-name">${who(seat)}</b><small>${info}</small></span></div>${cards}${trail}${done?chip(delta):live?`<small class="classic-running">${signed(m.score)} xu phòng</small>`:''}</section>`;
     }).join('');
     if(g.id==='sam'){
       context=g.table?`<div class="classic-caption">${who(g.owner)} · ${safe(g.table.type)}</div>${faces(g.table.cards,'pile')}`:'<div class="classic-empty">Vòng mới · Ra bài trước</div>';
       own=hand(g.hands[0],active);
-      const valid=ClassicRules.samBeats(ClassicRules.samCombo(selected),g.table);
-      actions=act('hint','Gợi ý','secondary',!active)+act('pass','Bỏ lượt','secondary',!active||!g.table)+act('play','Đánh'+(selected.length?' ('+selected.length+')':''),'gold',!active||!valid);
+      const combo=ClassicRules.samCombo(selected),valid=ClassicRules.samBeats(combo,g.table);
+      if(active&&selected.length)message=valid?combo.type+' · '+selected.length+' lá · Có thể đánh':'Bộ bài chưa hợp lệ';
+      if(g.passed.includes(0)&&!done)message='Bạn đã bỏ lượt · Chờ vòng mới';
+      actions=act('hint','Gợi ý','secondary',!active)+act('sort','Xếp bài')+act('clear','Bỏ chọn','secondary',!selected.length)+act('pass','Bỏ lượt','secondary',!active||!g.table)+act('play','Đánh'+(selected.length?' ('+selected.length+')':''),'gold',!active||!valid);
     }else if(g.id==='bala'){
-      own=(!live&&!done&&!g.revealed[0])?faces(g.hands[0].map(()=>null),'0'):faces(g.hands[0],'0');
-      context=done?`<div class="classic-meters">${g.scores.map((s,i)=>pill(who(i),score(s))).join('')}</div>`:`<div class="classic-meters">${g.revealed.map((s,i)=>pill(who(i),s?'Đã lật':'Chờ lật')).join('')}</div>`;
+      own=(!done&&!g.revealed[0])?faces(g.hands[0].map(()=>null),'0'):faces(g.hands[0],'0');
+      context=done?`<div class="classic-meters">${g.scores.map((s,i)=>pill(who(i),score(s))).join('')}</div>`:`<div class="classic-meters">${g.revealed.map((s,i)=>pill(who(i),s?score(g.scores[i]):'Chờ lật')).join('')}</div>`;
       actions=act('reveal','Lật bài','gold',!active);
     }else if(g.id==='catte'){
-      context=`<div class="classic-meters">${pill('Vòng',g.round+'/6')}${g.taken.map((x,i)=>pill(who(i),x+' tùng')).join('')}</div><div class="classic-trick">${g.trick.map(x=>`<div><span>${who(x.i)}</span>${faces([x.c],'trick'+x.i)}</div>`).join('')}</div>`;
-      own=hand(g.hands[0],active);
+      const last=g.history.at(-1);
+      context=`<div class="classic-meters">${pill('Vòng',g.round+'/6')}${pill('Còn lại',g.active.length+' ghế')}</div><div class="catte-round-status">${g.best?`<small>Đang giữ tùng</small><b>${who(g.best.i)} · ${Cards.ranks[Cards.rank(g.best.c)]}${Cards.suits[g.best.c%4]}</b>`:last?`<small>Vòng ${last.round} đã xong</small><b>${who(last.winner)} thắng tùng</b>`:'<b>Ra lá đầu tiên</b>'}</div><small class="classic-caption">✓ Tùng · Lá lật: đánh ngửa · Lá úp: bỏ lượt</small>`;
+      own=catteTrail(g,0)+hand(g.hands[0],active);
       const c=selected[0],beats=selected.length===1&&(!g.lead||(c%4===g.lead.c%4&&Cards.value(c)>Cards.value(g.best.c)));
-      actions=act('discard','Úp bài','secondary',!active||!g.lead||selected.length!==1)+act('play','Đánh bài','gold',!active||!beats);
+      if(active&&selected.length)message=beats?'Có thể đánh ngửa':'Không chặn được · Có thể úp lá này';
+      actions=act('sort','Xếp bài')+act('discard','Úp bài','secondary',!active||!g.lead||selected.length!==1)+act('play','Đánh ngửa','gold',!active||!beats);
     }else if(g.id==='maubinh'){
       const mine=g.groups[0]||roomGroups;
       const remaining=g.hands[0].filter(c=>!mine.flat().includes(c));
       context=`<div class="classic-groups">${mine.map((cs,i)=>`<section class="classic-group"><div class="classic-group-head"><b>Chi ${['đầu','giữa','cuối'][i]} · ${cs.length}/${[3,5,5][i]}</b>${!done&&!g.submitted[0]?act('return','Trả về','secondary',!cs.length,'data-i="'+i+'"'):''}</div> ${cs.length?faces(cs,'group'+i):'<span class="classic-empty">Chưa xếp</span>'}${cs.length===[3,5,5][i]?`<small>${Cards.pokerLabel(cs)}</small>`:''} ${done?'':g.submitted[0]?'':act('group','Xếp vào chi','secondary',!selected.length||cs.length+selected.length>[3,5,5][i],'data-i="'+i+'"')}</section>`).join('')}</div>`;
-      if(done)showdown=`<div class="classic-showdown">${g.groups.slice(1).map((gs,j)=>`<details><summary>${who(j+1)} · ${signed(g.deltas[j+1])} xu</summary><div class="classic-groups">${gs.map((cs,i)=>`<div class="classic-group"><small>Chi ${['đầu','giữa','cuối'][i]} · ${Cards.pokerLabel(cs)}</small>${faces(cs)}</div>`).join('')}</div></details>`).join('')}</div>`;
-      own=done?'':hand(remaining,!g.submitted[0]);
-      if(!g.submitted[0]&&mine.every((cs,i)=>cs.length===[3,5,5][i])&&!ClassicRules.binhValid(mine))message='Binh lủng · Hãy xếp lại';
-      actions=act('auto','Tự xếp','secondary',g.submitted[0])+act('submit','So chi','gold',!active||g.submitted[0]||!ClassicRules.binhValid(mine));
+      if(review){
+        const stage=Math.min(reviewStage,2),delta=g.chiDeltas[stage][0],total=g.chiDeltas.slice(0,stage+1).reduce((v,x)=>v+x[0],0);
+        context=`<div class="binh-review-center"><div class="binh-stepper">${chiNames.map((n,k)=>`<span class="${k<=stage?'open':''} ${k===reviewStage?'live':''}">${n}</span>`).join('')}</div><small>${showing?'Đang so '+chiNames[stage].toLowerCase():'Tổng kết 3 chi'}</small><strong class="${(showing?delta:total)>=0?'plus':'minus'}">${signed(showing?delta:total)} xu</strong><small>${showing?'Tạm tính: '+signed(total)+' xu':'Mỗi chi đã được so với từng đối thủ'}</small></div>`;
+        own=binhRows(g,0);
+      }else{
+        own=hand(remaining,!g.submitted[0]);
+        if(!g.submitted[0]&&mine.every((cs,i)=>cs.length===[3,5,5][i])&&!ClassicRules.binhValid(mine))message='Binh lủng · Hãy xếp lại';
+        if(!g.submitted[0]&&mine.flat().length<13)message='Đã xếp '+mine.flat().length+'/13 lá · Chọn bài rồi đưa vào chi';
+        actions=act('auto','Tự xếp','secondary',g.submitted[0])+act('reset','Xếp lại','secondary',g.submitted[0]||!mine.flat().length)+act('submit','So chi','gold',!active||g.submitted[0]||!ClassicRules.binhValid(mine));
+      }
     }else if(g.id==='phom'){
-      context=`<div class="classic-meters">${pill('Nọc',g.deckCount+' lá')}${g.throws.map((x,i)=>pill(who(i),x+'/4')).join('')}</div><div class="classic-phom-center"><div><span class="classic-caption">Lá vừa đánh</span>${g.discard==null?'<span>—</span>':faces([g.discard],'pile')}</div><div><span class="classic-caption">Phỏm của bạn</span><div class="classic-melds">${melds({groups:done?g.results[0].groups:g.melds[0]})}</div></div></div>`;
-      own=done?`<div class="classic-caption">Bài rác · ${g.results[0].points} điểm</div>${faces(g.results[0].deadwood,'0')}`:hand(g.hands[0],active&&g.phase==='discard');
-      actions=act('eat','Ăn bài','secondary',!active||!g.canEat)+act('draw','Bốc bài','secondary',!active||g.phase!=='draw')+act('discard','Đánh bài','gold',!active||g.phase!=='discard'||selected.length!==1);
+      context=`<div class="classic-meters">${pill('Nọc',g.deckCount+' lá')}${g.throws.map((x,i)=>pill(who(i),x+'/4')).join('')}</div><div class="classic-phom-center"><div><span class="classic-caption">Lá vừa đánh${g.discardOwner!==null?' · '+who(g.discardOwner):''}</span>${g.discard==null?'<span>—</span>':faces([g.discard],'pile')}</div><div><span class="classic-caption">Phỏm của bạn</span><div class="classic-melds">${melds({groups:done?g.results[0].groups:g.melds[0]})}</div></div></div>`;
+      own=phomTrail(g,0)+(done?`<div class="classic-caption">Bài rác · ${g.results[0].points} điểm</div>${faces(g.results[0].deadwood,'0')}`:hand(g.hands[0],active&&g.phase==='discard'));
+      if(active)message=g.phase==='draw'?(g.canEat?'Có thể ăn lá vừa đánh hoặc bốc nọc':'Bốc bài từ nọc'):'Chọn một lá rác để đánh';
+      actions=act('sort','Xếp bài')+act('hint','Gợi ý','secondary',!active||g.phase!=='discard')+act('eat','Ăn bài','secondary',!active||!g.canEat)+act('draw','Bốc bài','secondary',!active||g.phase!=='draw')+act('discard','Đánh bài','gold',!active||g.phase!=='discard'||selected.length!==1);
     }
-    if(done){message=(g.deltas[0]>0?'Bạn thắng':g.deltas[0]<0?'Bạn thua':'Hòa')+' · '+g.notice;actions=live?rematchActions():act('new','Ván mới','gold')+button('home','Về sảnh','secondary');}
-    main.className='room classic-room classic-around '+(live?'classic-online':'classic-bots')+' '+g.id;
+    if(done){
+      message=(g.deltas[0]>0?'Bạn thắng':g.deltas[0]<0?'Bạn thua':'Hòa')+' · '+g.notice;
+      actions=(review?act('review-replay','Xem lại 3 chi'):'')+(live?rematchActions():act('new','Ván mới','gold')+button('home','Về sảnh','secondary'));
+      if(showing){message='So '+chiNames[reviewStage].toLowerCase()+' của tất cả người chơi';actions=act('review-prev','Chi trước','secondary',reviewStage===0)+act('review-toggle',reviewAuto?'Tạm dừng':'Tự động')+act('review-next',reviewStage===2?'Tổng kết':'Chi tiếp','gold')+act('review-skip','Xem kết quả');}
+    }
+    main.className='room classic-room classic-around '+(live?'classic-online':'classic-bots')+' '+g.id+(review?' binh-show':'');
     main.innerHTML=`<header class="classic-table-head"><div><h1>${name}</h1><small>${live?'Phòng '+online.code:'Chơi với máy · '+(g.hands.length-1)+' AI'} · Ván ${currentRound}</small></div><span class="stake" data-amount="${g.stake}">Mức chơi <b>${money(g.stake)} xu</b></span><div class="classic-status ${active?'active':''}">${title}${done||!live?'':' <time class="clock"></time>'}</div></header>
     <section class="felt classic-felt" data-seats="${g.hands.length}" aria-label="Bàn ${name}">
-    ${roster}<div class="classic-center classic-middle">${context}</div><div class="classic-self classic-player"><div class="classic-player-hand">${own}</div><div class="seat ${active?'current':''}" data-seat="0">${mascot(Number(member(0).avatar))}<span><b class="seat-name">Bạn</b><small>${g.hands[0].length} lá · ${live?signed(member(0).score):money(profile.coins)} xu</small></span></div></div>
+    ${roster}<div class="classic-center classic-middle">${context}</div><div class="classic-self classic-player"><div class="classic-player-hand">${own}</div><div class="seat ${active?'current':''}" data-seat="0">${mascot(Number(member(0).avatar))}<span><b class="seat-name">Bạn</b><small>${review?'13 lá':g.hands[0].length+' lá'} · ${live?signed(member(0).score-(showing?g.delta-reviewSubtotal:0)):money(profile.coins-(showing&&!reviewPaid?g.delta-reviewSubtotal:0))} xu</small></span></div></div>
     ${tableFX.decor()}</section>
-    <div class="bottom-panel classic-panel"><div class="message" aria-live="polite">${done?`<div class="result ${g.deltas[0]>0?'won':''}"><strong>${safe(message)}</strong><span class="${g.deltas[0]<0?'minus':'plus'}">${signed(g.deltas[0])} xu</span></div>`:safe(message)}</div><div class="classic-actions actions">${actions}</div></div>
+    <div class="bottom-panel classic-panel"><div class="message" aria-live="polite">${done&&!showing?`<div class="result ${g.deltas[0]>0?'won':''}"><strong>${safe(message)}</strong><span class="${g.deltas[0]<0?'minus':'plus'}">${signed(g.deltas[0])} xu</span></div>`:safe(message)}</div><div class="classic-actions actions">${actions}</div></div>
     ${showdown}`;
-    if(animate)tableFX.play(before,initial);
+    if(review){
+      if(!live&&!reviewPaid&&typeof header!=='undefined'){
+        const balance=header.querySelector('.balance b');
+        if(balance)balance.textContent=money(showing?profile.coins-g.delta+g.chiDeltas.slice(0,reviewStage+1).reduce((v,x)=>v+x[0],0):profile.coins);
+      }
+      if(!showing&&!reviewPaid){reviewPaid=true;tableFX.play(tableFX.capture(false),false);}
+      scheduleReview();
+    }else if(animate)tableFX.play(before,initial);
     if(live&&!done)startClock(roomUntil);
   }
   function clickShared(action,i){
     const g=game;if(!g||g.turn<0)return;
     const active=g.turn===0, arrange=g.id==='maubinh'&&!g.submitted[0];
+    if(action==='sort'){handSort=handSort==='rank'?'suit':'rank';sound('tap');return render();}
+    if(action==='clear'){selected=[];return render();}
     if(action==='select'&&(active||arrange)&&g.hands[0].includes(i)){
       if(arrange&&roomGroups.flat().includes(i))return;
       if(['catte','phom'].includes(g.id))selected=selected.includes(i)?[]:[i];
@@ -137,12 +216,14 @@ const classicTable = (() => {
       sound('select');return render();
     }
     if(arrange){
+      if(action==='reset'){roomGroups=[[],[],[]];selected=[];return render(true);}
       if(action==='auto'){roomGroups=ClassicRules.binhArrange(g.hands[0])||[[],[],[]];selected=[];return render(true);}
       if(action==='return'&&[0,1,2].includes(i)){roomGroups[i]=[];selected=[];return render(true);}
       if(action==='group'&&[0,1,2].includes(i)&&selected.length&&roomGroups[i].length+selected.length<=[3,5,5][i]){roomGroups[i].push(...selected);selected=[];return render(true);}
     }
     if(!active)return;
-    if(action==='hint'&&g.id==='sam'){selected=ClassicRules.samMoves(g.hands[0],g.table)[0]?.cards||[];return render();}
+    if(action==='hint'&&g.id==='sam'){const moves=ClassicRules.samMoves(g.hands[0],g.table);selected=moves.length?moves[hintIndex++%moves.length].cards:[];return render();}
+    if(action==='hint'&&g.id==='phom'&&g.phase==='discard'){const h=g.hands[0];selected=[h.slice().sort((a,b)=>ClassicRules.phomBest(h.filter(c=>c!==a)).points-ClassicRules.phomBest(h.filter(c=>c!==b)).points||Cards.value(b)-Cards.value(a))[0]];return render();}
     if(action==='submit'&&arrange)return sendMove({action,groups:roomGroups});
     if(g.id==='sam'&&['play','pass'].includes(action))return sendMove({action,hand:selected});
     if(g.id==='bala'&&action==='reveal')return sendMove({action});

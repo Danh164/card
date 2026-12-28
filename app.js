@@ -540,7 +540,7 @@ function renderXiDach() {
             : 'Đang so bài…'
       : !game.canStand
         ? 'Bạn cần ít nhất ' + (game.banker === 0 ? 17 : 16) + ' điểm để dằn.'
-        : 'Rút thêm bài hoặc dằn để so điểm.';
+        : 'Bạn có '+yourScore.total+' điểm · Rút thêm hoặc dằn để so bài.';
   return {
     table:
       otherSeats(
@@ -688,7 +688,8 @@ function tienChopLog(){
   return section('Tiền chặt từng lượt',game.chops||[],'Chặt')+
     section('Tiền phạt thối',game.rots||[],'Thối')+
     (game.white?`<div class="tien-chop-log"><h3>Tới trắng · ${safe(game.white.label)}</h3>${game.whiteDeltas.map((n,i)=>`<div><span>${safe(player(i))}</span><b>${signed(n)} ${unit}</b></div>`).join('')}</div>`:'')+
-    (!game.chops?.length&&!game.rots?.length&&!game.white?'<p class="note">Chưa có khoản chặt, thối hoặc tới trắng.</p>':'');
+    (!game.chops?.length&&!game.rots?.length&&!game.white?'<p class="note">Chưa có khoản chặt, thối hoặc tới trắng.</p>':'')+
+    (game.turn===-1&&!game.white?`<div class="tien-remaining"><h3>Bài còn lại</h3>${game.hands.map((h,i)=>`<div><b>${safe(player(i))}</b><span>${h.length?h.map(c=>`<i class="${c%4>=2?'red':''}">${Cards.ranks[Cards.rank(c)]}${Cards.suits[c%4]}</i>`).join(''):'Về nhất'}</span></div>`).join('')}</div>`:'');
 }
 function tienBreakdown(i) {
   const n=game.hands[i].length,base=!n?'Về nhất':n+' lá'+(game.mode==='count'?' × '+money(game.stake):'');
@@ -924,7 +925,7 @@ const rules = {
   sam: [['Sâm luyện tập','Mỗi người 10 lá. Đánh hết bài trước sẽ thắng. Lá cùng số bằng nhau, không phân biệt chất.'],['Bộ bài','Bài lẻ, đôi, sám, tứ quý, sảnh từ 3 lá không có 2. Chặn bằng cùng loại và số lá, tứ quý chặn 2 đơn. Bỏ lượt mở vòng mới cho người vừa đánh. Tính theo số lá còn lại ở cả bàn máy và online; chưa áp dụng báo Sâm hay luật đền.']],
   bala: [['Ba lá','Mỗi người 3 lá. Át là 1, lá 2–10 theo số, J Q K là 10. Lấy hàng đơn vị của tổng; ba lá J/Q/K được tính Ba tây, cao hơn 9. Bằng điểm cao nhất thì chia phần thắng.']],
   catte: [['Cát tê luyện tập','Mỗi người 6 lá. Người dẫn đánh một lá; đối thủ chặn bằng lá cùng chất có số cao hơn hoặc úp một lá. Người thắng dẫn vòng tiếp theo.'],['Tùng và vòng cuối','Sau vòng 4 loại người chưa thắng vòng nào. Nếu còn nhiều người có tùng, chơi vòng 5–6 theo lượt, thắng vòng 6 thắng ván. Bàn 2–4 người; chưa áp dụng tới trắng/chưng đồng thời.']],
-  maubinh: [['Xếp ba chi','Chọn các lá rồi xếp vào chi đầu 3 lá, chi giữa 5 lá, chi cuối 5 lá. Chi cuối phải mạnh hơn hoặc bằng chi giữa, chi giữa không yếu hơn chi đầu.'],['So chi','So từng chi với từng đối thủ, mỗi chi thắng/thua một mức xu. Tự xếp để gợi ý cách hợp lệ. Không áp dụng thưởng đặc biệt.']],
+  maubinh: [['Xếp ba chi','Chọn các lá rồi xếp vào chi đầu 3 lá, chi giữa 5 lá, chi cuối 5 lá. Chi cuối phải mạnh hơn hoặc bằng chi giữa, chi giữa không yếu hơn chi đầu.'],['So chi','So từng chi với từng đối thủ, mỗi chi thắng/thua một mức xu. Mở lần lượt chi đầu, giữa, cuối; có thể tạm dừng, xem lại hoặc chuyển chi thủ công. Tự xếp để gợi ý cách hợp lệ. Không áp dụng thưởng đặc biệt.']],
   phom: [['Phỏm luyện tập','Người đi trước có 10 lá, các ghế còn lại có 9. Mỗi lượt ăn lá vừa đánh nếu ghép được phỏm, hoặc bốc nọc rồi đánh một lá. Phỏm gồm ít nhất 3 lá cùng số hoặc liên tiếp cùng chất (Át thấp).'],['Hạ phỏm','Các ghế tự hạ nhóm tối ưu sau 4 lượt mỗi người; còn ít điểm rác hơn thắng, móm thua người có phỏm. Ù khi không còn bài rác. Bản nhiều người chưa có gửi bài, tái hay đền.']],
   taixiu: [
     [
@@ -1319,7 +1320,8 @@ function showRaise() {
     Math.max(...game.bets) ? 'Tố lên' : 'Đặt cược',
     `
     <div class="bet-amount">${coin}<output id="amount">${money(min)}</output></div>
-    <input id="size" type="range" min="${min}" max="${max}" value="${min}" step="1" aria-label="Tổng cược của bạn trong vòng">
+    <div class="raise-entry"><label for="raise-number">Nhập mức chính xác</label><input id="raise-number" type="number" inputmode="numeric" min="${min}" max="${max}" step="1" value="${min}"></div>
+    <input id="size" type="range" min="${min}" max="${max}" value="${min}" step="1" aria-label="Tổng cược của bạn trong vòng"><div class="raise-range"><small>${money(min)}</small><small>${money(max)}</small></div>
     <div class="tabs presets">${[
       ['Tối thiểu', min],
       ['½ Pot', potBet(0.5)],
@@ -1335,13 +1337,16 @@ function showRaise() {
 function refreshBet() {
   const amount = +dialog.querySelector('#size').value;
   dialog.querySelector('#amount').textContent = money(amount);
+  const entry=dialog.querySelector('#raise-number');if(entry)entry.value=amount;
   dialog.querySelector('#price').textContent =
     'Bạn sẽ đặt thêm ' + money(amount - game.bets[0]) + (online ? ' điểm' : ' xu') + ' trong vòng này.';
 }
 dialog.addEventListener('input', (e) => {
   if (e.target.id === 'size') refreshBet();
+  if(e.target.id==='raise-number'){const n=Number(e.target.value),range=dialog.querySelector('#size');if(e.target.value!==''&&Number.isInteger(n)&&n>=+range.min&&n<=+range.max){range.value=n;dialog.querySelector('#amount').textContent=money(n);dialog.querySelector('#price').textContent='Bạn sẽ đặt thêm '+money(n-game.bets[0])+(online?' điểm':' xu')+' trong vòng này.';}}
 });
 dialog.addEventListener('change', (e) => {
+  if(e.target.id==='raise-number'){const range=dialog.querySelector('#size');range.value=Math.max(+range.min,Math.min(+range.max,Math.round(Number(e.target.value)||+range.min)));return refreshBet();}
   if (e.target.closest('.stake-picker')) return updateStakeInfo();
   const key = e.target.dataset.key;
   if (!key) return;

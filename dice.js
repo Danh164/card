@@ -142,6 +142,10 @@ const diceTable = (() => {
       .flatMap((s, i) => (bet[i] ? [spotName(s) + ' ' + money(bet[i] * game.stake)] : []))
       .join(' · ');
   }
+  function preview(anchor) {
+    const bet=draft(),rows=bet.map((n,i)=>n?`<div class="bet-line"><div>${spotName(spots()[i])}<small>${money(n)} phỉnh</small></div><strong>${amount(n)}</strong></div>`:'').join('');
+    popup('Phiếu đã chọn',`<p class="note">Kiểm tra tất cả cửa trước khi xác nhận. Phiếu chưa được chốt.</p>${rows||'<p class="note">Chưa chọn cửa</p>'}<div class="bet-line">Tổng đã chọn <strong>${amount(pickCount)}</strong></div>`,'',anchor);
+  }
   function slip(anchor) {
     const rates = Cards.betRates(game.id, game.dice);
     const rows = game.bets[0]
@@ -266,7 +270,7 @@ const diceTable = (() => {
         );
       controls.innerHTML =
         button('dice-undo', 'Hoàn tác', 'secondary', !pickCount) +
-        repeatButton() +
+        (pickCount?button('dice-preview','Xem phiếu','secondary'):'') + repeatButton() +
         button(
           'dice-roll',
           online ? 'Chốt cược' : game.id === 'duangua' ? 'Đua ngay' : 'Lắc ngay',
@@ -334,6 +338,7 @@ const diceTable = (() => {
       arena.classList.add('dice-revealed');
       if (id === 'taixiu' || id === 'baucua') sound('table-tick');
       sound(id === 'duangua' ? (game.delta > 0 ? 'horse-win' : game.delta < 0 ? 'horse-loss' : 'horse-even') : (game.delta > 0 ? 'win' : game.delta < 0 ? 'lose' : 'tap'));
+      if(game.delta>0)sound('collect');
     }
     if (rolling) {
       const wallet = header.querySelector('.balance b');
@@ -370,6 +375,7 @@ const diceTable = (() => {
     }
     if (game.id === 'duangua' && ['dice-pick', 'dice-roll', 'dice-clear', 'dice-undo', 'dice-repeat'].includes(action)) sound('horse-key');
     if (action === 'dice-slip') return slip(anchor);
+    if (action === 'dice-preview' && game.turn>=0&&!game.bets[0]) return preview(anchor);
     if (action === 'dice-repeat') return repeat();
     if (game.turn < 0 || game.bets[0]) return;
     if (action === 'dice-roll') {

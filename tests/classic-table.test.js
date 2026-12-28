@@ -38,6 +38,7 @@ test('Ba lá and Mậu binh settle after all AI moves; Phỏm cycles several pla
   assert.equal(m.ctx.game.deltas.length,6);
   m.api.start('maubinh');m.api.click('auto');m.api.click('submit');assert.equal(m.ctx.game.turn,1);
   m.botTurns();assert.equal(m.ctx.game.turn,-1);assert.ok(m.ctx.game.groups.every(ClassicRules.binhValid));
+  assert.match(m.main.innerHTML,/So chi đầu/);m.api.click('review-skip');assert.match(m.main.innerHTML,/Ván mới/);
   m.api.start('phom');const card=m.ctx.game.hands[0][0];
   m.api.click('select',card);m.api.click('discard');assert.equal(m.ctx.game.throws[0],1);
   m.botTurns();assert.ok(m.ctx.game.turn===0||m.ctx.game.turn===-1);
@@ -71,6 +72,7 @@ test('3-device room views render opponent seats and send only legal move intents
     if(id==='catte'||id==='phom'){m.api.click('select',game.hands[0][0]);m.api.click(id==='catte'?'play':'discard');assert.equal(moves.at(-1).c,game.hands[0][0]);}
     while(game.turn>=0)game.expire();
     m.ctx.game=game.view(0,game.deltas[0]);m.api.renderOnline(true);
+    if(id==='maubinh')m.api.click('review-skip');
     assert.match(m.main.innerHTML,/Chơi tiếp/);
   }
 });
@@ -84,4 +86,31 @@ test('classic card buttons reuse the original royal image, pips, card back and p
   assert.match(ctx.render(null),/card back/);
   assert.match(css,/:is\(\.room,\.classic-room\) \.back/);
   assert.match(css,/assets\/imperial-back.webp/);
+});
+
+test('Mậu binh staged reveal places three rows at each seat and final payout only once',()=>{
+  const m=setup();
+  m.api.start('maubinh');m.api.click('auto');m.api.click('submit');m.botTurns();
+  assert.equal(m.settlements(),1);
+  assert.equal((m.main.innerHTML.match(/data-review-seat=/g)||[]).length,4);
+  assert.equal((m.main.innerHTML.match(/binh-row opened/g)||[]).length,4);
+  assert.equal((m.main.innerHTML.match(/binh-row sealed/g)||[]).length,8);
+  m.api.click('review-toggle');m.api.click('review-next');
+  assert.equal((m.main.innerHTML.match(/binh-row opened/g)||[]).length,8);
+  m.api.click('review-next');
+  assert.equal((m.main.innerHTML.match(/binh-row opened/g)||[]).length,12);
+  assert.doesNotMatch(m.main.innerHTML,/Ván mới/);
+  m.api.click('review-next');assert.match(m.main.innerHTML,/Ván mới/);
+  m.api.click('review-replay');assert.equal((m.main.innerHTML.match(/binh-row opened/g)||[]).length,4);
+  m.api.click('review-skip');assert.equal(m.settlements(),1);
+});
+test('Cát Tê renders six separate public slots per player including card backs',()=>{
+  const m=setup(),g=new ClassicRoom.Table('catte',100,3);
+  g.hands=[[0,8,12,16,20,24],[5,9,13,17,21,25],[4,6,10,14,18,22]];
+  g.move(0,{action:'play',c:0});g.move(1,{action:'discard',c:5});g.move(2,{action:'play',c:4});
+  Object.assign(m.ctx,{online:{code:'ABCDEF',round:1,remaining:30000,revision:1},memberAt:i=>({name:'P'+i,avatar:0,score:0}),Rooms:{turnTime:30000},startClock(){},rematchActions:()=>''});
+  m.ctx.game=g.view(0);m.api.renderOnline(true);
+  assert.equal((m.main.innerHTML.match(/class="catte-slot /g)||[]).length,18);
+  assert.match(m.main.innerHTML,/Vòng 1: Úp bài/);
+  assert.match(m.main.innerHTML,/catte-slot tung/);
 });

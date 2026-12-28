@@ -317,7 +317,7 @@ const tableFX = (() => {
       const slot = before.slots.get(item.key);
       const old = item.id === undefined ? slot : before.faces.get(item.id);
       if ((item.zone === 'pile' || item.zone.startsWith('trick')) && old?.zone !== item.zone) {
-        const owner = String(item.zone.startsWith('trick') ? Number(item.zone.slice(5)) : game.owner ?? before.active);
+        const owner = String(item.zone.startsWith('trick') ? Number(item.zone.slice(5).split('-')[0]) : game.owner ?? before.active);
         const source = old || before.slots.get(owner + '/2') || before.seats.get(owner);
         if (source) duration = Math.max(duration, toss(item, source));
         played = true;
