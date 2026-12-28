@@ -77,6 +77,7 @@ function loadProfile(account) {
   coins: 10000,
   stake: 100,
   history: [],
+  lastDiceBets: {},
   played: 0,
   wins: {},
   sound: true,
@@ -233,6 +234,7 @@ function start(id, replay = false, mode = replay ? game.mode : 'round') {
 function settle() {
   document.querySelector('#toast').classList.remove('show');
   profile.coins += game.delta;
+  if (Cards.isDice(game.id)) profile.lastDiceBets[game.id] = { stake: game.stake, bet: game.bets[0] };
   profile.played++;
   if (game.delta > 0) profile.wins[game.id]++;
   profile.history.unshift({ id: game.id, mode: game.mode, delta: game.delta, at: Date.now() });
@@ -580,14 +582,17 @@ function renderGame(initial = false) {
   schedule();
 }
 
+const repeatBetRule = ['Cược lại', 'Bấm Cược lại sau khi có kết quả hoặc lúc đặt cược để đặt lại số tiền từng cửa của ván trước. Bạn có thể thêm phỉnh hoặc hoàn tác trước khi lắc hay chốt cược.'];
 const rules = {
   taixiu: [
     ['Đặt cửa', 'Chạm Tài hoặc Xỉu để thêm một phỉnh bằng mức chơi. Đặt tối đa 10 phỉnh mỗi ván. Dùng Hoàn tác để rút lại phỉnh vừa đặt.'],
+    repeatBetRule,
     ['Kết quả', 'Cộng điểm 3 viên xúc xắc. Từ 4 đến 10 là Xỉu, từ 11 đến 17 là Tài. Nếu cả ba viên giống nhau, cả hai cửa đều thua.'],
     ['Tính thưởng', 'Cửa đúng lãi bằng số đã đặt, cửa sai mất số đã đặt. Kết quả hiển thị là tổng lãi hoặc lỗ.'],
   ],
   baucua: [
     ['Đặt cửa', 'Chạm một hoặc nhiều hình để đặt phỉnh. Mỗi lần chạm thêm một phỉnh bằng mức chơi. Tối đa 10 phỉnh cho cả bàn của bạn.'],
+    repeatBetRule,
     ['Mở bát', 'Ba viên xúc xắc đều có sáu mặt gồm Nai, Bầu, Cua, Cá, Gà và Tôm.'],
     ['Tính thưởng', 'Mỗi lần hình đã đặt xuất hiện, bạn lãi thêm một lần số đặt ở ô đó. Nếu hình không xuất hiện, bạn mất phần đặt tại ô đó. Ví dụ đặt 100 vào Cua và 100 vào Cá, ra hai Cua và một Gà thì lãi 100.'],
   ],

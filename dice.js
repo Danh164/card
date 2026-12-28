@@ -12,11 +12,50 @@ const diceTable = (() => {
     [0, 180],
   ];
   let picks = [];
+  let roomBet, repeatNext;
   const labels = () => (game.id === 'taixiu' ? ['Tài', 'Xỉu'] : Cards.symbols);
   const symbol = (i) => `<i class="animal a-${i}" aria-hidden="true"></i>`;
   const limit = () => (online ? 10 : Math.min(10, Math.floor(profile.coins / game.stake)));
   const draft = () => labels().map((_, i) => picks.filter((n) => n === i).length);
   const amount = (n) => money(n * game.stake) + (online ? ' điểm' : ' xu');
+
+  // Room bets stay local to this connection. Solo bets belong to the active profile.
+  function previousBet() {
+    const last = online
+      ? roomBet?.connection === connection && roomBet
+      : profile.lastDiceBets[game.id];
+    if (Number.isSafeInteger(last?.stake) && last.stake > 0 && Cards.Dice.validBet(game.id, last.bet))
+      return last;
+  }
+  function repeatButton() {
+    const last = previousBet();
+    if (!last) return '';
+    const total = last.bet.reduce((sum, n) => sum + n * last.stake, 0);
+    const label = 'Cược lại<small>' + money(total) + (online ? ' điểm' : ' xu') + '</small>';
+    return button('dice-repeat', label, 'repeat-bet');
+  }
+  function repeat() {
+    const last = previousBet();
+    const done = game.turn < 0;
+    if (!last || (!done && game.bets[0]) || (online && done && memberAt(0).ready)) return;
+    // A change of chip denomination must never silently change the amount wagered.
+    const stake = done && !online ? profile.stake : game.stake;
+    const bet = last.bet.map((n) => n * last.stake / stake);
+    if (!Cards.Dice.validBet(game.id, bet)) {
+      return notify('Đổi mức chơi về ' + money(last.stake) + ' xu để cược lại đúng số xu từng cửa.');
+    }
+    const total = bet.reduce((a, b) => a + b, 0) * stake;
+    if (!online && total > profile.coins) return notify('Không đủ xu để cược lại ' + money(total) + ' xu.');
+    const chips = bet.flatMap((n, i) => Array(n).fill(i));
+    if (done) {
+      repeatNext = { last, chips };
+      if (online) return roomAction('ready');
+      return start(game.id, true);
+    }
+    picks = chips;
+    sound('chips');
+    panel();
+  }
 
   function cube(n, index) {
     const [x, y] = faces[n - 1];
@@ -86,6 +125,7 @@ const diceTable = (() => {
       controls.innerHTML = online
         ? rematchActions()
         : button('home', icon('back') + 'Về sảnh', 'secondary') +
+          repeatButton() +
           button('again', icon('play') + 'Ván mới', 'gold');
     } else if (locked) {
       status.textContent =
@@ -102,17 +142,22 @@ const diceTable = (() => {
         : 'Chạm vào cửa để đặt ' + amount(1) + ' mỗi lần';
       controls.innerHTML =
         button('dice-undo', 'Hoàn tác', 'secondary', !picks.length) +
+        repeatButton() +
         button('dice-roll', online ? 'Chốt cược' : 'Lắc ngay', 'gold', !picks.length);
     }
   }
   function render(initial) {
     if (initial) {
       tableFX.stop();
-      picks = [];
-      sound('turn');
+      picks = repeatNext && repeatNext.last === previousBet() ? repeatNext.chips : [];
+      repeatNext = null;
+      sound(picks.length ? 'chips' : 'turn');
     }
     const done = game.turn < 0;
-    if (done) picks = [];
+    if (done) {
+      picks = [];
+      if (online) roomBet = game.bets[0] && { connection, stake: game.stake, bet: game.bets[0] };
+    }
     const rolling = done && profile.motion && !document.hidden;
     const players = online
       ? game.locked
@@ -159,7 +204,9 @@ const diceTable = (() => {
     } else reveal();
   }
   function click(action, i) {
-    if (!game || game.turn < 0 || game.bets[0]) return;
+    if (!game || !Cards.isDice(game.id)) return;
+    if (action === 'dice-repeat') return repeat();
+    if (game.turn < 0 || game.bets[0]) return;
     if (action === 'dice-roll') {
       if (!picks.length || picks.length > limit()) return;
       if (online) return roomAction('move', { action: 'bet', bet: draft() });
@@ -176,5 +223,5 @@ const diceTable = (() => {
     }
     panel();
   }
-  return { render, click, summary };
+  return { render, click, summary, repeatButton };
 })();

@@ -299,6 +299,7 @@ function rematchActions() {
   const ready = players.filter((m) => m.ready).length;
   return (
     button('home', icon('back') + 'Rời phòng', 'secondary') +
+    (Cards.isDice(game.id) && !memberAt(0).ready ? diceTable.repeatButton() : '') +
     button(
       'ready',
       (memberAt(0).ready ? 'Đang chờ' : 'Chơi tiếp') + ' ' + ready + '/' + players.length,

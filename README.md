@@ -45,6 +45,8 @@ Chủ phòng cần giữ trang mở. Đóng hoặc tải lại trang chủ phòn
 
 Ở hai trò xúc xắc, chạm nhiều lần để thêm phỉnh, tối đa 10 phỉnh mỗi người mỗi ván. Chọn **Hoàn tác** để rút phỉnh gần nhất, **Lắc ngay** để xem kết quả. Mỗi phỉnh bằng mức chơi trong **Cài đặt**.
 
+Chọn **Cược lại** sau khi có kết quả hoặc trong lúc đặt cược để khôi phục số xu hay điểm ở từng cửa của ván trước. Nút này thay thế các phỉnh đang chọn. Bạn vẫn có thể chỉnh rồi bấm **Lắc ngay** hoặc **Chốt cược**. Khi chơi online, chọn **Cược lại** ở màn hình kết quả cũng báo bạn đã sẵn sàng chơi tiếp. Cược chỉ được ghi nhận khi bạn chốt trong ván mới.
+
 Để tự mở bài, bật **Cài đặt → Chạm để lật bài** trước khi vào ván Xì dách hoặc Poker với máy. Chạm từng lá úp hoặc chọn **Lật cả hai lá**. Máy sẽ đợi bạn mở xong. Mặc định và khi chơi online, hai lá đầu tự lật. Bạn có thể tắt **Chuyển động** mà vẫn giữ âm thanh.
 
 ### Chọn và xếp bài Tiến lên

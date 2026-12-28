@@ -460,6 +460,22 @@
   --table: #bf3659;
   --edge: #520d29;
 }
+.dice-table .btn.repeat-bet {
+  flex-direction: column;
+  gap: 1px;
+  line-height: 1.12;
+  background: linear-gradient(#15897e, #075054);
+  border-color: #78ecdc;
+  box-shadow: inset 0 1px #ffffff36, 0 3px #032a35;
+}
+.repeat-bet small {
+  font-size: 0.8em;
+  color: #c1fff0;
+}
+@media (max-width: 380px) {
+  .dice-table .actions .btn { font-size: 13px; white-space: nowrap; }
+  .dice-table .actions .ico { display: none; }
+}
 .dice-table .felt {
   --die: clamp(48px, min(9.5svh, 14vw), 94px);
   width: min(89%, 920px);
