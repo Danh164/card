@@ -62,9 +62,11 @@ Muốn thay đổi trước khi lắc, nhấn **Đặt mới**. Trong lúc chọ
 
 ### Chọn và xếp bài Tiến lên
 
-Khi chơi với máy hoặc online, các lá sáng có thể tham gia một nước đánh hợp lệ ở lượt của bạn. Chạm một lá để xem những lá ghép thêm được đánh dấu **+**. Chọn tên bộ, chẳng hạn **Đôi 7** hoặc **Sảnh 5–9**, để chọn nhanh cả bộ. Nhấn **Gợi ý** nhiều lần để duyệt các cách ghép. Bấm **Đánh** để đánh ra bàn hoặc **×** hay Esc để bỏ chọn.
+Khi chơi với máy hoặc online, các lá sáng có thể tham gia một nước đánh hợp lệ ở lượt của bạn. Chạm một lá để xem gợi ý ngay phía trên lá đó. Các lá ghép thêm được có dấu **+**. Chạm tên bộ như **Đôi 7** hay **Sảnh 5–9** để chọn nhanh, hoặc vuốt qua nhiều lá để tự chọn.
 
-Trong **Xếp bài**, chọn tăng dần, giảm dần, gom đôi, gom sảnh hoặc theo chất. Trình duyệt ghi nhớ cách xếp cho ván sau. Việc xếp bài chỉ thay đổi thứ tự hiển thị của bạn và giữ nguyên các lá đã chọn.
+Khi đối thủ đánh đôi, chạm một lá đủ sức chặn để chọn luôn cả đôi. Nếu có nhiều cách ghép, chạm gợi ý phía trên để đổi. Game cũng tự ghép khi chặn bộ ba, sảnh, đôi thông hoặc tứ quý bằng bộ cùng loại. Bạn vẫn tự quyết định khi nào chặt bằng bộ khác loại. Bấm **Gợi ý** nhiều lần để duyệt các nước đánh, **×** hoặc Esc để bỏ chọn và **Đánh** để ra bài.
+
+Mỗi lần bấm **Xếp bài**, kiểu xếp đổi ngay theo vòng **Tăng dần → Giảm dần → Gom đôi → Gom sảnh → Theo chất → Tăng dần**. Game nhớ kiểu xếp cho ván sau. Xếp lại chỉ đổi thứ tự hiển thị của bạn, giữ nguyên các lá đang chọn và thời gian còn lại.
 
 Máy cân nhắc số lượt cần để đánh hết phần bài còn lại và cách chặn đối thủ còn một lá. Khi không có bất kỳ nước chặn hợp lệ nào, kể cả chặt bằng tứ quý hoặc đôi thông, bàn tự chuyển lượt sau khoảng nửa giây. Tính năng này luôn bật khi chơi với máy và online.
 

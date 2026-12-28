@@ -16,6 +16,7 @@ const {
   moves,
   arrangeHand,
   guideSelection,
+  matchingReplies,
   TienLen,
 } = require('../games.js');
 
@@ -332,6 +333,42 @@ test('Tiến lên suggestions observe straight length, high suits and bombs', ()
   );
   g.table = move('2h 2d');
   assert.deepEqual(guideSelection(g.options(), []).next, new Set(cards('8s 8c 8d 8h')));
+});
+
+test('Tiến lên tapping a card selects a legal pair and keeps alternative suits available', () => {
+  const g = new TienLen(100, 0);
+  g.hands[0] = cards('4s 4d 6c 6d 6h 8s 8d');
+  g.table = move('5s 5d');
+  const replies = (card) => matchingReplies(g.options(), g.table, cards(card)[0]);
+  assert.deepEqual(replies('6d'), [move('6c 6d'), move('6d 6h')]);
+  assert.deepEqual(replies('4s'), []);
+  assert.deepEqual(replies('8s'), [move('8s 8d')]);
+  g.table = move('5s 5c 5d');
+  assert.deepEqual(replies('6d'), [move('6c 6d 6h')]);
+  g.table = move('5s');
+  assert.deepEqual(replies('6d'), []);
+  g.table = null;
+  assert.deepEqual(replies('6d'), []);
+});
+
+test('Tiến lên one-tap replies respect straight length, suits and consecutive pairs', () => {
+  const g = new TienLen(100, 0);
+  g.hands[0] = cards('4s 4c 5c 5d 6s 6h 7c');
+  g.table = move('4d 5s 6d');
+  const replies = (card) => matchingReplies(g.options(), g.table, cards(card)[0]);
+  assert.deepEqual(replies('4c'), [move('4c 5c 6h'), move('4c 5d 6h')]);
+  assert.deepEqual(replies('6s'), [move('5c 6s 7c'), move('5d 6s 7c')]);
+  g.table = move('3s 3c 4d 4h 5s 5h');
+  assert.deepEqual(replies('5d'), [move('4s 4c 5c 5d 6s 6h')]);
+});
+
+test('Tiến lên chopping a pair of twos stays a manual choice', () => {
+  const g = new TienLen(100, 0);
+  g.hands[0] = cards('8s 8c 8d 8h');
+  g.table = move('2d 2h');
+  const options = g.options();
+  assert.deepEqual(matchingReplies(options, g.table, cards('8s')[0]), []);
+  assert.deepEqual(guideSelection(options, cards('8s')).suggestions, [move('8s 8c 8d 8h')]);
 });
 
 test('Tiến lên grouping is deterministic and never changes the hand used by the referee', () => {

@@ -467,6 +467,15 @@ const Cards = (() => {
     return { matches, next, suggestions };
   }
 
+  // The referee already filtered for strength, suits and the opening 3♠.
+  // Complete like-for-like replies only. Chopping with a bomb is an explicit choice.
+  function matchingReplies(options, table, card) {
+    if (!table || table.n < 2) return [];
+    return options
+      .filter((m) => m.name === table.name && m.n === table.n && m.cards.includes(card))
+      .sort((a, b) => a.high - b.high);
+  }
+
   // A 13-card hand has at most 8192 subsets. Partition each remainder into
   // the fewest legal plays. Always covering its first card avoids permutations.
   function rankPlays(hand, all, legal, danger) {
@@ -672,6 +681,7 @@ const Cards = (() => {
     moves,
     arrangeHand,
     guideSelection,
+    matchingReplies,
     TienLen,
   };
 })();

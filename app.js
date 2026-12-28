@@ -123,6 +123,8 @@ let game = null,
 // Manual opening is local. The rules engine keeps the original hand.
 const faceDown = new Set();
 let selection = [],
+  anchorCard,
+  cardOffers = [],
   turnOptions = [],
   guide,
   hintChoices,
@@ -564,15 +566,10 @@ const handOrders = {
   suit: 'Theo chất',
 };
 function handOrderControl() {
-  const list = Object.entries(handOrders).map(
-    ([mode, label]) =>
-      `<option value="${mode}" ${mode === profile.handOrder ? 'selected' : ''}>${label}</option>`
-  );
-  return `<label class="btn hand-order">
+  return `<button class="btn hand-order" data-do="sort" title="Bấm để đổi cách xếp bài">
     <span>${icon('sort')}Xếp bài</span>
-    <span class="order-name">${handOrders[profile.handOrder] || handOrders.rank} ${icon('down')}</span>
-    <select data-do="sort" aria-label="Xếp bài">${list.join('')}</select>
-  </label>`;
+    <span class="order-name" aria-live="polite">${handOrders[profile.handOrder] || handOrders.rank}</span>
+  </button>`;
 }
 function moveLabel(move) {
   const first = Cards.ranks[Cards.rank(move.cards[0])];
@@ -586,6 +583,7 @@ function tienMessage(move) {
     return game.passed.has(0) ? 'Bạn đã bỏ lượt · Đợi vòng mới' : player(game.turn) + ' đang đánh…';
   if (!turnOptions.length) return 'Không có bài chặn · Tự bỏ lượt…';
   if (move) return moveLabel(move) + ' · ' + move.n + ' lá';
+  if (guide.suggestions.length) return 'Chọn cách ghép phía trên lá bài';
   if (game.opening && !selection.includes(0)) return 'Chọn bộ có 3 bích để mở đầu';
   if (selection.length) return game.table ? 'Bộ này không chặn được' : 'Các lá này không ghép được';
   return game.table ? 'Chọn lá sáng để chặn hoặc bỏ lượt' : 'Chọn một lá để xem cách ghép bộ';
@@ -617,6 +615,7 @@ function renderTienLen() {
       <div class="middle">${center}</div>
       <div class="own">
         ${hand(Cards.arrangeHand(game.hands[0], profile.handOrder), 'spread', game.turn !== -1)}
+        <div class="card-choices" hidden><div class="combinations" role="group" aria-label="Gợi ý ghép bài"></div></div>
         <div class="own-info">${seat(0, game.hands[0].length + ' lá')}${stakeLabel(game.mode === 'count' ? 'Mỗi lá' : 'Theo ván', game.stake)}</div>
       </div>`,
     message: '',
@@ -664,23 +663,76 @@ function result() {
   return `<div class="result ${won ? 'won' : ''}"><strong>${safe(heading)}</strong>
     <span class="${lost ? 'minus' : 'plus'}">${online ? '' : coin}${signed(game.delta)} ${online ? 'điểm' : 'xu'}</span></div>`;
 }
+// Measure layout positions rather than animated transforms so the pointer
+// follows the visible part of the card even in an overlapping, reordered hand.
+function positionCardChoices() {
+  const box = main.querySelector('.card-choices:not([hidden])');
+  if (!box) return;
+  const card = main.querySelector(`.own [data-c="${anchorCard}"]`);
+  if (!card) return;
+  const next = card.nextElementSibling;
+  const visible = next ? Math.min(card.offsetWidth, next.offsetLeft - card.offsetLeft) : card.offsetWidth;
+  const center = card.offsetLeft + visible / 2;
+  const width = box.offsetWidth;
+  const edge = box.parentElement.getBoundingClientRect().left;
+  const left = Math.max(
+    8 - edge,
+    Math.min(center - width / 2, document.documentElement.clientWidth - edge - width - 8)
+  );
+  box.style.left = left + 'px';
+  box.style.setProperty('--tip', center - left + 'px');
+}
+window.addEventListener('resize', positionCardChoices);
+function showCardChoices(move) {
+  const box = main.querySelector('.card-choices');
+  const list = box.querySelector('.combinations');
+  const replies =
+    move && move.name === game.table?.name
+      ? Cards.matchingReplies(turnOptions, game.table, anchorCard)
+      : [];
+  cardOffers = guide.suggestions;
+  if (replies.length) {
+    // Keep one choice per run, but allow changing the exact suits of a pair.
+    const byLabel = new Map();
+    for (const m of [move, ...replies]) {
+      const key = m.n <= 3 && m.name !== 'Sảnh' ? m.cards.join() : moveLabel(m);
+      if (!byLabel.has(key)) byLabel.set(key, m);
+    }
+    cardOffers = [...byLabel.values()];
+  }
+  box.hidden = !cardOffers.length;
+  if (box.hidden) {
+    list.replaceChildren();
+    return;
+  }
+  list.innerHTML = cardOffers
+    .map((m, i) => {
+      const suits =
+        replies.length && ['Đôi', 'Bộ ba'].includes(m.name)
+          ? m.cards.map((c) => Cards.suits[c % 4]).join('')
+          : '';
+      const label = moveLabel(m) + (suits ? ' ' + suits : '');
+      if (m === move) return `<span class="chosen-move">${icon('check')}${label}</span>`;
+      return `<button data-do="complete" data-i="${i}" title="Chọn ${label}">${label}</button>`;
+    })
+    .join('');
+  list.scrollLeft = 0;
+  positionCardChoices();
+}
 function updateSelection() {
   const active = game.turn === 0;
+  if (!selection.includes(anchorCard)) anchorCard = selection.at(-1);
   guide = Cards.guideSelection(turnOptions, selection);
   const move = guide.matches.find((m) => m.n === selection.length);
+  const canSwitch = move && move.name === game.table?.name && move.n > 1;
+  const otherReplies = canSwitch
+    ? new Set(turnOptions.filter((m) => m.name === move.name).flatMap((m) => m.cards))
+    : null;
   const play = main.querySelector('[data-do="play"]');
   play.disabled = !move;
   play.textContent = selection.length ? `Đánh (${selection.length})` : 'Đánh bài';
   const message = main.querySelector('.message');
   message.textContent = tienMessage(move);
-  if (guide.suggestions.length) {
-    const buttons = guide.suggestions.map(
-      (m, i) =>
-        `<button data-do="complete" data-i="${i}" title="Chọn thêm lá để ghép ${moveLabel(m)}">${moveLabel(m)}</button>`
-    );
-    message.innerHTML = `<span class="combine-label">Ghép thành</span>
-      <div class="combinations" role="group" aria-label="Ghép bộ">${buttons.join('')}</div>`;
-  }
   if (selection.length)
     message.insertAdjacentHTML(
       'beforeend',
@@ -690,10 +742,11 @@ function updateSelection() {
     const c = +el.dataset.c;
     const selected = selection.includes(c);
     const possible = guide.next.has(c);
+    const alternate = !selected && otherReplies?.has(c);
     el.setAttribute('aria-pressed', selected);
-    el.classList.toggle('playable', active && possible && !selection.length);
+    el.classList.toggle('playable', !!alternate || (active && possible && !selection.length));
     el.classList.toggle('complement', active && possible && !!selection.length);
-    el.classList.toggle('muted', active && !possible && !selected);
+    el.classList.toggle('muted', active && !possible && !alternate && !selected);
     const status =
       !active || selected
         ? ''
@@ -704,8 +757,9 @@ function updateSelection() {
           : selection.length
             ? 'Không ghép được với các lá đã chọn'
             : 'Không có nước đánh';
-    el.setAttribute('aria-description', status);
+    el.setAttribute('aria-description', alternate ? 'Chọn bộ khác để chặn' : status);
   });
+  showCardChoices(move);
 }
 function renderGame(initial = false) {
   if (Cards.isDice(game.id)) return diceTable.render(initial);
@@ -901,11 +955,11 @@ const rules = {
     ],
     [
       'Ghép bộ',
-      'Đến lượt bạn, lá sáng có thể dùng để đánh. Chạm một lá để xem các lá ghép được có dấu +. Chạm tên bộ để chọn nhanh, hoặc nhấn Gợi ý nhiều lần để xem các cách ghép. Nhấn × để bỏ chọn. Chỉ khi bấm Đánh thì bài mới ra bàn.',
+      'Chạm một lá sáng để xem gợi ý ngay trên lá đó. Khi chặn đôi, bộ ba hoặc sảnh, chạm một lá là game chọn cả bộ hợp lệ. Chạm tên bộ để đổi cách ghép, vuốt để tự chọn nhiều lá hoặc nhấn × để bỏ chọn. Bấm Đánh để ra bài.',
     ],
     [
       'Xếp bài',
-      'Chọn tăng dần, giảm dần, gom đôi, gom sảnh hoặc theo chất. Cách xếp được lưu trên thiết bị và giữ nguyên các lá đang chọn.',
+      'Bấm Xếp bài để đổi lần lượt giữa các kiểu tăng dần, giảm dần, gom đôi, gom sảnh, theo chất rồi quay lại tăng dần. Game nhớ kiểu xếp và giữ nguyên các lá đang chọn.',
     ],
     [
       'Tính xu',
@@ -1231,22 +1285,33 @@ function reflectSelection() {
   updateSelection();
 }
 function chooseCard(c) {
-  if (selection.includes(c)) selection = selection.filter((n) => n !== c);
-  else selection.push(c);
+  const replies = Cards.matchingReplies(turnOptions, game.table, c);
+  if (selection.includes(c)) {
+    const wholeReply = replies.some(
+      (m) => m.n === selection.length && m.cards.every((n) => selection.includes(n))
+    );
+    selection = wholeReply ? [] : selection.filter((n) => n !== c);
+  } else {
+    const reply = replies.find((m) => m.cards.includes(anchorCard)) || replies[0];
+    anchorCard = c;
+    if (reply) selection = [...reply.cards];
+    else selection.push(c);
+  }
   reflectSelection();
 }
 
 // Reorder only the displayed cards. Do not restart the online clock or bot timer.
-main.addEventListener('change', (event) => {
-  const select = event.target;
-  if (!select.matches('[data-do=sort]') || game?.id !== 'tienlen' || game.turn < 0) return;
-  profile.handOrder = select.value;
+function cycleHandOrder() {
+  if (game?.id !== 'tienlen' || game.turn < 0) return;
+  const modes = Object.keys(handOrders);
+  profile.handOrder = modes[(modes.indexOf(profile.handOrder) + 1) % modes.length];
   save();
-  main.querySelector('.order-name').innerHTML = handOrders[profile.handOrder] + icon('down');
+  main.querySelector('.order-name').textContent = handOrders[profile.handOrder];
   swipe = null;
   tableFX.reorder(Cards.arrangeHand(game.hands[0], profile.handOrder));
+  positionCardChoices();
   sound('slide');
-});
+}
 
 // Keep native click and keyboard input for single cards. A horizontal drag
 // selects a contiguous range, undoing its own changes when you drag back.
@@ -1283,6 +1348,7 @@ main.addEventListener('pointermove', (event) => {
   selection = swipe.add
     ? [...new Set([...swipe.original, ...range])]
     : swipe.original.filter((c) => !range.includes(c));
+  anchorCard = swipe.cards[last];
   reflectSelection();
   sound('select');
 });
@@ -1303,6 +1369,10 @@ function suggest() {
     hintChoices = matches.length
       ? [...suggestions, ...matches.filter((m) => !suggestions.includes(m))]
       : turnOptions;
+    if (game.table && matches.length === 1 && matches[0].n === selection.length) {
+      const [current] = matches;
+      hintChoices = [...turnOptions.filter((m) => m !== current), current];
+    }
     hintIndex = 0;
   }
   if (!hintChoices.length) {
@@ -1331,7 +1401,7 @@ document.addEventListener('click', (e) => {
   if (action.startsWith('dice-')) return diceTable.click(action, Number(el.dataset.i));
   if (main.contains(el)) tableFX.skip();
   if (action === 'select' || action === 'complete') sound('select');
-  else if (action !== 'sound' && action !== 'start') sound();
+  else if (action !== 'sound' && action !== 'start' && action !== 'sort') sound();
   switch (action) {
     case 'solo':
     case 'online':
@@ -1421,8 +1491,10 @@ document.addEventListener('click', (e) => {
       return showHistory(el);
     case 'select':
       return chooseCard(+c);
+    case 'sort':
+      return cycleHandOrder();
     case 'complete':
-      selection = [...guide.suggestions[Number(el.dataset.i)].cards];
+      selection = [...cardOffers[Number(el.dataset.i)].cards];
       return reflectSelection();
     case 'clear':
       selection = [];
