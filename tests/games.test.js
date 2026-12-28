@@ -11,6 +11,8 @@ const {
   combination,
   beats,
   moves,
+  arrangeHand,
+  guideSelection,
   TienLen,
 } = require('../games.js');
 
@@ -51,13 +53,47 @@ test('Xì dách handles naturals, draws, busts, and a five-card hand', () => {
   for (const [deck, expect] of [
     ['As Ad Ah Kc', 100],
     ['10c As Kh Ad', 0],
-    ['7c 5s 5d 6s 10c', -100],
+    ['7c 5s 5d 6s 10c 7s', -100],
     ['2c 2h 10s 10h 3s 3d 4h', 100],
   ]) {
     const g = new XiDach(100, deal(deck));
     while (g.turn === 0) g.play('hit');
     while (g.turn === 1) g.bot();
     assert.equal(g.delta, expect);
+  }
+});
+
+test('Xì dách reveals A + 3 at 14 after a bust of 23 and draws before settling', () => {
+  const g = new XiDach(100, deal('Jh 5d As 3s 8d 3c'));
+  g.play('hit');
+  assert.equal(points(g.hands[0]).total, 23);
+  g.bot();
+  assert.equal(g.hidden, false);
+  assert.equal(points(g.hands[1]).total, 14);
+  assert.equal(g.turn, 1);
+  assert.equal(g.delta, undefined);
+  g.bot();
+  assert.equal(points(g.hands[1]).total, 17);
+  assert.equal(g.delta, undefined);
+  g.bot();
+  assert.equal(g.turn, -1);
+  assert.equal(g.delta, -100);
+});
+
+test('Xì dách after a bust still respects 17, five cards, and a second bust', () => {
+  for (const [deck, length, total, delta] of [
+    ['Jh 5d 9d 8s 8d', 2, 17, -100],
+    ['Jh 5d 9d 7s 8d 6d', 3, 22, 0],
+    ['Jh 5d 2h 2s 8d 3h 3c 3d', 5, 13, -100],
+    ['Jh 5d As 3s 8d 9h 5h', 4, 18, -100],
+  ]) {
+    const g = new XiDach(100, deal(deck));
+    g.play('hit');
+    for (let i = 0; i < 5 && g.turn === 1; i++) g.bot();
+    assert.equal(g.turn, -1);
+    assert.equal(g.hands[1].length, length);
+    assert.equal(points(g.hands[1]).total, total);
+    assert.equal(g.delta, delta);
   }
 });
 
@@ -153,6 +189,54 @@ test('Tiến lên suggestions enumerate every legal subset including all runs', 
   }
   assert.deepEqual(new Set(moves(hand).map((m) => m.cards.join())), all);
 });
+test('Tiến lên highlights all and only legal completions of the selected cards', () => {
+  const g = new TienLen(100, 0);
+  g.hands[0] = cards('3s 4c 5h 6c 6d 6h 7d 8s 10c Jd Qh Ac 2s');
+  const picked = cards('6d');
+  const { next, suggestions } = guideSelection(g.options(), picked);
+  assert.deepEqual(next, new Set(cards('3s 4c 5h 6c 6h 7d 8s')));
+  assert.deepEqual(
+    suggestions.map((m) => m.name),
+    ['Đôi', 'Bộ ba', 'Sảnh']
+  );
+  assert.deepEqual(suggestions[2].cards, cards('3s 4c 5h 6d 7d 8s'));
+  assert.ok(suggestions.every((m) => g.legal(m) && m.cards.includes(picked[0])));
+
+  g.opening = true;
+  assert.deepEqual(guideSelection(g.options(), []).next, new Set(cards('3s 4c 5h 6c 6d 6h 7d 8s')));
+  assert.ok(guideSelection(g.options(), picked).matches.every((m) => m.cards.includes(0)));
+  assert.deepEqual(guideSelection(g.options(), cards('6d 6h')).matches, []);
+  g.opening = false;
+  g.table = move('5s 5d');
+  assert.deepEqual(guideSelection(g.options(), []).next, new Set(cards('6c 6d 6h')));
+  assert.deepEqual(guideSelection(g.options(), picked).next, new Set(cards('6c 6h')));
+  assert.deepEqual(guideSelection(g.options(), cards('6c 6h')).suggestions, []);
+  g.table = move('2h');
+  assert.deepEqual(guideSelection(g.options(), []).next, new Set());
+});
+
+test('Tiến lên suggestions observe straight length, high suits and bombs', () => {
+  const g = new TienLen(100, 0);
+  g.hands[0] = cards('4s 4c 5c 5d 6s 6h 8c 8s 8d 8h 10s Jc 2s');
+  g.table = move('4d 5s 6d');
+  assert.deepEqual(guideSelection(g.options(), cards('4s')).next, new Set(cards('5c 5d 6h')));
+  g.table = move('2h');
+  assert.deepEqual(guideSelection(g.options(), cards('5c')).suggestions[0].cards, cards('4s 4c 5c 5d 6s 6h'));
+  g.table = move('2h 2d');
+  assert.deepEqual(guideSelection(g.options(), []).next, new Set(cards('8s 8c 8d 8h')));
+});
+
+test('Tiến lên grouping is deterministic and never changes the hand used by the referee', () => {
+  const original = 'Qd 5c 9h 4d 5s 6s 9d 2h Ac Jc 3h 4s Ks';
+  const hand = cards(original);
+  assert.deepEqual(arrangeHand(hand, 'rank'), cards('3h 4s 4d 5s 5c 6s 9d 9h Jc Qd Ks Ac 2h'));
+  assert.deepEqual(arrangeHand(hand, 'descending'), arrangeHand(hand, 'rank').reverse());
+  assert.deepEqual(arrangeHand(hand, 'pairs'), cards('4s 4d 5s 5c 9d 9h 3h 6s Jc Qd Ks Ac 2h'));
+  assert.deepEqual(arrangeHand(hand, 'runs'), cards('3h 4s 5s 6s Jc Qd Ks Ac 4d 5c 9d 9h 2h'));
+  assert.deepEqual(arrangeHand(hand, 'suit'), cards('4s 5s 6s Ks 5c Jc Ac 4d 9d Qd 3h 9h 2h'));
+  assert.deepEqual(hand, cards(original));
+});
+
 test('automated hands finish, settle once and maintain valid chip balances', () => {
   for (let i = 0; i < 50; ++i) {
     for (const g of [new TienLen(100), new XiDach(100), new Poker(100, 10000, i % 2)]) {

@@ -21,7 +21,7 @@ function onlineRules(id) {
       common,
       [
         'Đấu tay đôi',
-        'Hai người luân phiên đi trước giữa các ván. Mỗi người rút đến khi dằn từ 16 điểm, đạt 21 hoặc đủ 5 lá. Hai bên giữ kín bài cho đến khi kết thúc. Quắc là thua ngay.',
+        'Hai người luân phiên đi trước giữa các ván. Mỗi người được dằn từ 16 điểm, tự dừng khi đạt 21, quắc hoặc đủ 5 lá. Nếu người đi trước quắc, người sau vẫn chơi hết lượt. Hai bên giữ kín bài đến khi so. Cả hai cùng quắc thì hòa.',
       ],
       rules.xidach[1],
       rules.xidach[3],
@@ -43,14 +43,14 @@ function onlineRules(id) {
     common,
     [
       'Tiến lên miền Nam',
-      'Từ 2 đến 4 người, mỗi người 13 lá. Chạm từng lá hoặc vuốt ngang để chọn nhiều lá. Người hết bài đầu tiên thắng. Bấm Gợi ý nhiều lần để duyệt các cách đánh.',
+      'Từ 2 đến 4 người, mỗi người 13 lá. Chạm từng lá hoặc vuốt ngang để chọn nhiều lá. Người hết bài đầu tiên thắng.',
     ],
     rules.tienlen[1],
     [
       'Mở vòng',
       'Ván đầu đánh bộ có 3 bích. Ván sau người thắng đi trước. Chặn bằng cùng loại, cùng số lá và lá cao nhất lớn hơn. Bỏ lượt thì đợi vòng mới. Khi tất cả đối thủ bỏ lượt, người đánh cuối mở vòng mới.',
     ],
-    ...rules.tienlen.slice(3, 5),
+    ...rules.tienlen.slice(3, -1),
     [
       'Hết giờ và tính điểm',
       'Máy tự bỏ lượt khi hết giờ, hoặc đánh lá thấp nhất nếu mở vòng. Mỗi người thua chuyển 100 điểm cho người về nhất.',
@@ -182,7 +182,6 @@ function receiveRoom(packet) {
     return;
   }
   if (initial || previous?.game?.turn === 0 || game.turn === -1) selection = [];
-  hintIndex = 0;
   if (initial) window.scrollTo(0, 0);
   main.className = 'room live ' + online.id;
   renderGame(initial);

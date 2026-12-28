@@ -9,7 +9,7 @@ Mở [Bai-Vui.html](dist/Bai-Vui.html) trong trình duyệt để chơi. Tệp �
 3. Chủ phòng chọn **Bắt đầu**. Xì dách và Poker cần 2 người. Tiến lên cần từ 2 đến 4 người, mỗi người nhận 13 lá.
 4. Chạm biểu tượng mặt cười để gửi biểu cảm. Chạm mã phòng để xem bảng điểm. Khi mọi người cùng chọn **Chơi tiếp**, ván mới bắt đầu.
 
-Mỗi lượt có 30 giây. Hết giờ, Xì dách tự rút đến ít nhất 16 điểm rồi dằn nếu có thể. Poker tự xem hoặc bỏ bài nếu cần theo. Tiến lên tự bỏ lượt hoặc đánh lá nhỏ nhất khi mở vòng.
+Mỗi lượt có 30 giây. Hết giờ, Xì dách tự rút đến ít nhất 16 điểm rồi dằn nếu có thể. Người thứ hai vẫn chơi hết lượt nếu người đi trước quắc. Nếu cả hai cùng quắc thì hòa. Poker tự xem hoặc bỏ bài nếu cần theo. Tiến lên tự bỏ lượt hoặc đánh lá nhỏ nhất khi mở vòng.
 
 Điểm online chỉ tính trong phòng, tách khỏi ví xu và thành tích chơi với máy. Xì dách và Tiến lên tính 100 điểm mỗi người thua. Poker cho mỗi bên 2.000 điểm để cược trong một ván. Tất cả đều là điểm ảo.
 
@@ -23,11 +23,17 @@ Chủ phòng cần giữ trang mở. Đóng hoặc tải lại trang chủ phòn
 
 ## Chơi với máy
 
-- **Xì dách** đấu với nhà cái. Rút thêm bài hoặc dằn khi đủ 16 điểm.
+- **Xì dách** đấu với nhà cái. Bạn được dằn từ 16 điểm. Ngay cả khi bạn quắc, nhà cái vẫn rút đến ít nhất 17 điểm hoặc đủ 5 lá rồi mới so. Nếu cả hai cùng quắc thì hòa. Xì dách và Xì bàng được xét ngay sau khi chia.
 - **Poker Texas Hold’em** đấu tay đôi. Bạn có thể xem, theo, tố, tất tay hoặc bỏ bài. Khi so bài, năm lá tạo thành bộ thắng sáng lên.
-- **Tiến lên miền Nam** đấu với ba máy. Chạm từng lá hoặc vuốt ngang để chọn cả dãy. Nhấn **Gợi ý** nhiều lần để xem các bộ hợp lệ. Nhấn Esc để bỏ chọn.
+- **Tiến lên miền Nam** đấu với ba máy. Chạm từng lá hoặc vuốt ngang để chọn cả dãy.
 
 Để tự mở bài, bật **Cài đặt → Chạm để lật bài** trước khi vào ván Xì dách hoặc Poker với máy. Chạm từng lá úp hoặc chọn **Lật cả hai lá**. Máy sẽ đợi bạn mở xong. Mặc định và khi chơi online, hai lá đầu tự lật. Bạn có thể tắt **Chuyển động** mà vẫn giữ âm thanh.
+
+### Chọn và xếp bài Tiến lên
+
+Khi chơi với máy hoặc online, các lá sáng có thể tham gia một nước đánh hợp lệ ở lượt của bạn. Chạm một lá để xem những lá ghép thêm được đánh dấu **+**. Chọn tên bộ, chẳng hạn **Đôi 7** hoặc **Sảnh 5–9**, để chọn nhanh cả bộ. Nhấn **Gợi ý** nhiều lần để duyệt các cách ghép. Bấm **Đánh** để đánh ra bàn hoặc **×** hay Esc để bỏ chọn.
+
+Trong **Xếp bài**, chọn tăng dần, giảm dần, gom đôi, gom sảnh hoặc theo chất. Trình duyệt ghi nhớ cách xếp cho ván sau. Việc xếp bài chỉ thay đổi thứ tự hiển thị của bạn và giữ nguyên các lá đã chọn.
 
 Mỗi người bắt đầu với 10.000 xu ảo. Nhận thêm 1.000 xu mỗi ngày hoặc khi thiếu xu vào ván. Hồ sơ, xu, thành tích và 50 kết quả gần nhất được lưu trong trình duyệt nếu được phép. Các địa chỉ web hoặc tệp khác nhau có thể lưu dữ liệu riêng.
 

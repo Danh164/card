@@ -103,6 +103,29 @@ test('both Xì dách seats draw, stand, and handle special hands', () => {
   assert.equal(new Duel(100, 0, [28, 40, 44, 45]).delta, 100);
 });
 
+test('Xì dách keeps the second turn private after the first player busts, even on timeout', (t) => {
+  for (const first of [0, 1]) {
+    const { room, send, state } = table(t, 'xidach');
+    // Each seat starts with 15 and draws a ten.
+    room.game = new Duel(100, first, [30, 31, 12, 24, 8, 28]);
+    room.advance();
+    send(first, 'move', { action: 'hit' });
+    assert.equal(room.game.turn, 1 - first);
+    assert.equal(state(first).game.delta, undefined);
+    assert.deepEqual(state(1 - first).game.hands[1], [null, null, null]);
+    send(1 - first, 'move', { action: 'stand' });
+    assert.equal(state(1 - first).type, 'error');
+    if (first) room.timeout();
+    else send(1, 'move', { action: 'hit' });
+    assert.equal(room.game.turn, -1);
+    for (const i of [0, 1]) {
+      assert.equal(state(i).game.delta, 0);
+      assert.equal(state(i).members[i].score, 0);
+      assert.equal(points(state(i).game.hands[1]).total, 25);
+    }
+  }
+});
+
 test('Xì dách auto-plays timed-out turns to completion and points are zero sum', (t) => {
   const { room, send, state } = table(t, 'xidach');
   send(0, 'start');

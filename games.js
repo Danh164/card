@@ -59,7 +59,8 @@ const Cards = (() => {
     bot() {
       if (this.turn !== 1) return;
       const [you, house] = this.hands.map(points);
-      const draw = you.score > 0 && you.score < 90 && house.total < 17 && this.hands[1].length < 5;
+      // Only an opening natural bypasses the house's draw. Two busts tie.
+      const draw = you.score < 90 && house.total < 17 && this.hands[1].length < 5;
       if (this.hidden) {
         this.hidden = false;
         if (draw) return;
@@ -88,7 +89,7 @@ const Cards = (() => {
         hand.push(this.deck.pop());
         if (points(hand).total < 21 && hand.length < 5) return;
       } else if (action !== 'stand' || points(hand).total < 16) return;
-      if (this.turn === this.first && points(hand).score) this.turn = 1 - this.turn;
+      if (this.turn === this.first) this.turn = 1 - this.turn;
       else this.finish();
     }
     finish() {
@@ -342,6 +343,56 @@ const Cards = (() => {
     }
     return found;
   }
+  // Display order is local to the player. Leave the hand used for rules and timeouts alone.
+  function arrangeHand(hand, mode) {
+    const sorted = ordered(hand);
+    if (mode === 'suit') return sorted.sort((a, b) => (a % 4) - (b % 4) || a - b);
+    if (mode === 'descending') return sorted.reverse();
+    if (mode === 'pairs') {
+      const counts = Array(13).fill(0);
+      for (const c of sorted) counts[rank(c)]++;
+      return sorted.sort((a, b) => (counts[rank(b)] > 1) - (counts[rank(a)] > 1) || a - b);
+    }
+    if (mode !== 'runs') return sorted;
+
+    // Lay out the longest available straight, then repeat with the remaining suits.
+    const groups = Array.from({ length: 13 }, () => []);
+    for (const c of sorted) groups[rank(c)].push(c);
+    const runs = [];
+    while (true) {
+      let start = 0,
+        length = 0,
+        streak = 0;
+      for (let r = 0; r < 12; r++) {
+        streak = groups[r].length ? streak + 1 : 0;
+        if (streak > length) {
+          start = r + 1 - streak;
+          length = streak;
+        }
+      }
+      if (length < 3) return runs.concat(groups.flat());
+      for (let r = start; r < start + length; r++) runs.push(groups[r].shift());
+    }
+  }
+
+  // `options` already incorporates the opening 3♠, table, suits and chopping rules.
+  // A partial selection can be useful even when it isn't legal to play by itself.
+  function guideSelection(options, selected) {
+    const matches = options.filter((m) => selected.every((c) => m.cards.includes(c)));
+    const next = new Set();
+    const byType = new Map();
+    for (const m of matches) {
+      if (m.n === selected.length) continue;
+      for (const c of m.cards) if (!selected.includes(c)) next.add(c);
+      if (!selected.length) continue;
+      const previous = byType.get(m.name);
+      if (!previous || m.n > previous.n || (m.n === previous.n && m.high < previous.high))
+        byType.set(m.name, m);
+    }
+    const suggestions = [...byType.values()].sort((a, b) => a.bomb - b.bomb || a.n - b.n);
+    return { matches, next, suggestions };
+  }
+
   class TienLen {
     constructor(stake, leader = null, deck = shuffle(), count = 4) {
       this.id = 'tienlen';
@@ -428,6 +479,8 @@ const Cards = (() => {
     combination,
     beats,
     moves,
+    arrangeHand,
+    guideSelection,
     TienLen,
   };
 })();

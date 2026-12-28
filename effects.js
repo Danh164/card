@@ -255,6 +255,17 @@ const tableFX = (() => {
       'cubic-bezier(.2,.78,.25,1)'
     );
   }
+  function reorder(cards) {
+    const hand = main.querySelector('.own .hand');
+    const nodes = new Map([...hand.children].map((el) => [+el.dataset.c, el]));
+    const before = capture(false);
+    hand.append(...cards.map((c) => nodes.get(c)));
+    if (!before || !Element.prototype.animate) return;
+    const after = layout();
+    for (const [id, item] of after.faces) {
+      if (item.zone === '0') slide(item, before.faces.get(id));
+    }
+  }
   function discardPile(before, now) {
     if (!before.pile.length || now.pile[0]?.id === before.pile[0].id) return;
     for (const old of before.pile) {
@@ -449,6 +460,7 @@ const tableFX = (() => {
   window.addEventListener('resize', stop);
   return {
     capture,
+    reorder,
     play,
     decor,
     stop,

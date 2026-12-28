@@ -26,6 +26,7 @@ const icons = {
   back: '<path d="M20 12H4m7-7-7 7 7 7"/>',
   check: '<path d="m4 13 5 5L20 6"/>',
   hint: '<path d="M10 21h4M9 17c0-4-4-3-4-9a7 7 0 0 1 14 0c0 6-4 5-4 9Z"/>',
+  sort: '<path d="M4 6h8M4 12h6M4 18h4M17 4v16m-4-4 4 4 4-4"/>',
   cards:
     '<rect x="9" y="4" width="11" height="16" rx="2" transform="rotate(10 14 12)"/><path d="M6 18 2 6l4-1.5"/>',
   bot: '<rect x="3" y="7" width="18" height="14" rx="5"/><path d="M12 3v4M9 3h6M1 12v4m22-4v4M8 12v2m8-2v2m-6 3h4"/>',
@@ -76,6 +77,7 @@ const profile = {
   music: true,
   effects: true,
   fast: false,
+  handOrder: 'rank',
   manualReveal: false,
   motion: !matchMedia('(prefers-reduced-motion: reduce)').matches,
   gift: '',
@@ -100,6 +102,9 @@ let game = null,
 // Manual opening is local. The rules engine keeps the original hand.
 const faceDown = new Set();
 let selection = [],
+  turnOptions = [],
+  guide,
+  hintChoices,
   hintIndex = 0;
 function notify(message) {
   const el = document.querySelector('#toast');
@@ -194,7 +199,6 @@ function start(id, replay = false) {
   faceDown.clear();
   if (profile.manualReveal && id !== 'tienlen') game.hands[0].forEach((c) => faceDown.add(c));
   selection = [];
-  hintIndex = 0;
   window.scrollTo(0, 0);
   renderHeader();
   main.className = 'room ' + id;
@@ -229,7 +233,6 @@ function updateGame() {
     selection = [];
     settle();
   }
-  if (game.turn === 0) hintIndex = 0;
   renderGame();
 }
 function player(i) {
@@ -307,7 +310,9 @@ function renderXiDach() {
         ? player(1) + ' đang rút bài…'
         : game.hidden
           ? 'Nhà cái đang lật bài…'
-          : 'Đến lượt nhà cái…'
+          : dealer.length < 5 && Cards.points(dealer).total < 17
+            ? 'Nhà cái dưới 17 điểm, rút thêm…'
+            : 'Đang so bài…'
       : !game.canStand
         ? 'Bạn cần ít nhất 16 điểm để dằn.'
         : 'Rút thêm bài hoặc dằn để so điểm.';
@@ -360,23 +365,44 @@ function renderPoker() {
       button('raise', game.bets[1] ? 'Tố' : 'Cược', 'gold', game.turn !== 0 || !game.canRaise),
   };
 }
-function tienMessage() {
+const handOrders = {
+  rank: 'Tăng dần',
+  descending: 'Giảm dần',
+  pairs: 'Gom đôi',
+  runs: 'Gom sảnh',
+  suit: 'Theo chất',
+};
+function handOrderControl() {
+  const list = Object.entries(handOrders).map(
+    ([mode, label]) =>
+      `<option value="${mode}" ${mode === profile.handOrder ? 'selected' : ''}>${label}</option>`
+  );
+  return `<label class="btn hand-order">
+    <span>${icon('sort')}Xếp bài</span>
+    <span class="order-name">${handOrders[profile.handOrder] || handOrders.rank} ${icon('down')}</span>
+    <select data-do="sort" aria-label="Xếp bài">${list.join('')}</select>
+  </label>`;
+}
+function moveLabel(move) {
+  const first = Cards.ranks[Cards.rank(move.cards[0])];
+  const high = Cards.ranks[Cards.rank(move.high)];
+  if (move.n === 1) return 'Lẻ ' + high + Cards.suits[move.high % 4];
+  const ranks = first === high ? first : first + '–' + high;
+  return move.name + ' ' + ranks;
+}
+function tienMessage(move) {
   if (game.turn > 0)
     return game.passed.has(0) ? 'Bạn đã bỏ lượt · Đợi vòng mới' : player(game.turn) + ' đang đánh…';
-  if (selection.length) {
-    const move = Cards.combination(selection);
-    if (game.opening && !selection.includes(0)) return 'Lượt đầu cần có lá 3 bích.';
-    if (!move) return 'Những lá này không tạo thành bộ hợp lệ.';
-    if (!game.legal(move)) return 'Chọn bộ lớn hơn để chặn bài trên bàn.';
-    return move.name + ' · Đã chọn ' + selection.length + ' lá';
-  }
-  if (game.opening) return 'Bạn đi trước · Chọn bộ có 3 bích';
-  if (!game.table) return 'Bạn được đi trước · Chọn bài để đánh';
-  return game.options().length
-    ? 'Lượt của bạn · Chọn bài để chặn hoặc bỏ lượt'
-    : 'Không có bài để chặn · Hãy bỏ lượt';
+  if (!turnOptions.length) return 'Không có bài chặn · Hãy bỏ lượt';
+  if (move) return moveLabel(move) + ' · ' + move.n + ' lá';
+  if (game.opening && !selection.includes(0)) return 'Chọn bộ có 3 bích để mở đầu';
+  if (selection.length) return game.table ? 'Bộ này không chặn được' : 'Các lá này không ghép được';
+  return game.table ? 'Chọn lá sáng để chặn hoặc bỏ lượt' : 'Chọn một lá để xem cách ghép bộ';
 }
 function renderTienLen() {
+  // Recompute for each table state, never from an opponent’s hidden hand.
+  turnOptions = game.turn === 0 ? game.options() : [];
+  hintChoices = null;
   const others = game.hands
     .slice(1)
     .map((_, index) => {
@@ -399,11 +425,12 @@ function renderTienLen() {
     table: `<div class="others">${others}</div>
       <div class="middle">${center}</div>
       <div class="own">
-        ${hand(game.hands[0], 'spread', game.turn !== -1)}
+        ${hand(Cards.arrangeHand(game.hands[0], profile.handOrder), 'spread', game.turn !== -1)}
         <div class="own-info">${seat(0, game.hands[0].length + ' lá')}${stakeLabel('Mức chơi', game.stake)}</div>
       </div>`,
-    message: tienMessage(),
+    message: '',
     actions:
+      handOrderControl() +
       button('hint', icon('hint') + 'Gợi ý', 'secondary', game.turn !== 0) +
       button('pass', 'Bỏ lượt', 'danger-btn', game.turn !== 0 || !game.table) +
       button('play', 'Đánh bài', 'gold', true),
@@ -413,20 +440,54 @@ function result() {
   const won = game.delta > 0,
     lost = game.delta < 0;
   let heading = won ? 'Bạn thắng!' : lost ? 'Bạn thua' : 'Hòa bài';
+  if (game.id === 'xidach' && !game.delta && game.hands.every((h) => Cards.points(h).score === 0))
+    heading = 'Cùng quắc · Hòa';
   if (game.id === 'tienlen' && lost) heading = player(game.owner) + ' về nhất';
   if (game.id === 'poker' && game.folded !== undefined) heading = player(game.folded) + ' bỏ bài';
   return `<div class="result ${won ? 'won' : ''}"><strong>${safe(heading)}</strong>
     <span class="${lost ? 'minus' : 'plus'}">${online ? '' : coin}${signed(game.delta)} ${online ? 'điểm' : 'xu'}</span></div>`;
 }
 function updateSelection() {
-  if (game.turn !== 0) return;
-  const move = Cards.combination(selection);
+  const active = game.turn === 0;
+  guide = Cards.guideSelection(turnOptions, selection);
+  const move = guide.matches.find((m) => m.n === selection.length);
   const play = main.querySelector('[data-do="play"]');
-  play.disabled = !game.legal(move);
-  play.textContent = 'Đánh bài' + (selection.length ? ' (' + selection.length + ')' : '');
-  main.querySelector('.message').textContent = tienMessage();
+  play.disabled = !move;
+  play.textContent = selection.length ? `Đánh (${selection.length})` : 'Đánh bài';
+  const message = main.querySelector('.message');
+  message.textContent = tienMessage(move);
+  if (guide.suggestions.length) {
+    const buttons = guide.suggestions.map(
+      (m, i) =>
+        `<button data-do="complete" data-i="${i}" title="Chọn thêm lá để ghép ${moveLabel(m)}">${moveLabel(m)}</button>`
+    );
+    message.innerHTML = `<span class="combine-label">Ghép thành</span>
+      <div class="combinations" role="group" aria-label="Ghép bộ">${buttons.join('')}</div>`;
+  }
+  if (selection.length)
+    message.insertAdjacentHTML(
+      'beforeend',
+      `<button data-do="clear" title="Bỏ chọn" aria-label="Bỏ chọn">${icon('close')}</button>`
+    );
   main.querySelectorAll('[data-do="select"]').forEach((el) => {
-    el.setAttribute('aria-pressed', selection.includes(+el.dataset.c));
+    const c = +el.dataset.c;
+    const selected = selection.includes(c);
+    const possible = guide.next.has(c);
+    el.setAttribute('aria-pressed', selected);
+    el.classList.toggle('playable', active && possible && !selection.length);
+    el.classList.toggle('complement', active && possible && !!selection.length);
+    el.classList.toggle('muted', active && !possible && !selected);
+    const status =
+      !active || selected
+        ? ''
+        : possible
+          ? selection.length
+            ? 'Có thể ghép thêm'
+            : 'Có thể đánh'
+          : selection.length
+            ? 'Không ghép được với các lá đã chọn'
+            : 'Không có nước đánh';
+    el.setAttribute('aria-description', status);
   });
 }
 function renderGame(initial = false) {
@@ -471,14 +532,17 @@ function renderGame(initial = false) {
 
 const rules = {
   xidach: [
-    ['Mục tiêu', 'Đấu với nhà cái. Cố gắng đạt gần 21 điểm nhất. Nếu vượt 21, bạn bị quắc và thua ngay.'],
+    [
+      'Mục tiêu',
+      'Đấu với nhà cái. Cố gắng đạt gần 21 điểm nhất. Quá 21 là quắc. Nếu cả hai cùng quắc thì hòa.',
+    ],
     [
       'Cách tính điểm',
       'Các lá 2–10 tính theo số trên lá. J, Q, K tính 10 điểm. Át (A) tính 1, 10 hoặc 11 để tổng cao nhất mà vẫn không quá 21.',
     ],
     [
       'Đến lượt bạn',
-      'Rút thêm bài hoặc dằn (dừng rút) từ 16 điểm. Đủ 21 điểm hoặc 5 lá thì tự dừng. Nhà cái rút khi dưới 17 điểm.',
+      'Bạn được dằn từ 16 điểm. Đạt 21, quắc hoặc đủ 5 lá thì dừng rút. Kể cả khi bạn quắc, nhà cái vẫn rút đến ít nhất 17 điểm hoặc đủ 5 lá rồi mới so bài. Nếu có Xì bàng hoặc Xì dách thì so ngay hai lá đầu.',
     ],
     [
       'Bài đặc biệt',
@@ -515,7 +579,7 @@ const rules = {
   tienlen: [
     [
       'Tiến lên miền Nam',
-      'Bốn người, mỗi người 13 lá. Chạm từng lá hoặc vuốt ngang để chọn nhiều lá. Chạm lại để bỏ chọn. Người hết bài đầu tiên thắng. Nhấn Gợi ý nhiều lần để xem các cách đánh hợp lệ.',
+      'Bốn người, mỗi người 13 lá. Chạm từng lá hoặc vuốt ngang để chọn nhiều lá. Chạm lại để bỏ chọn. Người hết bài đầu tiên thắng.',
     ],
     [
       'Thứ tự lá',
@@ -532,6 +596,14 @@ const rules = {
     [
       'Chặt theo lượt',
       'Ba đôi thông chặt một heo. Tứ quý chặt một heo, đôi heo hoặc ba đôi thông. Bốn đôi thông chặt được các bộ trên và tứ quý.',
+    ],
+    [
+      'Ghép bộ',
+      'Đến lượt bạn, lá sáng có thể dùng để đánh. Chạm một lá để xem các lá ghép được có dấu +. Chạm tên bộ để chọn nhanh, hoặc nhấn Gợi ý nhiều lần để xem các cách ghép. Nhấn × để bỏ chọn. Chỉ khi bấm Đánh thì bài mới ra bàn.',
+    ],
+    [
+      'Xếp bài',
+      'Chọn tăng dần, giảm dần, gom đôi, gom sảnh hoặc theo chất. Cách xếp được lưu trên thiết bị và giữ nguyên các lá đang chọn.',
     ],
     [
       'Tính xu',
@@ -732,18 +804,26 @@ dialog.addEventListener('submit', (e) => {
   notify('Đã lưu hồ sơ');
 });
 function reflectSelection() {
-  hintIndex = 0;
-  if (game.turn === 0) updateSelection();
-  else
-    main.querySelectorAll('[data-do="select"]').forEach((el) => {
-      el.setAttribute('aria-pressed', selection.includes(+el.dataset.c));
-    });
+  hintChoices = null;
+  updateSelection();
 }
 function chooseCard(c) {
   if (selection.includes(c)) selection = selection.filter((n) => n !== c);
   else selection.push(c);
   reflectSelection();
 }
+
+// Reorder only the displayed cards. Do not restart the online clock or bot timer.
+main.addEventListener('change', (event) => {
+  const select = event.target;
+  if (!select.matches('[data-do=sort]') || game?.id !== 'tienlen' || game.turn < 0) return;
+  profile.handOrder = select.value;
+  save();
+  main.querySelector('.order-name').innerHTML = handOrders[profile.handOrder] + icon('down');
+  swipe = null;
+  tableFX.reorder(Cards.arrangeHand(game.hands[0], profile.handOrder));
+  sound('slide');
+});
 
 // Keep native click and keyboard input for single cards. A horizontal drag
 // selects a contiguous range, undoing its own changes when you drag back.
@@ -762,6 +842,7 @@ main.addEventListener('pointerdown', (event) => {
     last: first,
     original: [...selection],
     add: !selection.includes(+card.dataset.c),
+    cards: nodes.map((node) => +node.dataset.c),
     left: nodes.map((node) => node.getBoundingClientRect().left),
   };
   card.setPointerCapture(event.pointerId);
@@ -775,7 +856,7 @@ main.addEventListener('pointermove', (event) => {
   if (last === swipe.last) return;
   swipe.last = last;
   swipe.dragged = true;
-  const range = game.hands[0].slice(Math.min(swipe.first, last), Math.max(swipe.first, last) + 1);
+  const range = swipe.cards.slice(Math.min(swipe.first, last), Math.max(swipe.first, last) + 1);
   selection = swipe.add
     ? [...new Set([...swipe.original, ...range])]
     : swipe.original.filter((c) => !range.includes(c));
@@ -793,15 +874,22 @@ main.addEventListener('lostpointercapture', (event) => {
   swipe = null;
 });
 function suggest() {
-  const choices = game.options();
-  if (!choices.length) {
+  if (!hintChoices) {
+    // Keep the player's original cards as the anchor across repeated hints.
+    const { suggestions, matches } = guide;
+    hintChoices = matches.length
+      ? [...suggestions, ...matches.filter((m) => !suggestions.includes(m))]
+      : turnOptions;
+    hintIndex = 0;
+  }
+  if (!hintChoices.length) {
     selection = [];
     if (profile.motion)
       main
         .querySelector('[data-do="pass"]')
         .animate([{ scale: 1 }, { scale: 1.06, filter: 'brightness(1.4)' }, { scale: 1 }], { duration: 460 });
   } else {
-    selection = [...choices[hintIndex++ % choices.length].cards];
+    selection = [...hintChoices[hintIndex++ % hintChoices.length].cards];
   }
   updateSelection();
 }
@@ -815,7 +903,7 @@ document.addEventListener('click', (e) => {
   if (!el || el.disabled) return;
   const { do: action, id, c } = el.dataset;
   if (main.contains(el)) tableFX.skip();
-  if (action === 'select') sound('select');
+  if (action === 'select' || action === 'complete') sound('select');
   else if (action !== 'sound' && action !== 'start') sound();
   switch (action) {
     case 'solo':
@@ -903,6 +991,12 @@ document.addEventListener('click', (e) => {
       return showHistory();
     case 'select':
       return chooseCard(+c);
+    case 'complete':
+      selection = [...guide.suggestions[Number(el.dataset.i)].cards];
+      return reflectSelection();
+    case 'clear':
+      selection = [];
+      return reflectSelection();
     case 'hint':
       return suggest();
     case 'preset':
@@ -941,10 +1035,7 @@ document.addEventListener('keydown', (e) => {
   if (!dialog.open && (game || online) && e.key === 'Escape') {
     if (selection.length && game?.turn >= 0) {
       selection = [];
-      main
-        .querySelectorAll('[aria-pressed=true]')
-        .forEach((card) => card.setAttribute('aria-pressed', 'false'));
-      if (game.turn === 0) updateSelection();
+      reflectSelection();
     } else header.querySelector('[data-do=home]').click();
   }
 });
