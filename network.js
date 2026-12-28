@@ -48,7 +48,7 @@ function connectRoom(request, receive) {
   function peerRoom() {
     if (disposed) return;
     const host = request.type === 'create';
-    const prefix = 'baivui-v2-';
+    const prefix = 'baivui-v3-';
     const code = host ? Rooms.code() : request.code;
     const peer = new Peer(prefix + (host ? code : 'guest-' + Rooms.code() + Rooms.code()), { secure: true });
     let room, owner;

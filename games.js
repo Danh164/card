@@ -46,7 +46,7 @@ const Cards = (() => {
       this.turn = this.hands.some((h) => points(h).score >= 90) ? 1 : 0;
     }
     get canStand() {
-      return points(this.hands[0]).total >= 16;
+      return points(this.hands[0]).total >= (this.banker === 0 ? 17 : 16);
     }
     play(action) {
       if (this.turn !== 0) return;
@@ -74,13 +74,20 @@ const Cards = (() => {
     }
   }
 
-  // Two people take turns drawing. Keep both hands private until comparison.
+  // Heads-up keeps the original duel rules. At larger tables the last
+  // seat to act banks the round and settles separately with each player.
   class Duel extends XiDach {
-    constructor(stake, first, deck) {
+    constructor(stake, first, deck = shuffle(), count = 2) {
       super(stake, deck);
-      this.first = first;
-      this.turn = first;
-      if (this.hands.some((h) => points(h).score >= 90)) this.finish();
+      while (this.hands.length < count) this.hands.push([deck.pop(), deck.pop()]);
+      this.banker = count > 2 ? (first + count - 1) % count : null;
+      this.queue = Array.from({ length: count }, (_, i) => (i + first) % count)
+        .filter((i) => points(this.hands[i]).score < 90);
+      if (this.queue.length <= 1 || (count > 2 && !this.queue.includes(this.banker))) this.finish();
+      else this.turn = this.queue.shift();
+    }
+    get minimum() {
+      return this.turn === this.banker ? 17 : 16;
     }
     play(action) {
       if (this.turn < 0) return;
@@ -88,13 +95,17 @@ const Cards = (() => {
       if (action === 'hit') {
         hand.push(this.deck.pop());
         if (points(hand).total < 21 && hand.length < 5) return;
-      } else if (action !== 'stand' || points(hand).total < 16) return;
-      if (this.turn === this.first) this.turn = 1 - this.turn;
+      } else if (action !== 'stand' || points(hand).total < this.minimum) return;
+      if (this.queue.length) this.turn = this.queue.shift();
       else this.finish();
     }
     finish() {
       this.hidden = false;
-      this.delta = Math.sign(points(this.hands[0]).score - points(this.hands[1]).score) * this.stake;
+      const bank = this.banker ?? 1;
+      const score = points(this.hands[bank]).score;
+      this.deltas = this.hands.map((h) => Math.sign(points(h).score - score) * this.stake);
+      this.deltas[bank] = 0 - this.deltas.reduce((sum, n) => sum + n, 0);
+      this.delta = this.deltas[0];
       this.turn = -1;
     }
   }
@@ -187,36 +198,38 @@ const Cards = (() => {
     return 0.5 + score / 200;
   }
   class Poker {
-    constructor(stake, balance, button = 0, deck = shuffle()) {
+    constructor(stake, balance, button = 0, deck = shuffle(), count = 2) {
       this.id = 'poker';
       this.stake = stake;
       this.button = button;
       this.stack = Math.min(balance, stake * 20);
       this.deck = deck;
-      this.hands = [
-        [deck.pop(), deck.pop()],
-        [deck.pop(), deck.pop()],
-      ];
+      this.hands = Array.from({ length: count }, () => [deck.pop(), deck.pop()]);
       this.board = [];
       this.round = 0;
-      this.paid = [stake, stake];
-      this.paid[button] = stake / 2;
+      this.out = Array(count).fill(false);
+      const small = count === 2 ? button : (button + 1) % count;
+      const big = (small + 1) % count;
+      this.paid = Array(count).fill(0);
+      this.paid[small] = stake / 2;
+      this.paid[big] = stake;
       this.bets = [...this.paid];
-      this.turn = button;
+      this.last = Array(count).fill('');
+      this.last[small] = 'Cược nhỏ';
+      this.last[big] = 'Cược lớn';
       this.minRaise = stake;
-      this.acted = false;
-      this.last = ['Cược lớn', 'Cược lớn'];
-      this.last[button] = 'Cược nhỏ';
+      this.resetPending();
+      this.next(big);
     }
     get pot() {
-      return this.paid[0] + this.paid[1];
+      return this.paid.reduce((sum, n) => sum + n, 0);
     }
     get cost() {
-      return Math.abs(this.bets[0] - this.bets[1]);
+      return Math.max(...this.bets) - this.bets[this.turn];
     }
-    // Both stacks start equal. Bets are capped at the effective stack, so no side pot.
+    // Equal effective stacks at the beginning of each hand avoid side pots.
     get maxBet() {
-      return this.stack - this.paid[0] + this.bets[0];
+      return this.stack - this.paid[this.turn] + this.bets[this.turn];
     }
     get minBet() {
       return Math.min(this.maxBet, Math.max(...this.bets) + this.minRaise);
@@ -227,50 +240,77 @@ const Cards = (() => {
     label(seat) {
       return pokerLabel(this.hands[seat].concat(this.board));
     }
+    resetPending() {
+      this.pending = new Set(this.paid.keys());
+      this.paid.forEach((n, i) => {
+        if (this.out[i] || n === this.stack) this.pending.delete(i);
+      });
+    }
+    next(i) {
+      const count = this.hands.length;
+      // The seat past the end signals a board transition to the animator.
+      this.turn = count;
+      if (!this.pending.size) return;
+      do i = (i + 1) % count;
+      while (!this.pending.has(i));
+      this.turn = i;
+    }
     play(action, amount) {
-      const i = this.turn,
-        other = 1 - i;
-      if (i !== 0 && i !== 1) return;
+      const i = this.turn;
+      if (i < 0 || !this.pending.has(i)) return;
       const cost = this.cost;
       if (action === 'fold') {
-        this.folded = i;
-        this.delta = i ? this.paid[1] : -this.paid[0];
-        this.turn = -1;
-        return;
-      }
-      if (action === 'raise') {
+        this.out[i] = true;
+        this.last[i] = 'Bỏ bài';
+        if (this.out.filter((x) => !x).length === 1) {
+          this.folded = i;
+          return this.finish();
+        }
+      } else if (action === 'raise') {
         if (!this.canRaise || !Number.isInteger(amount) || amount < this.minBet || amount > this.maxBet)
           return;
-        this.minRaise = amount - this.bets[other];
+        const previous = Math.max(...this.bets);
+        this.minRaise = amount - previous;
         this.paid[i] += amount - this.bets[i];
-        this.last[i] = this.bets[other] ? 'Tố' : 'Cược';
+        this.last[i] = previous ? 'Tố' : 'Cược';
         this.bets[i] = amount;
+        this.resetPending();
       } else if (action === 'call') {
         this.paid[i] += cost;
         this.bets[i] += cost;
         this.last[i] = cost ? 'Theo' : 'Xem';
       } else return;
       if (this.paid[i] === this.stack) this.last[i] = 'Tất tay';
-      // A call of the initial small blind still leaves the big blind a turn.
-      this.turn = action === 'call' && (this.acted || this.paid[i] === this.stack) ? 2 : other;
-      this.acted = true;
+      this.pending.delete(i);
+      this.next(i);
     }
     advance() {
-      if (this.round === 3) {
-        const [a, b] = this.hands.map((h) => evaluate(h.concat(this.board)));
-        this.delta = compare(a, b) * this.paid[0];
-        this.turn = -1;
-        return;
-      }
+      if (this.turn !== this.hands.length) return;
+      if (this.round === 3) return this.finish();
       this.board.push(...this.deck.splice(0, this.round === 0 ? 3 : 1));
       this.round++;
-      this.acted = false;
-      this.bets = [0, 0];
+      this.bets.fill(0);
       this.minRaise = this.stake;
-      if (this.paid[0] < this.stack) {
-        this.last = ['', ''];
-        this.turn = 1 - this.button;
+      this.resetPending();
+      for (const i of this.pending) this.last[i] = '';
+      this.next(this.button);
+    }
+    finish() {
+      // Walk clockwise from the button to assign any odd chips in a split pot.
+      const live = this.hands.map((_, i) => (this.button + 1 + i) % this.hands.length)
+        .filter((i) => !this.out[i]);
+      this.winners = live;
+      if (live.length > 1) {
+        const scores = this.hands.map((hand) => evaluate(hand.concat(this.board)));
+        const best = live.reduce((a, b) => compare(scores[a], scores[b]) < 0 ? b : a);
+        this.winners = live.filter((i) => compare(scores[i], scores[best]) === 0);
       }
+      this.deltas = this.paid.map((n) => 0 - n);
+      const share = Math.floor(this.pot / this.winners.length);
+      const extra = this.pot % this.winners.length;
+      this.winners.forEach((i, j) => { this.deltas[i] += share + (j < extra ? 1 : 0); });
+      this.delta = this.deltas[0];
+      this.turn = -1;
     }
     bot() {
       if (this.turn === 2) return this.advance();
@@ -394,7 +434,8 @@ const Cards = (() => {
   }
 
   class TienLen {
-    constructor(stake, leader = null, deck = shuffle(), count = 4) {
+    constructor(stake, leader = null, deck = shuffle(), count = 4, mode = 'round') {
+      this.mode = mode;
       this.id = 'tienlen';
       this.stake = stake;
       // For short tables deal 13 each, including the opening 3♠.
@@ -445,7 +486,10 @@ const Cards = (() => {
         this.owner = i;
         this.hands[i] = this.hands[i].filter((c) => !cards.includes(c));
         if (!this.hands[i].length) {
-          this.delta = (i === 0 ? this.hands.length - 1 : -1) * this.stake;
+          this.deltas = this.hands.map((h) => -this.stake * (this.mode === 'count' ? h.length : 1));
+          this.deltas[i] = 0;
+          this.deltas[i] = -this.deltas.reduce((sum, n) => sum + n, 0);
+          this.delta = this.deltas[0];
           this.turn = -1;
           return;
         }
@@ -462,7 +506,56 @@ const Cards = (() => {
       if (this.turn > 0) this.play(this.options()[0]?.cards ?? []);
     }
   }
+  // Both dice tables use the same three independent six-sided rolls.
+  // Bets are integer chip counts. A missing bet at the deadline costs nothing.
+  const isDice = (id) => id === 'taixiu' || id === 'baucua';
+  const symbols = ['Nai', 'Bầu', 'Cua', 'Cá', 'Gà', 'Tôm'];
+  function rollDie() {
+    const byte = new Uint8Array(1);
+    do crypto.getRandomValues(byte);
+    while (byte[0] >= 252);
+    return byte[0] % 6 + 1;
+  }
+  function diceRates(id, dice) {
+    if (id === 'baucua') {
+      return symbols.map((_, i) => dice.filter((n) => n === i + 1).length || -1);
+    }
+    if (new Set(dice).size === 1) return [-1, -1];
+    return dice.reduce((a, b) => a + b, 0) >= 11 ? [1, -1] : [-1, 1];
+  }
+  class Dice {
+    constructor(id, stake, count = 1) {
+      this.id = id;
+      this.stake = stake;
+      this.bets = Array(count).fill(null);
+      this.turn = 0;
+    }
+    static validBet(id, bet) {
+      return Array.isArray(bet) && bet.length === (id === 'taixiu' ? 2 : 6) &&
+        bet.every((n) => Number.isInteger(n) && n >= 0 && n <= 10) &&
+        bet.some(Boolean) && bet.reduce((a,b) => a + b, 0) <= 10;
+    }
+    place(i, bet) {
+      if (this.turn < 0 || this.bets[i] !== null || !Dice.validBet(this.id, bet)) return false;
+      this.bets[i] = bet.slice();
+      if (this.bets.every(Boolean)) this.finish();
+      return true;
+    }
+    finish() {
+      if (this.turn < 0) return;
+      this.dice = Array.from({length: 3}, rollDie);
+      const rates = diceRates(this.id, this.dice);
+      this.deltas = this.bets.map((bet) =>
+        bet ? bet.reduce((sum, n, i) => sum + n * rates[i], 0) * this.stake : 0);
+      this.delta = this.deltas[0];
+      this.turn = -1;
+    }
+  }
   return {
+    Dice,
+    isDice,
+    symbols,
+    diceRates,
     ranks,
     suits,
     rank,

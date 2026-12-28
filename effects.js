@@ -288,8 +288,10 @@ const tableFX = (() => {
     let duration = 0;
     for (const item of now.slots.values()) {
       const pos = Number(item.zone);
-      const delay = long ? item.i * 46 + (pos ? (pos - 1) * 12 : 35) : (2 * item.i + (pos ? 0 : 1)) * 120;
-      const reveal = long ? 655 + 28 * item.i : 495 + item.i * 170 + (pos ? 0 : 80);
+      const seats = game.hands.length;
+      const delay = long ? item.i * 46 + (pos ? (pos - 1) * 12 : 35) :
+        (seats * item.i + (pos ? pos - 1 : seats - 1)) * Math.min(120, 310 / seats);
+      const reveal = long ? 655 + 28 * item.i : Math.max(delay + 280, 495 + item.i * 170 + (pos ? 0 : 80));
       duration = Math.max(duration, deal(item, now.shoe, delay, reveal, long ? 245 : 310, long ? 295 : 425));
     }
     const count = long ? 7 : 4;
@@ -394,10 +396,11 @@ const tableFX = (() => {
       }
       animate(amount, [{ scale: 1 }, { scale: 1.14, offset: 0.4 }, { scale: 1 }], 345, delay + 55);
     }
-    const winner = game.id === 'tienlen' ? game.owner : won ? 0 : 1;
-    const seat = now.seats.get(String(winner));
-    if (game.delta && seat) {
-      chips(now.bank, seat, delay, won ? 7 : 4);
+    const winners = game.winners ?? (game.deltas ? game.deltas.flatMap((n, i) => n > 0 ? [i] : []) : game.delta ? [won ? 0 : 1] : []);
+    for (const winner of winners) {
+      const seat = now.seats.get(String(winner));
+      if (!seat) continue;
+      chips(now.bank, seat, delay, winner === 0 ? 7 : 4);
       animate(seat.el, [{ scale: 1 }, { scale: 1.08, offset: 0.45 }, { scale: 1 }], 435, delay + 280);
     }
     if (won) {

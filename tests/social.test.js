@@ -154,14 +154,14 @@ test('Only a seated sender can invite, only the recipient can join, stale invite
   const joined=await right.take();
   assert.equal(joined.code,code);
   assert.equal(joined.members[1].name,'guest');
+  lobby.send({type:'start',revision:joined.revision});
   await sc.take(m=>m.invites?.length===0);
-  assert.equal((await sa.take(m=>m.others?.some(p=>p.username==='guest' && p.status==='busy'))).sent.length,0);
+  await sa.take(m=>m.sent?.length===0 && m.others?.some(p=>p.username==='guest' && p.status==='busy'));
   const stale=await c.socket('/play');
   stale.send({type:'acceptInvite',invite:second.invites[0].id});
   assert.equal((await stale.take()).type,'end');
   const duplicate=await a.socket('/play');
   duplicate.send({type:'create',id:'poker'});
   assert.equal((await duplicate.take()).type,'end');
-  lobby.send({type:'start',revision:joined.revision});
   assert.equal((await right.take()).game.id,'poker');
 });

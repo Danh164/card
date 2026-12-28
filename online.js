@@ -9,31 +9,37 @@ function memberAt(seat) {
   return online.members[(online.me + seat) % online.members.length];
 }
 function onlineCaption(id) {
-  return { xidach: 'Đấu tay đôi · 2 người', poker: 'Hold’em · 2 người', tienlen: 'Miền Nam · 2–4 người' }[id];
+  const label = {xidach:'Xì dách', poker:'Hold’em', tienlen:'Miền Nam', taixiu:'Ba viên', baucua:'Sáu cửa'};
+  return label[id] + ' · 2–' + Rooms.capacity(id) + ' người';
 }
 function onlineRules(id) {
   const common = [
     'Chơi online',
     'Chia sẻ mã phòng với bạn bè. Chủ phòng bắt đầu khi có ít nhất hai người. Mỗi lượt có 30 giây. Điểm chỉ tính trong phòng, không ảnh hưởng đến ví xu.',
   ];
+  if (Cards.isDice(id)) return [common,
+    ['Cùng đặt trong 30 giây', 'Mỗi phỉnh là 100 điểm. Nhấn Chốt cược để xác nhận. Khi tất cả đã chốt hoặc hết giờ, phòng lắc một lần cho mọi người. Ai chưa chốt sẽ không mất điểm. Mỗi người tính kết quả riêng với nhà cái ảo.'],
+    ...rules[id]];
   if (id === 'xidach')
     return [
       common,
       [
-        'Đấu tay đôi',
-        'Hai người luân phiên đi trước giữa các ván. Mỗi người được dằn từ 16 điểm, tự dừng khi đạt 21, quắc hoặc đủ 5 lá. Nếu người đi trước quắc, người sau vẫn chơi hết lượt. Hai bên giữ kín bài đến khi so. Cả hai cùng quắc thì hòa.',
+        'Bàn 2–6 người',
+        'Hai người đấu tay đôi. Từ 3 người, nhà cái đổi sau mỗi ván, chơi cuối cùng và so riêng với từng người. Người chơi dằn từ 16 điểm, nhà cái từ 17. Đạt 21, quắc hoặc đủ 5 lá thì dừng. Dù người khác đã quắc, nhà cái vẫn phải chơi đủ điểm. Cùng quắc thì hòa.',
       ],
       rules.xidach[1],
       rules.xidach[3],
       [
         'Hết giờ và tính điểm',
-        'Khi hết giờ, máy rút đến ít nhất 16 rồi dằn nếu có thể. Thắng hoặc thua 100 điểm, hòa giữ nguyên.',
+        'Hết giờ, máy rút đến khi được dằn hoặc đủ 5 lá. Mỗi cửa thắng hoặc thua 100 điểm, hòa giữ nguyên.',
       ],
     ];
   if (id === 'poker')
     return [
       common,
-      ...rules.poker.slice(0, -1),
+      ['Texas Hold’em', 'Ghép 2 lá riêng với 5 lá chung để lấy bộ 5 lá mạnh nhất. Thắng nếu tất cả đối thủ bỏ bài. Những người có bộ mạnh nhất ngang nhau chia đều tổng cược, điểm dư chia lần lượt từ sau vị trí D.'],
+      ['Vị trí và lượt', 'Vị trí D đổi mỗi ván. Từ 3 người, hai ghế sau D lần lượt đặt 50 và 100 điểm. Với 2 người, D đặt 50. Người sau cược lớn đi trước vòng đầu, các vòng sau bắt đầu từ người còn chơi ngay sau D.'],
+      ...rules.poker.slice(2, -1),
       [
         'Hết giờ và tính điểm',
         'Máy tự xem khi hết giờ, hoặc bỏ bài nếu phải theo. Mỗi người có 2.000 điểm để cược mỗi ván. Lãi hoặc lỗ được cộng vào điểm phòng.',
@@ -53,7 +59,7 @@ function onlineRules(id) {
     ...rules.tienlen.slice(3, -1),
     [
       'Hết giờ và tính điểm',
-      'Máy tự bỏ lượt khi hết giờ, hoặc đánh lá thấp nhất nếu mở vòng. Mỗi người thua chuyển 100 điểm cho người về nhất.',
+      'Máy tự bỏ lượt khi hết giờ, hoặc đánh lá thấp nhất nếu mở vòng. Chủ phòng chọn theo ván (mỗi người thua trả 100 điểm) hoặc đếm lá (trả 100 điểm cho mỗi lá còn lại). Người về nhất nhận toàn bộ và được ghi 1 ván thắng.',
     ],
   ];
 }
@@ -176,7 +182,7 @@ function receiveRoom(packet) {
   const previous = online;
   online = packet;
   if (packet.note) notify(packet.note);
-  if (game && packet.game && previous.revision === online.revision) {
+  if (game?.turn === -1 && packet.game && previous.revision === online.revision) {
     main.querySelector('.actions').innerHTML = rematchActions();
     return;
   }
@@ -204,15 +210,34 @@ function onlineControls() {
 function playersList(showFree = false) {
   const rows = online.members.map((m, i) => {
     const seat = (i - online.me + online.members.length) % online.members.length;
+    const done = game?.turn === -1;
+    let detail = i === 0 ? 'Chủ phòng' : 'Người chơi ' + (i + 1);
+    if (done) {
+      if (game.id === 'tienlen') detail = tienBreakdown(seat);
+      if (game.id === 'xidach') detail = (seat === game.banker ? 'Cái · ' : '') + Cards.points(game.hands[seat]).label;
+      if (game.id === 'poker') detail = game.out[seat] ? 'Bỏ bài' : game.winners.includes(seat) ? 'Thắng' : 'So bài';
+      if (Cards.isDice(game.id)) detail = diceTable.summary(seat);
+    }
     return `<div class="member" data-seat="${seat}">${mascot(Number(m.avatar))}
       <div><b>${safe(m.name)}${online.me === i ? ' (Bạn)' : ''}</b>
-      <small>${i === 0 ? 'Chủ phòng' : 'Người chơi ' + (i + 1)}</small></div>
-      <strong>${signed(Number(m.score))} điểm</strong></div>`;
+      <small>${detail}</small></div>
+      <strong>${done ? signed(game.deltas[seat]) : signed(m.score)} điểm
+      ${showFree ? '' : `<small>${done ? 'Tổng ' + signed(m.score) + ' · ' : ''}${m.wins} thắng</small>`}</strong></div>`;
   });
   if (showFree)
     while (rows.length < Rooms.capacity(online.id))
       rows.push(`<div class="member vacant"><i>${icon('people')}</i>Đang chờ bạn vào…</div>`);
   return rows.join('');
+}
+function roomScoring() {
+  const count = online.mode === 'count';
+  return `<div class="scoring">
+    ${online.me === 0 ? `<div class="switcher">
+       <button data-do="room-mode" data-mode="round" aria-pressed="${!count}">Theo ván</button>
+       <button data-do="room-mode" data-mode="count" aria-pressed="${count}">Đếm lá</button>
+     </div>` : `<b>${count ? 'Đếm lá' : 'Theo ván'}</b>`}
+    <small>${count ? '100 điểm mỗi lá còn lại' : '100 điểm mỗi người thua'}</small>
+  </div>`;
 }
 function renderWaitingRoom() {
   const { id, members, code, me } = online;
@@ -224,6 +249,7 @@ function renderWaitingRoom() {
       <div><small>Mã phòng</small><b>${code}</b></div>
       <button data-do="copy">${icon('copy')}${location.protocol === 'file:' ? 'Sao chép mã' : 'Sao chép link'}</button>
     </div>
+    ${id === 'tienlen' ? roomScoring() : ''}
     <div class="roster">${playersList(true)}</div>
     ${social.me && members.length < Rooms.capacity(id) ? `<button data-social="invite-menu" class="btn invite-menu">${icon('people')}Mời người chơi</button>` : ''}
     ${
@@ -256,7 +282,7 @@ async function copyInvite() {
 function showScores() {
   popup(
     'Phòng ' + online.code,
-    `<p class="note">Đã bắt đầu ${Number(online.round)} ván · Điểm chỉ tính trong phòng.</p>
+    `<p class="note">Ván ${Number(online.round)}${online.id === 'tienlen' ? (online.mode === 'count' ? ' · Đếm lá' : ' · Theo ván') : ''} · Điểm chỉ tính trong phòng.</p>
     ${playersList()}${button('close', 'Quay lại', 'gold')}`
   );
 }

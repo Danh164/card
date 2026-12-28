@@ -13,7 +13,7 @@ function table(t, id, count = 2) {
   const room = new Rooms.Room(id, Rooms.code());
   const inbox = Array.from({ length: count }, () => []);
   const people = inbox.map((messages, i) =>
-    room.join({ name: 'Player ' + i, avatar: i }, (packet) => {
+    room.join({ name: 'Player ' + i, avatar: i % 4 }, (packet) => {
       if (packet.type === 'state') assert.ok(Rooms.validState(packet));
       messages.push(JSON.parse(JSON.stringify(packet)));
     })
@@ -25,10 +25,10 @@ function table(t, id, count = 2) {
 }
 
 test('only the host starts, extra seats are refused, and closing the host ends the room', (t) => {
-  const { room, people, send, state } = table(t, 'poker');
+  const { room, people, send, state } = table(t, 'poker', 6);
   assert.ok(Rooms.validCode(room.code));
   let rejected;
-  room.join({ name: 'Third', avatar: 0 }, (msg) => {
+  room.join({ name: 'Seventh', avatar: 0 }, (msg) => {
     rejected = msg;
   });
   assert.equal(rejected.type, 'end');
