@@ -4,23 +4,7 @@
 const arcade = (() => {
   const silks = ['#ee3651', '#2180fa', '#e28b0a', '#0aaf79', '#964bee', '#ed4d99'];
   const coats = ['#ae4e23', '#49302b', '#efa84f', '#f1e0cf', '#653021', '#bc6b33'];
-  const fruit = (i) =>
-    `<i class="fruit" aria-hidden="true" style="background-position:${(i % 3) * 50}% ${Math.floor(i / 3) * 50}%"></i>`;
   const bib = (n) => `<span class="bib" style="--silk:${silks[n - 1]}">${n}</span>`;
-  function machine() {
-    const lamps = Cards.ring
-      .map((id, i) => {
-        const side = Math.floor(i / 6),
-          offset = i % 6;
-        const row = [1, offset + 1, 7, 7 - offset][side];
-        const column = [offset + 1, 7, 7 - offset, 1][side];
-        return `<button class="lamp" tabindex="-1" data-do="dice-pick" data-i="${id}" aria-label="${Cards.spots.bass[id].name}" style="grid-area:${row}/${column}">${fruit(id)}</button>`;
-      })
-      .join('');
-    return `<div class="machine">${lamps}
-      <div class="cabinet"><b>★ BASS ★</b><div class="jackpot">${fruit(0)}${fruit(6)}${fruit(4)}</div>
-        <span class="led">TECHNEWS</span></div></div>`;
-  }
   // Each leg pivots at the shoulder or hip, with a second hinge at the knee.
   function leg(front, far) {
     return `<g transform="translate(${front ? 79 : 38} 51)" fill="${far ? '#442422' : 'var(--coat)'}">
@@ -65,12 +49,11 @@ const arcade = (() => {
       .join('')}</div>`;
   }
   function markBets(arena, bet, group, locked) {
-    arena.querySelectorAll('.lane, .lamp').forEach((el, i) => {
-      const race = el.classList.contains('lane');
-      const index = race ? i + 6 * group : Cards.ring[i];
+    arena.querySelectorAll('.lane').forEach((el, i) => {
+      const index = i + 6 * group;
       el.dataset.i = index;
       el.disabled = locked;
-      el.classList.toggle('backed', race ? !!(bet[i] || bet[i + 6]) : !!bet[index]);
+      el.classList.toggle('backed', !!(bet[i] || bet[i + 6]));
     });
   }
   function raceFrame(arena, result) {
@@ -114,31 +97,8 @@ const arcade = (() => {
       beat = step;
     };
   }
-  function lightFrame(arena, result) {
-    const lights = [...arena.querySelectorAll('.lamp')];
-    const led = arena.querySelector('.led');
-    const reels = arena.querySelector('.jackpot');
-    const end = Cards.ring.length * 2 + result[0];
-    let previous = -1;
-    return (t) => {
-      const step = t === 1 ? end : Math.floor(end * (1 - (1 - t) ** 1.75));
-      if (step === previous) return;
-      if (previous >= 0) lights[previous % lights.length].classList.remove('lit');
-      const i = step % lights.length;
-      lights[i].classList.add('lit');
-      const id = Cards.ring[i];
-      if (t < 1) sound('tick');
-      led.textContent =
-        t === 1
-          ? Cards.spots.bass[id].name + ' ×' + Cards.spots.bass[id].rate
-          : '• ' + String(i + 1).padStart(2, '0') + ' •';
-      reels.innerHTML =
-        t === 1 ? fruit(id).repeat(3) : fruit((id + 1) % 8) + fruit(id) + fruit((id + 7) % 8);
-      previous = step;
-    };
-  }
-  function animate(arena, id, result, duration, finish) {
-    const frame = id === 'bass' ? lightFrame(arena, result) : raceFrame(arena, result);
+  function animate(arena, result, duration, finish) {
+    const frame = raceFrame(arena, result);
     const start = performance.now();
     function draw(now) {
       if (!arena.isConnected) return;
@@ -152,5 +112,5 @@ const arcade = (() => {
     }
     draw(start);
   }
-  return { machine, track, fruit, bib, markBets, animate };
+  return { track, bib, markBets, animate };
 })();

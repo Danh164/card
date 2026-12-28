@@ -608,9 +608,7 @@ const Cards = (() => {
   // A single result per table. The saved bet indices are stable across releases.
   const symbols = ['Nai', 'Bầu', 'Cua', 'Cá', 'Gà', 'Tôm'];
   const horses = ['Hồng Vân', 'Sóng Xanh', 'Tia Chớp', 'Bão Tố', 'Lốc Tím', 'Sao Mai'];
-  const fruit = ['Anh đào', 'Táo', 'Cam', 'Dưa hấu', 'Chuông', 'Ngôi sao', 'Số 7', 'BAR'];
-  // Clockwise from the top left. Every light has an equal chance of stopping.
-  const ring = [7, 0, 3, 5, 1, 4, 2, 0, 1, 4, 2, 0, 6, 3, 1, 0, 5, 2, 4, 0, 2, 1, 3, 0];
+  const bass = typeof module === 'undefined' ? BassRules : require('./bass-rules');
   const sumPrizes = [180, 60, 30, 18, 12, 8, 7, 6, 6, 7, 8, 12, 18, 30, 60, 180];
   const faces = [1, 2, 3, 4, 5, 6];
   const spots = {
@@ -626,18 +624,18 @@ const Cards = (() => {
       ...faces.map((face) => ({ name: 'Mặt ' + face, group: 4, face })),
     ],
     baucua: symbols.map((name) => ({ name })),
-    bass: fruit.map((name, i) => ({ name, rate: ring.length / ring.filter((x) => x === i).length - 1 })),
+    bass: bass.spots,
     duangua: [5, 1].flatMap((rate, group) => horses.map((name, i) => ({ name, rate, group, face: i + 1 }))),
   };
   const isBetting = (id) => typeof id === 'string' && Object.hasOwn(spots, id);
   function randomIndex(size) {
-    const byte = new Uint8Array(1);
-    do crypto.getRandomValues(byte);
-    while (byte[0] >= 256 - (256 % size));
-    return byte[0] % size;
+    const word = new Uint16Array(1);
+    do crypto.getRandomValues(word);
+    while (word[0] >= 65536 - (65536 % size));
+    return word[0] % size;
   }
   function drawResult(id) {
-    if (id === 'bass') return [randomIndex(ring.length)];
+    if (id === 'bass') return bass.draw(randomIndex);
     if (id === 'duangua') {
       const entries = faces.slice();
       return faces.map(() => entries.splice(randomIndex(entries.length), 1)[0]);
@@ -646,10 +644,7 @@ const Cards = (() => {
   }
   function validResult(id, result) {
     if (!Array.isArray(result) || !isBetting(id)) return false;
-    if (id === 'bass')
-      return (
-        result.length === 1 && Number.isInteger(result[0]) && result[0] >= 0 && result[0] < ring.length
-      );
+    if (id === 'bass') return bass.valid(result);
     const race = id === 'duangua';
     return (
       result.length === (race ? 6 : 3) &&
@@ -661,7 +656,7 @@ const Cards = (() => {
   function betRates(id, result) {
     const count = (face) => result.filter((n) => n === face).length;
     if (id === 'baucua') return faces.map((n) => count(n) || -1);
-    if (id === 'bass') return spots.bass.map((s, i) => (ring[result[0]] === i ? s.rate : -1));
+    if (id === 'bass') return bass.rates(result);
     if (id === 'duangua')
       return spots.duangua.map((s) => (result.indexOf(s.face) < (s.group ? 3 : 1) ? s.rate : -1));
     const sum = result.reduce((a, b) => a + b, 0);
@@ -684,6 +679,7 @@ const Cards = (() => {
       this.id = id;
       this.stake = stake;
       this.bets = Array(count).fill(null);
+      if (id === 'bass') this.guesses = Array(count).fill(null);
       this.turn = 0;
     }
     static validBet(id, bet) {
@@ -701,6 +697,15 @@ const Cards = (() => {
       if (this.turn < 0 || this.bets[i] !== null || !BettingGame.validBet(this.id, bet)) return false;
       this.bets[i] = bet.slice();
       if (this.bets.every(Boolean)) this.finish();
+      return true;
+    }
+    decide(i,side) {
+      if(this.id!=='bass'||this.turn!==-1||this.guesses[i]!==null||this.deltas[i]<=0||
+        !['pay','small','big'].includes(side)) return false;
+      const guess={side,number:side==='pay'?0:1+randomIndex(13)};
+      this.guesses[i]=guess;
+      this.deltas[i]*=bass.multiplier(guess);
+      this.delta=this.deltas[0];
       return true;
     }
     finish() {
@@ -722,7 +727,7 @@ const Cards = (() => {
     validResult,
     spots,
     horses,
-    ring,
+    bass,
     symbols,
     betRates,
     Dice: BettingGame,

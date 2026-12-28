@@ -456,16 +456,75 @@ test('Tài 5-5-5 pays 1,500 on an old saved ticket and settles each new bet once
   assert.equal(g.place(0, [3, 0]), false);
 });
 
-test('Bass lights pay exactly one matching symbol at every stop', () => {
-  const { ring, betRates, validResult } = require('../games');
-  assert.equal(ring.length, 24);
-  assert.equal(new Set(ring).size, 8);
-  for (const [i, symbol] of ring.entries()) {
-    const rates = betRates('bass', [i]);
-    assert.equal(rates.filter((n) => n > 0).length, 1);
-    assert.equal(rates[symbol], 24 / ring.filter((v) => v === symbol).length - 1);
+test('Bass follows the cabinet order with a large and mini tile for every key', () => {
+  const {bass,betRates,validResult}=require('../games');
+  assert.deepEqual(bass.keys.map(i=>bass.spots[i].big),[120,40,30,20,20,15,10,5]);
+  assert.equal(bass.ring.length,24);
+  const stops=new Set();
+  let offset=0;
+  for(const [i,tile] of bass.ring.entries()){
+    const result=bass.draw(size=>size===9877?offset:0);
+    assert.equal(result[0],i);
+    stops.add(i);
+    offset+=tile.weight;
+    if(tile.bonus) {
+      assert.equal(bass.valid([i]),false);
+      continue;
+    }
+    assert.ok(validResult('bass',[i]));
+    const rates=betRates('bass',[i]);
+    assert.equal(rates.filter(n=>n>0).length,1);
+    assert.equal(rates[tile.id],tile.pay-1);
   }
-  for (const result of [[-1], [24], [1, 2], [1.2], []]) assert.ok(!validResult('bass', result));
+  assert.equal(offset,9877);
+  assert.equal(stops.size,24);
+  for(const i of bass.keys){
+    const tiles=bass.ring.filter(t=>t.id===i);
+    assert.ok(tiles.some(t=>!t.small));
+    assert.equal(tiles.find(t=>t.small).pay,i===7?50:3);
+  }
+  for(const result of [[-1],[24],[1,2],[1.2],[],[9],[9,9],[21,9],[9,2,2],[21,1,2,3,4],[21,22,-1]])
+    assert.ok(!validResult('bass',result));
+});
+
+test('Bass draws 1-3 distinct extra lamps and sums each return before deducting the bet',()=>{
+  const {bass}=require('../games');
+  for(const stop of [9,21]){
+    for(let n=1;n<=3;n++){
+      const draws=[bass.ring.slice(0,stop).reduce((sum,t)=>sum+t.weight,0),n-1,0,0,0];
+      const result=bass.draw(()=>draws.shift());
+      assert.ok(bass.valid(result));
+      assert.equal(result.length,n+1);
+      assert.equal(result[0],stop);
+      assert.equal(new Set(result).size,result.length);
+    }
+  }
+  const rates=bass.rates([9,4,5,3]);
+  assert.deepEqual(rates,[-1,7,-1,-1,-1,-1,-1,119]);
+});
+
+test('Bass allows one optional guess on profit only. Seven misses both ranges',t=>{
+  const {BettingGame}=require('../games');
+  const random=t.mock.method(crypto,'getRandomValues',a=>a.fill(0));
+  for(const side of ['small','big','pay']){
+    for(const n of [1,6,7,8,13]){
+      const g=new BettingGame('bass',100,2);
+      random.mock.mockImplementation(a=>a.fill(0));
+      assert.ok(!g.decide(0,side));
+      g.place(0,[0,0,1,0,0,0,0,0]);
+      g.place(1,[0,1,0,0,0,0,0,0]);
+      assert.equal(g.delta,900);
+      assert.ok(!g.decide(0,'other'));
+      assert.ok(!g.decide(1,side));
+      random.mock.mockImplementation(a=>a.fill(n-1));
+      assert.ok(g.decide(0,side));
+      const expected=side==='pay'?900:(side==='small'?n<=6:n>=8)?1800:0;
+      assert.deepEqual(g.deltas,[expected,-100]);
+      assert.ok(!g.decide(0,'small'));
+      assert.equal(g.delta,expected);
+    }
+  }
+  assert.ok(!new BettingGame('taixiu',100).decide(0,'pay'));
 });
 
 test('Horse tickets distinguish the winner, podium, and misses', () => {

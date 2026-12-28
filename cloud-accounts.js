@@ -52,7 +52,10 @@ function progressOf(input) {
       Rooms.stakes.includes(last.stake) &&
       Cards.BettingGame.validBet(id, last.bet)
     )
+    {
       saved.lastDiceBets[id] = { stake: last.stake, bet: last.bet };
+      if(id==='bass'&&last.bassVersion===Cards.bass.version)saved.lastDiceBets[id].bassVersion=Cards.bass.version;
+    }
   }
   saved.history = input.history.map((item) => {
     if (!item || typeof item !== 'object') invalid();
@@ -61,7 +64,15 @@ function progressOf(input) {
       invalid();
     const entry = { id, at, delta };
     if (id === 'tienlen' && mode === 'count') entry.mode = mode;
-    if (Cards.validResult(id, dice)) entry.dice = dice;
+    if(id==='bass' && item.bassVersion!==Cards.bass.version) {
+      if(Array.isArray(dice)&&dice.length===1&&Number.isInteger(dice[0])&&dice[0]>=0&&dice[0]<24)entry.dice=dice;
+    }else if (Cards.validResult(id, dice)){
+      entry.dice=dice;
+      if(id==='bass'){
+        entry.bassVersion=Cards.bass.version;
+        if(Cards.bass.validGuess(item.guess))entry.guess={side:item.guess.side,number:item.guess.number};
+      }
+    }
     return entry;
   });
   return saved;

@@ -241,7 +241,7 @@
 .dice-table .message {
   flex-wrap: wrap;
 }
-.room:is(.bass, .duangua, .taixiu) .felt {
+.room:is(.duangua, .taixiu) .felt {
   height: clamp(355px, calc(100svh - var(--bar) - 175px), 810px);
   width: min(92vw, 1000px);
   container-type: size;
@@ -250,14 +250,14 @@
   padding: clamp(12px, 3svh, 28px) clamp(12px, 3vw, 36px);
   justify-content: center;
 }
-:is(.taixiu, .bass, .duangua) .roll-label {
+:is(.taixiu, .duangua) .roll-label {
   margin: 0;
   padding: 3px 12px;
   font-size: clamp(12px, min(3.9vw, 4cqh), 19px);
   text-align: center;
   white-space: nowrap;
 }
-:is(.taixiu, .bass, .duangua) .bet-deck {
+:is(.taixiu, .duangua) .bet-deck {
   display: flex;
   flex-direction: column;
   width: min(100%, 720px);
@@ -301,14 +301,14 @@
   box-shadow: 0 0 0 1px #ffdd91;
   border-radius: 10px;
 }
-:is(.taixiu, .bass, .duangua) .bet-grid {
+:is(.taixiu, .duangua) .bet-grid {
   width: 100%;
   grid-auto-rows: minmax(0, 1fr);
   gap: clamp(7px, min(2.35vw, 2cqh), 13px);
   min-height: 0;
   flex: 1;
 }
-:is(.taixiu, .bass, .duangua) .bet-tile {
+:is(.taixiu, .duangua) .bet-tile {
   height: auto;
   min-width: 0;
   min-height: 0;
@@ -319,7 +319,7 @@
     0 4px 8px #01041669;
   padding: 0;
 }
-:is(.taixiu, .bass, .duangua) .bet-tile.placed {
+:is(.taixiu, .duangua) .bet-tile.placed {
   box-shadow:
     0 0 0 2px #ffcd53,
     inset 0 0 0 2px #fffa,
@@ -334,14 +334,14 @@
     0 0 0 2px #25e6aa,
     0 0 15px #00c460;
 }
-:is(.taixiu, .bass, .duangua) .bet-chip,
-:is(.taixiu, .bass, .duangua) .multiplier {
+:is(.taixiu, .duangua) .bet-chip,
+:is(.taixiu, .duangua) .multiplier {
   border-width: 1px;
   padding: 1px 6px;
   font-size: clamp(10px, 2.6cqh, 15px);
   line-height: 1.25;
 }
-:is(.taixiu, .bass, .duangua) .bet-chip {
+:is(.taixiu, .duangua) .bet-chip {
   background: linear-gradient(#db2253, #931d43);
   bottom: -6px;
   right: 0;
@@ -408,145 +408,6 @@
 }
 .taixiu [data-group='1'] .bet-tile.placed {
   padding-bottom: 6px;
-}
-
-/* Bass light cabinet */
-.room.bass {
-  --table: #b11745;
-  --edge: #360d25;
-}
-.machine {
-  display: grid;
-  grid-template: repeat(7, minmax(0, 1fr)) / repeat(7, minmax(0, 1fr));
-  width: min(100%, 77cqh);
-  height: min(60cqh, 84cqw);
-  border: 3px solid #ffbc49;
-  border-radius: 5% / 7%;
-  box-shadow:
-    0 0 0 3px #8c411b,
-    0 0 0 5px #ffe598,
-    0 8px 18px #230723a6,
-    inset 0 0 22px #000;
-  padding: clamp(4px, 1.5cqh, 10px);
-  background: #280e23;
-  gap: clamp(2px, 0.7cqh, 5px);
-}
-.fruit {
-  display: inline-block;
-  aspect-ratio: 1;
-  background: url(assets/fruit.webp) no-repeat;
-  background-size: 300% 300%;
-  filter: drop-shadow(0 2px 1px #64241b33);
-}
-.lamp {
-  border-radius: 17%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: linear-gradient(135deg, #fffce8, #ffda91);
-  box-shadow: inset 0 -3px #b86228;
-}
-.lamp .fruit {
-  height: 90%;
-  max-width: 92%;
-}
-.lamp.lit {
-  background: white;
-  box-shadow:
-    0 0 0 3px #fffca0,
-    0 0 16px 5px #fd3;
-  z-index: 2;
-  transform: scale(1.12);
-}
-.bass:not(.rolling) .lit {
-  box-shadow:
-    0 0 0 3px #6effac,
-    0 0 22px 5px #6aff80;
-}
-.cabinet {
-  grid-area: 2/2/7/7;
-  border-radius: 7%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: space-evenly;
-  background:
-    radial-gradient(ellipse at 50% 60%, #b11740, transparent 64%),
-    repeating-conic-gradient(#ffd6640c 0 9deg, transparent 9deg 18deg), #4a0732;
-  border: 2px solid #ef9845;
-  box-shadow:
-    inset 0 0 19px #120029,
-    0 0 14px #0008;
-}
-.cabinet b {
-  font:
-    900 min(7cqh, 8cqw)/1 Montserrat,
-    sans-serif;
-  transform: skew(-8deg);
-  color: #fff19f;
-  letter-spacing: -0.04em;
-  text-shadow:
-    0 2px #eaa322,
-    0 4px #a83b12,
-    0 0 19px #ff7e34;
-}
-.jackpot {
-  height: 39%;
-  width: 86%;
-  border-radius: 10px;
-  background: linear-gradient(#b99170, #fffce9 24%, #fffcec 68%, #aa8462);
-  border: 2px solid #ffdf87;
-  display: flex;
-  align-items: center;
-  justify-content: space-evenly;
-  box-shadow:
-    0 3px 0 #af5c20,
-    0 5px 10px #0008;
-}
-.jackpot .fruit {
-  height: 81%;
-  max-width: 30%;
-}
-.led {
-  background: linear-gradient(#26070d, #13071b);
-  color: #ffce88;
-  text-shadow: 0 0 6px #ff4232;
-  border-radius: 6px;
-  box-shadow:
-    inset 0 0 6px #000,
-    0 1px #ffce67a1;
-  font:
-    900 min(4cqw, 3.6cqh)/1.4 Nunito,
-    sans-serif;
-  letter-spacing: 0.08em;
-  width: 84%;
-  text-align: center;
-  text-transform: uppercase;
-}
-.bass .bet-deck {
-  height: 21cqh;
-}
-.bass .bet-grid {
-  grid-template-columns: repeat(8, 1fr);
-  gap: clamp(6px, 1.2cqh, 12px);
-}
-.bass .bet-tile {
-  flex-direction: column;
-  gap: 1%;
-  border-color: #fff2ca;
-  background: linear-gradient(#fffef7, #ffcb82);
-}
-.bass .bet-tile .fruit {
-  height: 55%;
-  max-width: 82%;
-}
-.bass .bet-tile small {
-  font-size: clamp(12px, 3.55cqh, 20px);
-  color: #62072b;
-  line-height: 1.08;
-}
-.bass .placed {
-  padding-bottom: 7px;
 }
 
 /* Racing lanes */
@@ -733,29 +594,11 @@
 }
 
 @media (max-width: 760px) {
-  .room:is(.bass, .duangua, .taixiu) .felt {
+  .room:is(.duangua, .taixiu) .felt {
     width: 94%;
     height: clamp(330px, calc(100svh - var(--bar) - 151px), 750px);
     padding-inline: 3vw;
     gap: 10px;
-  }
-  .bass .bet-grid {
-    grid-template-columns: repeat(4, 1fr);
-    gap: 10px;
-  }
-  .bass .bet-deck {
-    height: 29cqh;
-  }
-  .bass .bet-tile {
-    flex-direction: row;
-    gap: 4%;
-  }
-  .bass .bet-tile .fruit {
-    width: 51%;
-    height: auto;
-  }
-  .bass .bet-tile small {
-    font-size: clamp(12px, 3.6vw, 17px);
   }
   .duangua .bet-tile {
     font-size: clamp(11px, 3vw, 16px);
@@ -788,13 +631,10 @@
   }
 }
 @media (max-height: 680px) {
-  .room:is(.bass, .duangua, .taixiu) .felt {
+  .room:is(.duangua, .taixiu) .felt {
     gap: 7px;
     padding-block: 11px;
     height: calc(100svh - var(--bar) - 125px);
-  }
-  .machine {
-    height: 53cqh;
   }
   .duangua .bet-tile {
     flex-direction: row;
@@ -807,7 +647,7 @@
   }
 }
 @media (min-width: 541px) and (max-height: 540px) {
-  .room:is(.bass, .duangua, .taixiu) .felt {
+  .room:is(.duangua, .taixiu) .felt {
     height: calc(100svh - 143px);
     display: grid;
     grid-template-columns: 42% 55%;
@@ -816,11 +656,11 @@
     gap: 6px 3%;
     padding: 6px 2%;
   }
-  .room:is(.bass, .duangua, .taixiu) .bet-deck {
+  .room:is(.duangua, .taixiu) .bet-deck {
     grid-area: 1/2/4/3;
     height: 95cqh;
   }
-  .room:is(.bass, .duangua, .taixiu) .roll-label {
+  .room:is(.duangua, .taixiu) .roll-label {
     grid-area: 3/1;
     font-size: 11px;
     padding: 1px 7px;
@@ -833,30 +673,10 @@
   .taixiu .bet-grid[data-group='1'] .bet-tile b {
     font-size: 13px;
   }
-  .room.bass .machine,
   .room.duangua .track {
     grid-area: 2/1;
     height: 70cqh;
     width: 100%;
-  }
-  .room.bass .machine {
-    width: min(100%, 94cqh);
-  }
-  .room.bass .bet-grid {
-    grid-template-columns: repeat(4, 1fr);
-  }
-  .room.bass .bet-tile {
-    flex-direction: column;
-  }
-  .room.bass .bet-tile .fruit {
-    width: auto;
-    height: 55%;
-  }
-  .room.bass .cabinet b {
-    font-size: 8cqh;
-  }
-  .room.bass .led {
-    font-size: 5cqh;
   }
   .room.duangua .felt {
     grid-template-columns: 51% 46%;
@@ -881,7 +701,6 @@
   }
 }
 
-.lamp:disabled,
 .lane:disabled {
   opacity: 1;
   filter: none;
@@ -891,12 +710,6 @@
 }
 .pace {
   display: block;
-}
-.lamp.backed:not(.lit) {
-  box-shadow:
-    inset 0 0 0 2px #ff977e,
-    0 0 0 1px #ff486a;
-  background: #ffba88;
 }
 .lane.backed .bib {
   box-shadow:
@@ -927,9 +740,6 @@
   .lane:enabled:hover {
     background-color: #f5ffca40;
   }
-  .lamp:enabled:hover {
-    background: #fff;
-  }
 }
 
 @media (max-height: 680px) {
@@ -941,12 +751,8 @@
   }
 }
 @media (min-width: 541px) and (max-height: 365px) {
-  .room.live.bass .machine,
   .room.live.duangua .track {
     height: 56cqh;
-  }
-  .room.live.bass .machine {
-    width: 78cqh;
   }
   .room.live.duangua .course {
     left: 23cqh;

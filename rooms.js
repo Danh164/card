@@ -49,6 +49,7 @@ const Rooms = ((cards) => {
     )
       return false;
     if (cards.isBetting(id)) {
+      if(id==='bass' && g.guess!=null && (g.turn!==-1 || !cards.bass.validGuess(g.guess)))return false;
       return (
         perSeat(g.bets, (bet) => bet === null || cards.BettingGame.validBet(id, bet)) &&
         perSeat(g.locked, (x) => typeof x === 'boolean') &&
@@ -105,6 +106,7 @@ const Rooms = ((cards) => {
         ...state,
         locked: bets.map(Boolean),
         dice: g.dice,
+        guess: g.guesses?.[seat],
         bets: bets.map((bet, i) => (i === 0 || g.turn < 0 ? bet : null)),
       };
     }
@@ -262,6 +264,15 @@ const Rooms = ((cards) => {
         return this.broadcast();
       }
       if (msg.type === 'start' && !g && i === 0 && this.members.length > 1) return this.start();
+      // Independent, one-shot decisions after the shared spin. Other seats keep
+      // the same revision so their simultaneous ready/guess messages stay valid.
+      if (msg.type === 'bass-choice' && g?.id === 'bass') {
+        if(m.ready || !g.decide(i,msg.side))return fail();
+        m.score+=g.deltas[i]-m.delta;
+        m.delta=g.deltas[i];
+        if(m.delta===0)m.wins--;
+        return this.broadcast();
+      }
       if (msg.type === 'ready' && g?.turn === -1) {
         if (m.ready) return;
         m.repeat = cards.isBetting(g.id) && msg.repeat === true && !!g.bets[i];

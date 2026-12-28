@@ -8,7 +8,7 @@ const games = {
   tienlen: ['Tiến lên', 'Theo ván · Đếm lá'],
   taixiu: ['Tài xỉu', '39 cửa cược'],
   baucua: ['Bầu cua', 'Sáu linh vật'],
-  bass: ['Bass', 'Vòng quay trái cây'],
+  bass: ['Bass', 'Xèng trái cây'],
   duangua: ['Đua ngựa', 'Sáu chiến mã'],
 };
 const covers = {
@@ -17,7 +17,7 @@ const covers = {
   tienlen: 'assets/tienlen.webp',
   taixiu: 'assets/taixiu.webp',
   baucua: 'assets/baucua.webp',
-  bass: 'assets/bass.webp',
+  bass: 'assets/bass-retro.webp',
   duangua: 'assets/duangua.webp',
 };
 const icons = {
@@ -290,6 +290,7 @@ function chooseStake(id, anchor) {
     games[id][0],
     `<form id="stake-form" data-id="${id}">
       ${stakePicker(id, false, last ?? profile.stake)}
+      ${id==='bass' && profile.lastDiceBets.bass?.bet?.[0] && !diceTable.savedBet(id) ? '<p class="note">Máy mới thay Anh đào bằng Đu đủ. Hãy chọn lại các cửa ở ván đầu tiên.</p>' : ''}
       <button type="submit" class="btn gold">${icon('play')}Vào bàn</button>
     </form>`,
     'stake-panel',
@@ -333,12 +334,14 @@ function settle() {
   document.querySelector('#toast').classList.remove('show');
   profile.coins += game.delta;
   if (Cards.isBetting(game.id)) profile.lastDiceBets[game.id] = { stake: game.stake, bet: game.bets[0] };
+  if (game.id==='bass')profile.lastDiceBets.bass.bassVersion=Cards.bass.version;
   profile.played++;
   if (game.delta > 0) profile.wins[game.id]++;
   profile.history.unshift({
     id: game.id,
     mode: game.mode,
     dice: game.dice,
+    bassVersion:game.id==='bass'?Cards.bass.version:undefined,
     delta: game.delta,
     at: Date.now(),
   });
@@ -885,13 +888,15 @@ const rules = {
   ],
   bass: [
     [
-      'Đặt biểu tượng',
-      'Chọn một hoặc nhiều trong 8 biểu tượng phía dưới, tối đa 10 phỉnh. Mỗi lần chạm thêm một phỉnh. Nhấn Quay ngay để đèn chạy vòng quanh máy.',
+      'Bấm phím máy xèng',
+      'Chọn một hoặc nhiều hình, tối đa 10 phỉnh. Các số đỏ đếm phỉnh từng cửa. Bấm −1 để rút một phỉnh, XÓA để xóa hết, WIN để xem bảng thưởng và START để quay hoặc chốt online. Trên máy tính, phím 1–8 chọn cửa từ trái qua phải, phím cách để quay.',
     ],
     [
-      'Đèn dừng ở đâu?',
-      'Mỗi ô trong 24 ô có cơ hội như nhau. Chỉ biểu tượng ở ô dừng thắng. Số × là tiền lãi trên mỗi phỉnh đúng. Đặt 100 xu vào chuông, đèn dừng ở chuông thì lãi 700 xu. Các cửa khác mất phần đã đặt.',
+      'Đèn và hệ số trả thưởng',
+      'Ô lớn trả theo số trên bảng, ô ba viên nhỏ trả ×3, riêng BAR nhỏ ×50. Hệ số đã gồm vốn. Ví dụ đặt 100 xu vào Táo, trúng ô lớn nhận 500 xu, lãi 400. BONUS-WIN hiển thị tổng nhận. CREDIT hiển thị số dư sau khi đặt hoặc sau khi trả thưởng.',
     ],
+    ['Cơ hội và Vận may','Đèn dừng ở ? hoặc ! sẽ tặng 1–3 ô khác nhau. Mỗi đèn trúng đều trả thưởng. Các ô có xác suất khác nhau. Máy chọn theo trọng số cố định, độc lập với cửa bạn đặt.'],
+    ['Giữ lãi hoặc đoán một lần','Bấm PAY, chơi tiếp hoặc rời bàn để giữ lãi. Sau khi thắng, bạn có thể dùng riêng phần lãi để đoán SMALL (1–6) hoặc BIG (8–13). Đúng gấp đôi lãi. Sai hoặc ra 7 thì hòa vốn. Mỗi người tự quyết định.'],
     repeatBetRule,
   ],
   duangua: [
@@ -1219,7 +1224,9 @@ function showHistory(anchor) {
         day: '2-digit',
         month: '2-digit',
       });
-      const roll = Cards.validResult(item.id, item.dice) ? diceTable.history(item.id, item.dice) : '';
+      const roll = item.id==='bass' && Array.isArray(item.dice)
+        ? Cards.bass.history(item)
+        : Cards.validResult(item.id, item.dice) ? diceTable.history(item.id, item.dice) : '';
       return `<div class="record"><img src="${covers[item.id]}" alt=""><div><b>${games[item.id][0]}${item.mode === 'count' ? ' · Đếm lá' : ''}</b>${roll ? '<small class="past-roll">' + safe(roll) + '</small>' : ''}<small>${date}</small></div>
       <span>${item.delta > 0 ? 'Thắng' : item.delta < 0 ? 'Thua' : 'Hòa'}</span>
       <strong class="${item.delta < 0 ? 'minus' : 'plus'}">${signed(item.delta)} ${coin}</strong></div>`;
