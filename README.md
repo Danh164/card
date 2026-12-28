@@ -29,7 +29,7 @@ Chủ phòng chọn mức cược chung khi tạo phòng, kể cả khi mời t�
 - **Xì dách** giữ luật đấu tay đôi khi có 2 người. Từ 3 người, vị trí nhà cái luân phiên sau mỗi ván. Cái đi cuối và so bài với từng người, mỗi cửa bằng mức cược phòng. Người chơi dằn từ 16, cái từ 17. Hết giờ, máy rút đến khi được dằn hoặc đủ 5 lá. Người khác quắc vẫn phải chờ cái chơi xong. Cùng quắc thì hòa.
 - **Poker** bắt đầu mỗi ván với 20 lần mức cược phòng cho mỗi ghế. Cược lớn bằng mức cược phòng, cược nhỏ bằng một nửa. Hết giờ, máy tự xem nếu có thể hoặc bỏ bài. Những người đồng hạng cao nhất chia tổng cược, điểm dư chia theo thứ tự từ sau ghế D. Bài của người đã bỏ luôn được giữ kín.
 - **Tiến lên** chia 13 lá mỗi người. Người hết bài đầu tiên được ghi một ván thắng. Theo ván, mỗi người thua trả một lần mức cược phòng. Đếm lá, mỗi người thua trả theo số lá còn lại. Ví dụ ở mức 100 điểm, nếu còn 2, 4, 7 lá thì ba người trả 200, 400, 700 điểm và người về nhất nhận 1.300 điểm. Hết giờ, máy tự bỏ lượt hoặc đánh lá nhỏ nhất khi mở vòng.
-- **Tài xỉu, Bầu cua, Bass và Đua ngựa** cho cả bàn 30 giây để đặt cùng lúc. Mỗi phỉnh bằng mức cược phòng. Nhấn **Chốt cược** để xác nhận. Khi tất cả đã chốt hoặc hết giờ, cả phòng nhận chung một kết quả. Cược của người khác được giữ kín đến lúc đó. Ai chưa chốt được bỏ qua. Mỗi người tính điểm riêng với nhà cái ảo.
+- **Tài xỉu, Bầu cua, Bass và Đua ngựa** cho cả bàn 30 giây để đặt cùng lúc. Mỗi phỉnh bằng mức cược phòng. Nhấn **START** ở Bass hoặc **Chốt cược** ở ba trò còn lại để xác nhận. Khi tất cả đã chốt hoặc hết giờ, cả phòng nhận chung một kết quả. Cược của người khác được giữ kín đến lúc đó. Ai chưa chốt được bỏ qua. Mỗi người tính điểm riêng với nhà cái ảo.
 
 Chủ phòng cần giữ trang mở. Đóng hoặc tải lại trang chủ phòng sẽ kết thúc phòng. Khi khách rời đi hoặc mất kết nối, ván hiện tại dừng và người còn lại về phòng chờ. Có thể dùng lại mã để vào khi phòng đang chờ.
 
@@ -51,16 +51,38 @@ Cả ba trò bài đều có đồng hồ 30 giây mỗi lượt khi chơi với
 - **Tiến lên miền Nam** đấu với ba máy. Chọn **Theo ván** để mỗi người thua trả một lần mức chơi hoặc **Đếm lá** để trả theo số lá còn lại nhân mức chơi. Chạm từng lá hoặc vuốt ngang để chọn cả dãy.
 - **Tài xỉu** dùng tổng ba viên xúc xắc. Xỉu từ 3 đến 10, Tài từ 11 đến 18. **Bộ ba vẫn tính tổng**. Ví dụ, đặt 1.500 xu vào Tài và ra 5–5–5 sẽ lãi 1.500 xu. Có 39 cửa gồm Tài, Xỉu, Chẵn, Lẻ, bộ ba bất kỳ, 16 tổng điểm, 6 đôi, 6 bộ ba theo số và 6 mặt số. Đôi trúng khi có ít nhất hai viên cùng số đã chọn. Mặt số lãi theo số lần xuất hiện. Mỗi cửa được tính độc lập.
 - **Bầu cua** có sáu hình Nai, Bầu, Cua, Cá, Gà, Tôm. Đặt được nhiều ô. Mỗi lần hình xuất hiện, bạn lãi thêm một lần mức đã đặt ở ô đó. Ô không xuất hiện mất phần đã đặt.
-- **Bass** có 24 ô đèn và 8 biểu tượng. Chạm vào một ô trên máy hoặc nút biểu tượng tương ứng rồi nhấn **Quay ngay**. Mỗi ô có xác suất như nhau. Đèn dừng ở biểu tượng nào thì cửa đó thắng. Lãi cho anh đào là ×3, táo và cam ×5, dưa hấu và chuông ×7, sao ×11, số 7 và BAR ×23.
+- **Bass** là máy xèng trái cây có 24 ô đèn, 8 phím chọn cửa và hai ô thưởng. Chọn hình rồi nhấn **START**. Xem [bảng thưởng và cách chơi](#xèng-trái-cây-cổ-điển).
 - **Đua ngựa** có 6 ngựa với cơ hội như nhau. Chọn **Về nhất** hoặc **Top 3**, chạm vào làn hoặc tên ngựa rồi nhấn **Đua ngay**. Ngựa về nhất lãi ×5 ở cửa Về nhất. Ngựa đứng hạng 1–3 lãi ×1 ở cửa Top 3. Có thể đặt cả hai loại vé cho cùng một ngựa.
 
-Ở bốn trò đặt phỉnh, mỗi lần chạm thêm một phỉnh bằng mức chơi đã chọn, tối đa 10 phỉnh mỗi ván. Chuyển nhóm cửa vẫn giữ các phỉnh đã đặt. **Hoàn tác** rút phỉnh gần nhất, **Xóa hết** bỏ tất cả. Hệ số × trên một cửa cho biết số lần lãi trên phần đặt đúng. Cửa trượt mất phần đã đặt. Tài xỉu, Bass và Đua ngựa có **Phiếu cược** để xem lãi lỗ từng cửa.
+Ở bốn trò đặt phỉnh, mỗi lần chạm thêm một phỉnh bằng mức chơi đã chọn, tối đa 10 phỉnh mỗi ván. Chuyển nhóm cửa vẫn giữ các phỉnh đã đặt. **Hoàn tác** rút phỉnh gần nhất, **Xóa hết** bỏ tất cả. Hệ số × ở Bass tính cả vốn, ở các trò còn lại chỉ tính lãi trên phần đặt đúng. Cửa trượt mất phần đã đặt. Tài xỉu, Bass và Đua ngựa có **Phiếu cược** để xem lãi lỗ từng cửa.
 
 Ở màn hình kết quả, **Chơi lại** dùng đúng số phỉnh và từng cửa của ván vừa xong. Khi chơi với máy, bấm một lần để chơi ngay. Nút **Chơi lại** tại sảnh cũng dùng mức cũ. Khi chơi online, lựa chọn này tự chốt cược cũ ở ván tiếp theo. Nếu mọi người đều chơi lại, phòng bắt đầu ngay. Nếu có người chọn **Đặt mới**, phòng đợi họ chốt hoặc hết giờ.
 
 Muốn thay đổi trước khi chơi, nhấn **Đặt mới**. Trong lúc chọn cửa, **Cược lại** khôi phục các phỉnh cũ để bạn chỉnh trước khi xác nhận.
 
 Để tự mở bài, bật **Cài đặt → Chạm để lật bài** trước khi vào ván Xì dách hoặc Poker với máy. Chạm từng lá úp hoặc chọn **Lật cả hai lá**. Máy sẽ đợi bạn mở xong. Mặc định và khi chơi online, hai lá đầu tự lật. Bạn có thể tắt **Chuyển động** mà vẫn giữ âm thanh.
+
+### Xèng trái cây cổ điển
+
+Máy Bass dùng bố cục trong ảnh người chơi gửi. Cách chạy đèn và đoán số dựa theo [hướng dẫn Fruit Mary](https://gcis.nat.gov.tw/graphics/game_pic/320/game320a_002.pdf). Hệ số có [nhiều phiên bản](https://www.cnblogs.com/Nobel/archive/2011/06/29/2093058.html). Bảng dưới là quy ước của Casino TechNews, chỉ dùng xu ảo hoặc điểm phòng.
+
+1. Chạm biểu tượng trên mặt máy, bộ đếm hoặc phím tròn để đặt. Dãy số đỏ đếm số phỉnh từng cửa. **−1** rút phỉnh gần nhất, **XÓA** bỏ toàn bộ, **WIN** mở bảng thưởng. Trên máy tính có thể dùng phím **1–8** từ trái sang phải, **Backspace** để rút và **Space** để quay.
+2. Bấm **START** để quay hoặc chốt trong phòng. Ô lớn có một hình, ô nhỏ có ba viên xúc xắc. **BONUS-WIN** hiển thị tổng nhận gồm vốn. **CREDIT** hiển thị số dư sau khi đặt hoặc trả thưởng. Đặt 100 xu vào Táo và trúng ô lớn thì nhận 500 xu, lãi 400 xu.
+3. Nếu có lãi, bấm **PAY**, bắt đầu ván mới hoặc rời bàn để giữ lãi. Mỗi người cũng có thể đoán một lần bằng chính phần lãi. **SMALL** là 1–6, **BIG** là 8–13. Máy chọn đều từ 1 đến 13. Đúng thì lãi gấp đôi, sai hoặc ra 7 thì hòa vốn.
+4. **START** sau khi mở kết quả hoạt động như **Chơi lại**. Chọn **MỚI** để đổi cửa. Phiếu cũ có Anh đào cần đặt lại vì máy mới thay cửa này bằng Đu đủ. Lịch sử cũ vẫn giữ tên cũ.
+
+| Phím | Ô lớn | Ô nhỏ | Trọng số mỗi ô lớn | Trọng số mỗi ô nhỏ |
+| --- | ---: | ---: | ---: | ---: |
+| BAR | ×120 | ×50 | 36 | 96 |
+| 77 | ×40 | ×3 | 165 | 840 |
+| Sao đôi | ×30 | ×3 | 220 | 840 |
+| Dưa hấu | ×20 | ×3 | 330 | 840 |
+| Chuông | ×20 | ×3 | 165 | 840 |
+| Đu đủ | ×15 | ×3 | 220 | 840 |
+| Cam | ×10 | ×3 | 330 | 840 |
+| Táo | ×5 | ×3 | 330 | 840 |
+
+Máy chọn mỗi ô theo trọng số cố định, độc lập với phỉnh đã đặt. Xác suất dừng ở một ô bằng trọng số của ô chia cho tổng 9.877. Mỗi ô **Cơ hội (?)** hoặc **Vận may (!)** có trọng số 200. Khi trúng một trong hai ô, máy tặng 1, 2 hoặc 3 đèn với xác suất bằng nhau. Mỗi đèn được chọn theo trọng số còn lại, bỏ qua hai ô thưởng và các ô đã sáng. Nếu nhiều đèn trúng cùng một cửa, máy cộng các khoản trả thưởng rồi chỉ trừ số phỉnh đặt một lần.
 
 ### Chọn và xếp bài Tiến lên
 
