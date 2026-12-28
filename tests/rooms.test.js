@@ -180,179 +180,191 @@ for (const count of [2, 3, 4]) {
   });
 }
 
-test('two WebSocket clients create, join, play, and leave an isolated room', { timeout: 5000 }, async (t) => {
-  const server = http.createServer();
-  attach(server);
-  server.listen(0, '127.0.0.1');
-  await once(server, 'listening');
-  const url = 'ws://127.0.0.1:' + server.address().port + '/play';
-  const host = new WebSocket(url),
-    guest = new WebSocket(url);
-  t.after(() => {
-    host.terminate();
-    guest.terminate();
-    server.close();
-  });
-  await Promise.all([once(host, 'open'), once(guest, 'open')]);
-  async function next(socket) {
-    const [msg] = await once(socket, 'message');
-    return JSON.parse(msg);
+test(
+  'two WebSocket clients create, join, play, and leave an isolated room',
+  { timeout: 5000 },
+  async (t) => {
+    const server = http.createServer();
+    attach(server);
+    server.listen(0, '127.0.0.1');
+    await once(server, 'listening');
+    const url = 'ws://127.0.0.1:' + server.address().port + '/play';
+    const host = new WebSocket(url),
+      guest = new WebSocket(url);
+    t.after(() => {
+      host.terminate();
+      guest.terminate();
+      server.close();
+    });
+    await Promise.all([once(host, 'open'), once(guest, 'open')]);
+    async function next(socket) {
+      const [msg] = await once(socket, 'message');
+      return JSON.parse(msg);
+    }
+    const person = { name: 'Test', avatar: 0 };
+    host.send(JSON.stringify({ type: 'create', id: 'poker', person }));
+    const { code } = await next(host);
+    guest.send(JSON.stringify({ type: 'join', code, person }));
+    const [lobby, joined] = await Promise.all([next(host), next(guest)]);
+    assert.equal(joined.members.length, 2);
+    host.send(JSON.stringify({ type: 'start', revision: lobby.revision }));
+    const [a, b] = await Promise.all([next(host), next(guest)]);
+    assert.deepEqual(b.game.hands[1], [null, null]);
+    assert.equal(a.game.turn, 0);
+    host.send(JSON.stringify({ type: 'move', revision: a.revision, action: 'fold' }));
+    assert.equal((await next(guest)).game.delta, 50);
+    host.close();
+    assert.equal((await next(guest)).type, 'end');
   }
-  const person = { name: 'Test', avatar: 0 };
-  host.send(JSON.stringify({ type: 'create', id: 'poker', person }));
-  const { code } = await next(host);
-  guest.send(JSON.stringify({ type: 'join', code, person }));
-  const [lobby, joined] = await Promise.all([next(host), next(guest)]);
-  assert.equal(joined.members.length, 2);
-  host.send(JSON.stringify({ type: 'start', revision: lobby.revision }));
-  const [a, b] = await Promise.all([next(host), next(guest)]);
-  assert.deepEqual(b.game.hands[1], [null, null]);
-  assert.equal(a.game.turn, 0);
-  host.send(JSON.stringify({ type: 'move', revision: a.revision, action: 'fold' }));
-  assert.equal((await next(guest)).game.delta, 50);
-  host.close();
-  assert.equal((await next(guest)).type, 'end');
-});
+);
 
-test('six-handed poker rotates blinds, reopens action and keeps folds private even at showdown', t => {
+test('six-handed poker rotates blinds, reopens action and keeps folds private even at showdown', (t) => {
   const { room, state, send, people } = table(t, 'poker', 6);
   send(0, 'start');
-  assert.deepEqual(room.game.bets,[0,50,100,0,0,0]);
+  assert.deepEqual(room.game.bets, [0, 50, 100, 0, 0, 0]);
   const move = (i, action, amount) => {
     assert.equal(room.game.turn, i);
     assert.equal(state(i).game.turn, 0);
-    send(i, 'move', {action, amount});
+    send(i, 'move', { action, amount });
   };
-  move(3,'call');
-  move(4,'fold');
-  move(5,'raise', 301);
-  move(0,'call');
-  move(1,'fold');
-  move(2,'call');
-  assert.equal(Rooms.restore(state(3).game).cost,201);
-  move(3,'call');
-  assert.equal(room.game.round,1);
+  move(3, 'call');
+  move(4, 'fold');
+  move(5, 'raise', 301);
+  move(0, 'call');
+  move(1, 'fold');
+  move(2, 'call');
+  assert.equal(Rooms.restore(state(3).game).cost, 201);
+  move(3, 'call');
+  assert.equal(room.game.round, 1);
   assert.equal(room.game.pot, 1254);
-  move(2,'raise',1699);
-  move(3,'call');
-  move(5,'fold');
-  move(0,'call');
+  move(2, 'raise', 1699);
+  move(3, 'call');
+  move(5, 'fold');
+  move(0, 'call');
   const view = state(0).game;
   assert.equal(view.turn, -1);
-  assert.equal(view.board.length,5);
-  assert.deepEqual(view.out, [false,true,false,false,true,true]);
-  for (const i of [1,4,5]) assert.deepEqual(view.hands[i],[null,null]);
-  assert.equal(view.deltas[5],-301);
-  assert.equal(view.deltas[1],-50);
-  assert.equal(view.deltas.reduce((a,b)=>a+b),0);
-  for(const i of [0,2,3]) assert.deepEqual(view.hands[i],state(i).game.hands[0]);
-  people.forEach((m,i)=>{
-    assert.equal(m.score,view.deltas[i]);
-    send(i,'ready');
+  assert.equal(view.board.length, 5);
+  assert.deepEqual(view.out, [false, true, false, false, true, true]);
+  for (const i of [1, 4, 5]) assert.deepEqual(view.hands[i], [null, null]);
+  assert.equal(view.deltas[5], -301);
+  assert.equal(view.deltas[1], -50);
+  assert.equal(
+    view.deltas.reduce((a, b) => a + b),
+    0
+  );
+  for (const i of [0, 2, 3]) assert.deepEqual(view.hands[i], state(i).game.hands[0]);
+  people.forEach((m, i) => {
+    assert.equal(m.score, view.deltas[i]);
+    send(i, 'ready');
   });
-  assert.equal(room.game.button,1);
-  assert.equal(room.game.turn,4);
-  assert.deepEqual(state(4).game.bets,[0,0,0,0,50,100]);
+  assert.equal(room.game.button, 1);
+  assert.equal(room.game.turn, 4);
+  assert.deepEqual(state(4).game.bets, [0, 0, 0, 0, 50, 100]);
 });
 
-test('a board-only poker split distributes odd chips in position and accounts for folded blinds', t => {
-  const {room,send,state} = table(t,'poker',4);
-  send(0,'start');
+test('a board-only poker split distributes odd chips in position and accounts for folded blinds', (t) => {
+  const { room, send, state } = table(t, 'poker', 4);
+  send(0, 'start');
   // The five spades on the board form a royal flush.
-  room.game.deck = [28,32,36,40,44];
-  room.game.hands = [[0,1],[2,3],[4,5],[6,7]];
-  send(3,'move',{action:'call'});
-  send(0,'move',{action:'call'});
-  send(1,'move',{action:'fold'});
-  for(let n=0;n<10;n++) room.timeout();
-  assert.equal(room.game.turn,-1);
-  assert.deepEqual(state(0).game.winners,[2,3,0]);
-  assert.deepEqual(state(0).game.deltas,[16,-50,17,17]);
-  assert.deepEqual(state(3).game.deltas,[17,16,-50,17]);
+  room.game.deck = [28, 32, 36, 40, 44];
+  room.game.hands = [
+    [0, 1],
+    [2, 3],
+    [4, 5],
+    [6, 7],
+  ];
+  send(3, 'move', { action: 'call' });
+  send(0, 'move', { action: 'call' });
+  send(1, 'move', { action: 'fold' });
+  for (let n = 0; n < 10; n++) room.timeout();
+  assert.equal(room.game.turn, -1);
+  assert.deepEqual(state(0).game.winners, [2, 3, 0]);
+  assert.deepEqual(state(0).game.deltas, [16, -50, 17, 17]);
+  assert.deepEqual(state(3).game.deltas, [17, 16, -50, 17]);
 });
 
-test('multi-seat Xì dách compares every hand with the banker, including after busts', t => {
-  const {room,state,send}=table(t,'xidach',6);
+test('multi-seat Xì dách compares every hand with the banker, including after busts', (t) => {
+  const { room, state, send } = table(t, 'xidach', 6);
   // 17, 19, 15, 18, natural, then a banker at 16. Third player busts.
-  const deck=[20,24,25,28,8,29,21,30,44,31,22,23,32,48].reverse();
-  room.game = new Duel(100,0,deck,6);
+  const deck = [20, 24, 25, 28, 8, 29, 21, 30, 44, 31, 22, 23, 32, 48].reverse();
+  room.game = new Duel(100, 0, deck, 6);
   room.advance();
-  send(0,'move',{action:'stand'});
-  send(1,'move',{action:'stand'});
-  send(2,'move',{action:'hit'});
-  send(3,'move',{action:'stand'});
-  assert.equal(room.game.turn,5);
-  assert.equal(state(5).game.banker,0);
-  assert.equal(Rooms.restore(state(5).game).canStand,false);
-  assert.deepEqual(state(5).game.hands[3],[null,null,null]);
-  send(5,'move',{action:'stand'});
-  assert.equal(state(5).type,'error');
+  send(0, 'move', { action: 'stand' });
+  send(1, 'move', { action: 'stand' });
+  send(2, 'move', { action: 'hit' });
+  send(3, 'move', { action: 'stand' });
+  assert.equal(room.game.turn, 5);
+  assert.equal(state(5).game.banker, 0);
+  assert.equal(Rooms.restore(state(5).game).canStand, false);
+  assert.deepEqual(state(5).game.hands[3], [null, null, null]);
+  send(5, 'move', { action: 'stand' });
+  assert.equal(state(5).type, 'error');
   room.timeout();
-  assert.equal(room.game.turn,-1);
-  assert.deepEqual(state(0).game.deltas,[-100,100,-100,0,100,0]);
-  assert.equal(points(state(5).game.hands[0]).total,18);
-  assert.equal(state(5).members[4].wins,1);
+  assert.equal(room.game.turn, -1);
+  assert.deepEqual(state(0).game.deltas, [-100, 100, -100, 0, 100, 0]);
+  assert.equal(points(state(5).game.hands[0]).total, 18);
+  assert.equal(state(5).members[4].wins, 1);
 });
 
-test('only a waiting Tiến lên host can choose per-card scoring and it persists across deals', t=>{
-  const {room,send,state,people}=table(t,'tienlen',4);
-  send(1,'mode',{mode:'count'});
-  assert.equal(state(1).type,'error');
-  assert.equal(room.mode,'round');
-  send(0,'mode',{mode:'count'});
-  send(0,'start');
-  send(0,'mode',{mode:'round'});
-  assert.equal(state(0).type,'error');
-  const g=room.game;
-  g.hands=[[1,2,3],[0],[4,5],Array.from({length:13},(_,i)=>i+6)];
-  g.turn=1;
-  send(1,'move',{action:'play',hand:[0]});
-  assert.deepEqual(state(0).game.deltas,[-300,1800,-200,-1300]);
-  assert.equal(state(1).game.delta,1800);
-  assert.equal(state(0).members[1].wins,1);
-  people.forEach((_,i)=>send(i,'ready'));
-  assert.equal(room.game.mode,'count');
-  assert.equal(state(1).game.turn,0);
-  assert.equal(state(1).members[1].score,1800);
+test('only a waiting Tiến lên host can choose per-card scoring and it persists across deals', (t) => {
+  const { room, send, state, people } = table(t, 'tienlen', 4);
+  send(1, 'mode', { mode: 'count' });
+  assert.equal(state(1).type, 'error');
+  assert.equal(room.mode, 'round');
+  send(0, 'mode', { mode: 'count' });
+  send(0, 'start');
+  send(0, 'mode', { mode: 'round' });
+  assert.equal(state(0).type, 'error');
+  const g = room.game;
+  g.hands = [[1, 2, 3], [0], [4, 5], Array.from({ length: 13 }, (_, i) => i + 6)];
+  g.turn = 1;
+  send(1, 'move', { action: 'play', hand: [0] });
+  assert.deepEqual(state(0).game.deltas, [-300, 1800, -200, -1300]);
+  assert.equal(state(1).game.delta, 1800);
+  assert.equal(state(0).members[1].wins, 1);
+  people.forEach((_, i) => send(i, 'ready'));
+  assert.equal(room.game.mode, 'count');
+  assert.equal(state(1).game.turn, 0);
+  assert.equal(state(1).members[1].score, 1800);
 });
 
-for (const id of ['taixiu','baucua']) {
-  test(id+' accepts simultaneous sealed bets once, rolls once, and skips unconfirmed players',t=>{
-    const {room,state,send,people}=table(t,id,6);
-    send(0,'start');
-    const revision=room.revision;
-    const deadline=room.deadline;
-    const bet=id==='taixiu'?[1,0]:[0,2,0,1,0,0];
-    for(const n of [-1,11,1.25,'1',null]){
-      send(0,'move',{action:'bet',bet:[n,...bet.slice(1)]});
-      assert.equal(state(0).type,'error');
+for (const id of ['taixiu', 'baucua']) {
+  test(id + ' accepts simultaneous sealed bets once, rolls once, and skips unconfirmed players', (t) => {
+    const { room, state, send, people } = table(t, id, 6);
+    send(0, 'start');
+    const revision = room.revision;
+    const deadline = room.deadline;
+    const bet = id === 'taixiu' ? [1, 0] : [0, 2, 0, 1, 0, 0];
+    for (const n of [-1, 11, 1.25, '1', null]) {
+      send(0, 'move', { action: 'bet', bet: [n, ...bet.slice(1)] });
+      assert.equal(state(0).type, 'error');
     }
-    const place = i=>send(i,'move',{action:'bet',bet,revision});
+    const place = (i) => send(i, 'move', { action: 'bet', bet, revision });
     place(0);
-    assert.equal(state(1).game.dice,undefined);
-    assert.equal(state(1).game.locked[5],true);
-    assert.equal(state(1).game.bets[5],null);
-    assert.deepEqual(state(0).game.bets[0],bet);
+    assert.equal(state(1).game.dice, undefined);
+    assert.equal(state(1).game.locked[5], true);
+    assert.equal(state(1).game.bets[5], null);
+    assert.deepEqual(state(0).game.bets[0], bet);
     place(0);
-    assert.equal(state(0).type,'error');
-    assert.equal(room.deadline,deadline);
-    for(let i=1;i<6;i++) place(i);
-    assert.equal(room.game.turn,-1);
-    const roll=state(0).game.dice;
-    assert.equal(roll.length,3);
-    people.forEach((m,i)=>{
-      assert.deepEqual(state(i).game.dice,roll);
-      assert.equal(m.score,room.game.delta);
+    assert.equal(state(0).type, 'error');
+    assert.equal(room.deadline, deadline);
+    for (let i = 1; i < 6; i++) place(i);
+    assert.equal(room.game.turn, -1);
+    const roll = state(0).game.dice;
+    assert.equal(roll.length, 3);
+    people.forEach((m, i) => {
+      assert.deepEqual(state(i).game.dice, roll);
+      assert.equal(m.score, room.game.delta);
     });
     place(0);
-    assert.equal(state(0).type,'error');
-    people.forEach((_,i)=>send(i,'ready'));
+    assert.equal(state(0).type, 'error');
+    people.forEach((_, i) => send(i, 'ready'));
     place(0);
-    assert.equal(state(0).type,'error');
-    send(1,'move',{action:'bet',bet});
+    assert.equal(state(0).type, 'error');
+    send(1, 'move', { action: 'bet', bet });
     room.timeout();
-    assert.equal(state(0).game.turn,-1);
-    assert.equal(state(0).game.delta,0);
-    assert.equal(state(1).game.bets[0].length,bet.length);
+    assert.equal(state(0).game.turn, -1);
+    assert.equal(state(0).game.delta, 0);
+    assert.equal(state(1).game.bets[0].length, bet.length);
   });
 }

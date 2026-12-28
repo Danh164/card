@@ -29,7 +29,8 @@ const Rooms = ((cards) => {
           typeof m.name === 'string' &&
           m.name.length <= 18 &&
           [0, 1, 2, 3].includes(m.avatar) &&
-          Number.isSafeInteger(m.score) && Number.isSafeInteger(m.wins)
+          Number.isSafeInteger(m.score) &&
+          Number.isSafeInteger(m.wins)
       )
     )
       return false;
@@ -40,11 +41,19 @@ const Rooms = ((cards) => {
     const list = (v, max, check) => Array.isArray(v) && v.length <= max && v.every(check);
     const perSeat = (v, check) => list(v, members.length, check) && v.length === members.length;
     if (g.id !== id || g.stake !== 100 || members.length < 2) return false;
-    if (g.turn === -1 ? !Number.isInteger(g.delta) || !perSeat(g.deltas, Number.isSafeInteger) : !seat(g.turn)) return false;
+    if (
+      g.turn === -1 ? !Number.isInteger(g.delta) || !perSeat(g.deltas, Number.isSafeInteger) : !seat(g.turn)
+    )
+      return false;
     if (cards.isDice(id)) {
-      return perSeat(g.bets, (bet) => bet === null || cards.Dice.validBet(id, bet)) &&
+      return (
+        perSeat(g.bets, (bet) => bet === null || cards.Dice.validBet(id, bet)) &&
         perSeat(g.locked, (x) => typeof x === 'boolean') &&
-        (g.turn === 0 || (g.turn === -1 && list(g.dice, 3, (n) => Number.isInteger(n) && n >= 1 && n <= 6) && g.dice.length === 3));
+        ((g.turn === 0 && g.dice === undefined) ||
+          (g.turn === -1 &&
+            list(g.dice, 3, (n) => Number.isInteger(n) && n >= 1 && n <= 6) &&
+            g.dice.length === 3))
+      );
     }
     if (
       !Array.isArray(g.hands) ||
@@ -69,7 +78,8 @@ const Rooms = ((cards) => {
     }
     if (id === 'tienlen')
       return (
-        g.mode === mode && list(g.passed, 4, seat) &&
+        g.mode === mode &&
+        list(g.passed, 4, seat) &&
         (!g.table || (seat(g.owner) && list(g.table.cards, 13, card) && typeof g.table.name === 'string'))
       );
     return g.banker === null || seat(g.banker);
@@ -91,8 +101,12 @@ const Rooms = ((cards) => {
     };
     if (cards.isDice(g.id)) {
       const bets = rotate(g.bets);
-      return { ...state, locked: bets.map(Boolean), dice: g.dice,
-        bets: bets.map((bet, i) => i === 0 || g.turn < 0 ? bet : null) };
+      return {
+        ...state,
+        locked: bets.map(Boolean),
+        dice: g.dice,
+        bets: bets.map((bet, i) => (i === 0 || g.turn < 0 ? bet : null)),
+      };
     }
     const out = g.out && rotate(g.out);
     state.hands = rotate(g.hands).map((hand, i) =>
@@ -120,14 +134,16 @@ const Rooms = ((cards) => {
         owner: relative(g.owner),
         passed: [...g.passed].map(relative),
       });
-    } else Object.assign(state, {hidden: g.hidden, banker: relative(g.banker)});
+    } else Object.assign(state, { hidden: g.hidden, banker: relative(g.banker) });
     return state;
   }
 
   // Only the methods that read the visible table (labels, legal moves and hints)
   // are used on the client. No constructor runs, so no new cards are dealt.
   function restore(data) {
-    const model = cards.isDice(data.id) ? cards.Dice : { poker: cards.Poker, xidach: cards.XiDach, tienlen: cards.TienLen }[data.id];
+    const model = cards.isDice(data.id)
+      ? cards.Dice
+      : { poker: cards.Poker, xidach: cards.XiDach, tienlen: cards.TienLen }[data.id];
     const game = Object.create(model.prototype, Object.getOwnPropertyDescriptors(data));
     if (data.id === 'tienlen') game.passed = new Set(data.passed);
     return game;
@@ -153,7 +169,8 @@ const Rooms = ((cards) => {
         return;
       }
       let avatar = person.avatar;
-      while (this.members.length < 4 && this.members.some((m) => m.avatar === avatar)) avatar = (avatar + 1) % 4;
+      while (this.members.length < 4 && this.members.some((m) => m.avatar === avatar))
+        avatar = (avatar + 1) % 4;
       const base = person.name.trim().slice(0, 18) || 'Người chơi';
       let name = base;
       for (let n = 2; this.members.some((m) => m.name === name); n++) name = base.slice(0, 16) + ' ' + n;
@@ -163,7 +180,13 @@ const Rooms = ((cards) => {
       return member;
     }
     broadcast(note = '') {
-      const members = this.members.map(({ name, avatar, score, wins, ready }) => ({ name, avatar, score, wins, ready }));
+      const members = this.members.map(({ name, avatar, score, wins, ready }) => ({
+        name,
+        avatar,
+        score,
+        wins,
+        ready,
+      }));
       this.members.forEach((m, me) =>
         m.send({
           type: 'state',
@@ -198,7 +221,8 @@ const Rooms = ((cards) => {
       const stake = 100;
       const previous = this.game;
       const count = this.members.length;
-      if (this.id === 'poker') this.game = new cards.Poker(stake, stake * 20, this.round % count, undefined, count);
+      if (this.id === 'poker')
+        this.game = new cards.Poker(stake, stake * 20, this.round % count, undefined, count);
       if (this.id === 'xidach') this.game = new cards.Duel(stake, this.round % count, undefined, count);
       if (cards.isDice(this.id)) this.game = new cards.Dice(this.id, stake, count);
       if (this.id === 'tienlen')
@@ -234,6 +258,7 @@ const Rooms = ((cards) => {
         return this.broadcast();
       }
       if (msg.type !== 'move' || !g || g.turn < 0) return fail();
+      if (Date.now() >= this.deadline) return this.timeout();
       // Concurrent bets share one revision and deadline until the roll.
       if (cards.isDice(g.id)) {
         if (msg.action !== 'bet' || !g.place(i, msg.bet)) return fail();
@@ -261,7 +286,8 @@ const Rooms = ((cards) => {
         if (!['raise', 'fold', 'call'].includes(action)) return fail();
         g.play(action, amount);
       } else {
-        if (action !== 'hit' && !(action === 'stand' && cards.points(g.hands[i]).total >= g.minimum)) return fail();
+        if (action !== 'hit' && !(action === 'stand' && cards.points(g.hands[i]).total >= g.minimum))
+          return fail();
         g.play(action);
       }
       this.advance();

@@ -17,12 +17,15 @@ Tên đăng nhập, tên hiển thị, ảnh đại diện và trạng thái onl
 
 1. Chọn **Chơi online**, chọn trò rồi nhấn **Tạo phòng** và nhập tên.
 2. Gửi mã phòng 6 ký tự cho bạn bè. Người cùng chơi mở game, chọn **Nhập mã** rồi **Vào phòng**. Khi chơi trên web, nút **Sao chép link** tạo liên kết điền sẵn mã.
-3. Chủ phòng chọn **Bắt đầu**. Xì dách và Poker cần 2 người. Tiến lên cần từ 2 đến 4 người, mỗi người nhận 13 lá.
-4. Chạm biểu tượng mặt cười để gửi biểu cảm. Chạm mã phòng để xem bảng điểm. Khi mọi người cùng chọn **Chơi tiếp**, ván mới bắt đầu.
+3. Xì dách, Poker, Tài xỉu và Bầu cua nhận 2–6 người. Tiến lên nhận 2–4 người. Với Tiến lên, chủ phòng chọn **Theo ván** hoặc **Đếm lá** trong phòng chờ rồi bấm **Bắt đầu**.
+4. Chạm biểu tượng mặt cười để gửi biểu cảm. Chạm mã phòng để xem tổng điểm và số ván thắng. Bấm **Chi tiết** khi kết thúc để xem kết quả từng ghế. Khi mọi người cùng chọn **Chơi tiếp**, ván mới bắt đầu.
 
-Mỗi lượt có 30 giây. Hết giờ, Xì dách tự rút đến ít nhất 16 điểm rồi dằn nếu có thể. Người thứ hai vẫn chơi hết lượt nếu người đi trước quắc. Nếu cả hai cùng quắc thì hòa. Poker tự xem hoặc bỏ bài nếu cần theo. Tiến lên tự bỏ lượt hoặc đánh lá nhỏ nhất khi mở vòng.
+Mỗi lượt chơi bài có 30 giây. Điểm online chỉ tính trong phòng, tách khỏi ví xu và thành tích chơi với máy. Tất cả đều là điểm ảo.
 
-Điểm online chỉ tính trong phòng, tách khỏi ví xu và thành tích chơi với máy. Xì dách và Tiến lên tính 100 điểm mỗi người thua. Poker cho mỗi bên 2.000 điểm để cược trong một ván. Tất cả đều là điểm ảo.
+- **Xì dách** giữ luật đấu tay đôi khi có 2 người. Từ 3 người, vị trí nhà cái luân phiên sau mỗi ván. Cái đi cuối và so bài với từng người, mỗi cửa 100 điểm. Người chơi dằn từ 16, cái từ 17. Hết giờ, máy rút đến khi được dằn hoặc đủ 5 lá. Người khác quắc vẫn phải chờ cái chơi xong. Cùng quắc thì hòa.
+- **Poker** bắt đầu mỗi ván với 2.000 điểm mỗi ghế. Cược nhỏ 50 và cược lớn 100. Hết giờ, máy tự xem nếu có thể hoặc bỏ bài. Những người đồng hạng cao nhất chia tổng cược, điểm dư chia theo thứ tự từ sau ghế D. Bài của người đã bỏ luôn được giữ kín.
+- **Tiến lên** chia 13 lá mỗi người. Người hết bài đầu tiên được ghi một ván thắng. Theo ván, mỗi người thua trả 100 điểm. Đếm lá, mỗi người thua trả 100 điểm cho mỗi lá còn lại. Ví dụ còn 2, 4, 7 lá thì ba người trả 200, 400, 700 điểm và người về nhất nhận 1.300 điểm. Hết giờ, máy tự bỏ lượt hoặc đánh lá nhỏ nhất khi mở vòng.
+- **Tài xỉu và Bầu cua** cho cả bàn 30 giây để đặt cùng lúc. Mỗi phỉnh 100 điểm. Nhấn **Chốt cược** để xác nhận. Khi tất cả đã chốt hoặc hết giờ, cả phòng nhận chung một kết quả. Cược của người khác được giữ kín đến lúc đó. Ai chưa chốt được bỏ qua. Mỗi người tính điểm riêng với nhà cái ảo.
 
 Chủ phòng cần giữ trang mở. Đóng hoặc tải lại trang chủ phòng sẽ kết thúc phòng. Khi khách rời đi hoặc mất kết nối, ván hiện tại dừng và người còn lại về phòng chờ. Có thể dùng lại mã để vào khi phòng đang chờ.
 
@@ -36,7 +39,11 @@ Chủ phòng cần giữ trang mở. Đóng hoặc tải lại trang chủ phòn
 
 - **Xì dách** đấu với nhà cái. Bạn được dằn từ 16 điểm. Ngay cả khi bạn quắc, nhà cái vẫn rút đến ít nhất 17 điểm hoặc đủ 5 lá rồi mới so. Nếu cả hai cùng quắc thì hòa. Xì dách và Xì bàng được xét ngay sau khi chia.
 - **Poker Texas Hold’em** đấu tay đôi. Bạn có thể xem, theo, tố, tất tay hoặc bỏ bài. Khi so bài, năm lá tạo thành bộ thắng sáng lên.
-- **Tiến lên miền Nam** đấu với ba máy. Chạm từng lá hoặc vuốt ngang để chọn cả dãy.
+- **Tiến lên miền Nam** đấu với ba máy. Chọn **Theo ván** để mỗi người thua trả một lần mức chơi hoặc **Đếm lá** để trả theo số lá còn lại nhân mức chơi. Chạm từng lá hoặc vuốt ngang để chọn cả dãy.
+- **Tài xỉu** dùng tổng ba viên xúc xắc. Xỉu từ 4 đến 10, Tài từ 11 đến 17. Ba viên giống nhau thì cả hai cửa thua. Cửa đúng lãi bằng số xu đã đặt.
+- **Bầu cua** có sáu hình Nai, Bầu, Cua, Cá, Gà, Tôm. Đặt được nhiều ô. Mỗi lần hình xuất hiện, bạn lãi thêm một lần mức đã đặt ở ô đó. Ô không xuất hiện mất phần đã đặt.
+
+Ở hai trò xúc xắc, chạm nhiều lần để thêm phỉnh, tối đa 10 phỉnh mỗi người mỗi ván. Chọn **Hoàn tác** để rút phỉnh gần nhất, **Lắc ngay** để xem kết quả. Mỗi phỉnh bằng mức chơi trong **Cài đặt**.
 
 Để tự mở bài, bật **Cài đặt → Chạm để lật bài** trước khi vào ván Xì dách hoặc Poker với máy. Chạm từng lá úp hoặc chọn **Lật cả hai lá**. Máy sẽ đợi bạn mở xong. Mặc định và khi chơi online, hai lá đầu tự lật. Bạn có thể tắt **Chuyển động** mà vẫn giữ âm thanh.
 
@@ -46,7 +53,7 @@ Khi chơi với máy hoặc online, các lá sáng có thể tham gia một nư�
 
 Trong **Xếp bài**, chọn tăng dần, giảm dần, gom đôi, gom sảnh hoặc theo chất. Trình duyệt ghi nhớ cách xếp cho ván sau. Việc xếp bài chỉ thay đổi thứ tự hiển thị của bạn và giữ nguyên các lá đã chọn.
 
-Mỗi người bắt đầu với 10.000 xu ảo. Nhận thêm 1.000 xu mỗi ngày hoặc khi thiếu xu vào ván. Hồ sơ, xu, thành tích và 50 kết quả gần nhất được lưu trong trình duyệt nếu được phép. Các địa chỉ web hoặc tệp khác nhau có thể lưu dữ liệu riêng.
+Mỗi người bắt đầu với 10.000 xu ảo. Nhận thêm 1.000 xu mỗi ngày hoặc bổ sung miễn phí khi thiếu xu vào ván. Chơi đếm lá cần đủ xu cho tối đa 13 lá. Hồ sơ, xu, thành tích và 50 kết quả gần nhất được lưu trong trình duyệt nếu được phép. Các địa chỉ web hoặc tệp khác nhau có thể lưu dữ liệu riêng.
 
 Mở **Hướng dẫn** hoặc nút ⓘ ở bàn để xem luật theo chế độ. Trong **Cài đặt** có công tắc âm thanh tổng, nhạc nền, hiệu ứng âm thanh và chuyển động. Khi chơi với máy, bạn còn có thể đổi tốc độ và mức xu cho ván sau.
 

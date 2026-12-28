@@ -5,7 +5,7 @@ const dialog = document.querySelector('#dialog');
 const games = {
   xidach: ['Xì dách', 'Đấu với nhà cái'],
   poker: ['Poker', 'Texas Hold’em'],
-  tienlen: ['Tiến lên', 'Miền Nam'],
+  tienlen: ['Tiến lên', 'Theo ván · Đếm lá'],
   taixiu: ['Tài xỉu', 'Ba viên xúc xắc'],
   baucua: ['Bầu cua', 'Sáu linh vật'],
 };
@@ -767,7 +767,8 @@ function showAwards() {
   const wins = Object.values(profile.wins).reduce((a, b) => a + b, 0);
   const rows = [
     ['Ván đầu tiên', profile.played, 1, 'Hoàn thành 1 ván bất kỳ'],
-    ['Đủ bộ', Object.values(profile.wins).filter(Boolean).length, 5, 'Thắng cả 5 trò chơi'],
+    ['Đủ bộ', ['xidach', 'poker', 'tienlen'].filter(id => profile.wins[id]).length, 3, 'Thắng cả 3 trò chơi bài'],
+    ['Tay lắc may mắn', ['taixiu', 'baucua'].filter(id => profile.wins[id]).length, 2, 'Thắng cả Tài xỉu và Bầu cua'],
     ['Tay bài cừ khôi', wins, 10, 'Thắng tổng cộng 10 ván'],
     ['Cao thủ', wins, 50, 'Thắng tổng cộng 50 ván'],
   ];

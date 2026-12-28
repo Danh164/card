@@ -31,7 +31,15 @@ test('shuffled deck contains the 52 different cards', () => {
 });
 
 test('Xì dách ranks special hands and minimizes excess when counting aces', () => {
-  const descending = ['As Ac', 'Ah 10h', '2s 2c 3s 3h 4s', '2d 3h 4c 5s 6h', 'As 5s 5d', 'Qc 9s', 'Jd 5d 7s'];
+  const descending = [
+    'As Ac',
+    'Ah 10h',
+    '2s 2c 3s 3h 4s',
+    '2d 3h 4c 5s 6h',
+    'As 5s 5d',
+    'Qc 9s',
+    'Jd 5d 7s',
+  ];
   const scores = descending.map((s) => points(cards(s)).score);
   assert.ok(scores.slice(1).every((n, i) => n < scores[i]));
   assert.equal(points(cards('As 5h 6s')).total, 21);
@@ -221,7 +229,10 @@ test('Tiến lên suggestions observe straight length, high suits and bombs', ()
   g.table = move('4d 5s 6d');
   assert.deepEqual(guideSelection(g.options(), cards('4s')).next, new Set(cards('5c 5d 6h')));
   g.table = move('2h');
-  assert.deepEqual(guideSelection(g.options(), cards('5c')).suggestions[0].cards, cards('4s 4c 5c 5d 6s 6h'));
+  assert.deepEqual(
+    guideSelection(g.options(), cards('5c')).suggestions[0].cards,
+    cards('4s 4c 5c 5d 6s 6h')
+  );
   g.table = move('2h 2d');
   assert.deepEqual(guideSelection(g.options(), []).next, new Set(cards('8s 8c 8d 8h')));
 });
@@ -268,26 +279,29 @@ test('poker highlights exactly a best five at showdown, including a shared board
   }
 });
 
-test('Tài xỉu counts every possible roll, including all six losing triples',()=>{
-  const {diceRates}=require('../games');
-  const totals=[0,0,0];
-  for(let i=1;i<=6;i++) for(let j=1;j<=6;j++) for(let k=1;k<=6;k++) {
-    const rates=diceRates('taixiu',[i,j,k]);
-    if (rates[0]===1) totals[0]++;
-    else if (rates[1]===1) totals[1]++;
-    else totals[2]++;
-    assert.deepEqual(rates, i===j && i===k?[-1,-1]:i+j+k>10?[1,-1]:[-1,1]);
-  }
-  assert.deepEqual(totals,[105,105,6]);
+test('Tài xỉu counts every possible roll, including all six losing triples', () => {
+  const { diceRates } = require('../games');
+  const totals = [0, 0, 0];
+  for (let i = 1; i <= 6; i++)
+    for (let j = 1; j <= 6; j++)
+      for (let k = 1; k <= 6; k++) {
+        const rates = diceRates('taixiu', [i, j, k]);
+        if (rates[0] === 1) totals[0]++;
+        else if (rates[1] === 1) totals[1]++;
+        else totals[2]++;
+        assert.deepEqual(rates, i === j && i === k ? [-1, -1] : i + j + k > 10 ? [1, -1] : [-1, 1]);
+      }
+  assert.deepEqual(totals, [105, 105, 6]);
 });
-test('Bầu cua pays repeated symbols, deducts misses and enforces the chip cap',()=>{
-  const {diceRates,Dice}=require('../games');
-  assert.deepEqual(diceRates('baucua',[3,3,5]),[-1,-1,2,-1,1,-1]);
-  assert.deepEqual(diceRates('baucua',[2,2,2]),[-1,3,-1,-1,-1,-1]);
-  for(const bad of [[],[1,0],[0,0,0,0,0,0],[1,2,3,4,1,0],null]) assert.equal(Dice.validBet('baucua',bad),false);
-  const g=new Dice('baucua',500);
-  assert.equal(g.place(0,[1,1,1,1,1,5]),true);
-  const result=diceRates(g.id,g.dice).reduce((sum,n,i)=>sum+n*g.bets[0][i],0);
-  assert.equal(g.delta,result*500);
-  assert.equal(g.place(0,[1,0,0,0,0,0]),false);
+test('Bầu cua pays repeated symbols, deducts misses and enforces the chip cap', () => {
+  const { diceRates, Dice } = require('../games');
+  assert.deepEqual(diceRates('baucua', [3, 3, 5]), [-1, -1, 2, -1, 1, -1]);
+  assert.deepEqual(diceRates('baucua', [2, 2, 2]), [-1, 3, -1, -1, -1, -1]);
+  for (const bad of [[], [1, 0], [0, 0, 0, 0, 0, 0], [1, 2, 3, 4, 1, 0], null])
+    assert.equal(Dice.validBet('baucua', bad), false);
+  const g = new Dice('baucua', 500);
+  assert.equal(g.place(0, [1, 1, 1, 1, 1, 5]), true);
+  const result = diceRates(g.id, g.dice).reduce((sum, n, i) => sum + n * g.bets[0][i], 0);
+  assert.equal(g.delta, result * 500);
+  assert.equal(g.place(0, [1, 0, 0, 0, 0, 0]), false);
 });

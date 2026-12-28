@@ -81,8 +81,9 @@ const Cards = (() => {
       super(stake, deck);
       while (this.hands.length < count) this.hands.push([deck.pop(), deck.pop()]);
       this.banker = count > 2 ? (first + count - 1) % count : null;
-      this.queue = Array.from({ length: count }, (_, i) => (i + first) % count)
-        .filter((i) => points(this.hands[i]).score < 90);
+      this.queue = Array.from({ length: count }, (_, i) => (i + first) % count).filter(
+        (i) => points(this.hands[i]).score < 90
+      );
       if (this.queue.length <= 1 || (count > 2 && !this.queue.includes(this.banker))) this.finish();
       else this.turn = this.queue.shift();
     }
@@ -297,18 +298,21 @@ const Cards = (() => {
     }
     finish() {
       // Walk clockwise from the button to assign any odd chips in a split pot.
-      const live = this.hands.map((_, i) => (this.button + 1 + i) % this.hands.length)
+      const live = this.hands
+        .map((_, i) => (this.button + 1 + i) % this.hands.length)
         .filter((i) => !this.out[i]);
       this.winners = live;
       if (live.length > 1) {
         const scores = this.hands.map((hand) => evaluate(hand.concat(this.board)));
-        const best = live.reduce((a, b) => compare(scores[a], scores[b]) < 0 ? b : a);
+        const best = live.reduce((a, b) => (compare(scores[a], scores[b]) < 0 ? b : a));
         this.winners = live.filter((i) => compare(scores[i], scores[best]) === 0);
       }
       this.deltas = this.paid.map((n) => 0 - n);
       const share = Math.floor(this.pot / this.winners.length);
       const extra = this.pot % this.winners.length;
-      this.winners.forEach((i, j) => { this.deltas[i] += share + (j < extra ? 1 : 0); });
+      this.winners.forEach((i, j) => {
+        this.deltas[i] += share + (j < extra ? 1 : 0);
+      });
       this.delta = this.deltas[0];
       this.turn = -1;
     }
@@ -514,7 +518,7 @@ const Cards = (() => {
     const byte = new Uint8Array(1);
     do crypto.getRandomValues(byte);
     while (byte[0] >= 252);
-    return byte[0] % 6 + 1;
+    return (byte[0] % 6) + 1;
   }
   function diceRates(id, dice) {
     if (id === 'baucua') {
@@ -531,9 +535,13 @@ const Cards = (() => {
       this.turn = 0;
     }
     static validBet(id, bet) {
-      return Array.isArray(bet) && bet.length === (id === 'taixiu' ? 2 : 6) &&
+      return (
+        Array.isArray(bet) &&
+        bet.length === (id === 'taixiu' ? 2 : 6) &&
         bet.every((n) => Number.isInteger(n) && n >= 0 && n <= 10) &&
-        bet.some(Boolean) && bet.reduce((a,b) => a + b, 0) <= 10;
+        bet.some(Boolean) &&
+        bet.reduce((a, b) => a + b, 0) <= 10
+      );
     }
     place(i, bet) {
       if (this.turn < 0 || this.bets[i] !== null || !Dice.validBet(this.id, bet)) return false;
@@ -543,10 +551,11 @@ const Cards = (() => {
     }
     finish() {
       if (this.turn < 0) return;
-      this.dice = Array.from({length: 3}, rollDie);
+      this.dice = Array.from({ length: 3 }, rollDie);
       const rates = diceRates(this.id, this.dice);
       this.deltas = this.bets.map((bet) =>
-        bet ? bet.reduce((sum, n, i) => sum + n * rates[i], 0) * this.stake : 0);
+        bet ? bet.reduce((sum, n, i) => sum + n * rates[i], 0) * this.stake : 0
+      );
       this.delta = this.deltas[0];
       this.turn = -1;
     }
