@@ -432,6 +432,7 @@ const tableFX = (() => {
     );
     if (delay)
       animate(main.querySelector('.actions'), [{ visibility: 'hidden' }, { visibility: 'hidden' }], delay);
+    coverUntil(main.querySelector('.details'), delay, 180);
     coverUntil(main.querySelector('.actions'), delay, 180);
   }
   function play(before, initial) {
@@ -450,6 +451,9 @@ const tableFX = (() => {
     if (length > 0 && game.id !== 'tienlen' && (initial || now.faces.size !== before?.faces.size)) {
       for (const el of main.querySelectorAll(game.id === 'poker' ? '.hand-label b' : '.seat small')) {
         coverUntil(el, Math.max(0, length - 120), 140);
+      }
+      if (done) {
+        for (const el of main.querySelectorAll('.hand-label small')) coverUntil(el, length, 140);
       }
     }
     if (done) {

@@ -267,3 +267,27 @@ test('poker highlights exactly a best five at showdown, including a shared board
     assert.deepEqual(evaluate(five), evaluate(seven));
   }
 });
+
+test('Tài xỉu counts every possible roll, including all six losing triples',()=>{
+  const {diceRates}=require('../games');
+  const totals=[0,0,0];
+  for(let i=1;i<=6;i++) for(let j=1;j<=6;j++) for(let k=1;k<=6;k++) {
+    const rates=diceRates('taixiu',[i,j,k]);
+    if (rates[0]===1) totals[0]++;
+    else if (rates[1]===1) totals[1]++;
+    else totals[2]++;
+    assert.deepEqual(rates, i===j && i===k?[-1,-1]:i+j+k>10?[1,-1]:[-1,1]);
+  }
+  assert.deepEqual(totals,[105,105,6]);
+});
+test('Bầu cua pays repeated symbols, deducts misses and enforces the chip cap',()=>{
+  const {diceRates,Dice}=require('../games');
+  assert.deepEqual(diceRates('baucua',[3,3,5]),[-1,-1,2,-1,1,-1]);
+  assert.deepEqual(diceRates('baucua',[2,2,2]),[-1,3,-1,-1,-1,-1]);
+  for(const bad of [[],[1,0],[0,0,0,0,0,0],[1,2,3,4,1,0],null]) assert.equal(Dice.validBet('baucua',bad),false);
+  const g=new Dice('baucua',500);
+  assert.equal(g.place(0,[1,1,1,1,1,5]),true);
+  const result=diceRates(g.id,g.dice).reduce((sum,n,i)=>sum+n*g.bets[0][i],0);
+  assert.equal(g.delta,result*500);
+  assert.equal(g.place(0,[1,0,0,0,0,0]),false);
+});

@@ -30,12 +30,16 @@
 }
 @media (max-width:760px) and (min-height:541px), (max-width:540px) {
   .lobby .covers {gap:clamp(11px, 1.6svh, 19px)}
-  .lobby .cover {height:clamp(92px,calc((100svh - 292px) / 5),157px);border-radius:18px}
+  .lobby .cover {height:clamp(82px,calc((100svh - 304px) / 5),157px);border-radius:18px}
   .lobby .cover-text {inset:8% 7% auto 39%}
   .lobby .cover-text strong {font-size:clamp(19px,min(5.8vw,2.8svh),29px)}
   .lobby .subtitle {font-size:clamp(11px,min(3.4vw,1.65svh),16px)}
   .lobby .play {left:47%;width:38%;height:26%;bottom:13%;font-size:clamp(13px,1.9svh,18px)}
-  .lobby .launch img {width:42%;height:151%;object-fit:contain;object-position:center top}
+  .lobby .launch img {
+    width:auto;height:151%;left:0;object-fit:contain;
+    mask-image:linear-gradient(90deg,black 79%,transparent 100%);
+  }
+  .lobby .shade {background:linear-gradient(90deg, transparent 30%, var(--base) 47%, color-mix(in srgb,var(--base),var(--light) 7%))}
   .lobby .dock {margin-top:19px;padding:6px 0}
   .lobby .modes {margin-bottom:15px}
   .lobby .cover .info {width:23px;min-width:0;top:6px;right:6px}
@@ -110,7 +114,7 @@
 .folded .hand,.folded .seat {opacity:.48}
 .crowded .bank,.crowded .shoe {top:55%;width:var(--cw)}
 .crowded .shoe {left:6%}
-.crowded .bank {right:6%}
+.crowded .bank {left:94%}
 .crowded .mine .hand-label {min-width:0}
 @media (max-width:760px) and (min-height:541px), (max-width:540px) {
   .room.crowded {--cw:min(14.5vw,8.9svh);padding:12px 0}
@@ -128,15 +132,17 @@
   .room.crowded .felt {padding:11px 2%;height:clamp(380px,calc(100svh - 230px),760px)}
   .room.crowded .mine {gap:6px}
   .crowded.poker .bank,.crowded.poker .shoe {opacity:0}
+  .crowded.xidach .shoe {left:14%;width:calc(var(--cw)*.81)}
+  .crowded.xidach .bank {left:86%}
   .room.crowded .middle {gap:6px}
   .crowded .pot {gap:7px}
   .crowded .pot .stake {padding:2px 9px}
   .crowded .opponents .seat b:has(em) .seat-name {max-width:10vw}
 }
 @media (max-width:760px) and (max-height:680px) and (min-height:541px) {
-  .room.crowded {--cw:min(13vw,7.8svh)}
+  .room.crowded {--cw:min(12vw,7svh)}
   .room.crowded .felt {height:calc(100svh - 186px);padding:6px 2%}
-  .crowded .opponents .spot,.room.crowded .opponents .hand.five {--cw:5svh}
+  .crowded .opponents .spot,.room.crowded .opponents .hand.five {--cw:4.7svh}
   .crowded .opponents .spot,.room.crowded .mine,.room.crowded .middle {gap:3px}
   .crowded .opponents .seat {font-size:11px;padding:1px 5px}
   .crowded .opponents .seat .avatar {width:1.75em}
@@ -233,6 +239,7 @@
 .dice-person {display:flex;position:relative;align-items:center;gap:7px;font-size:14px;color:#f8f4ff}
 .dice-person b {white-space:nowrap;max-width:7vw;overflow:hidden;text-overflow:ellipsis}
 .dice-person .avatar {width:30px;box-shadow:0 0 0 1px #fff7}
+.dice-person .avatar,.crowded .seat .avatar {height:auto;align-self:center}
 .dice-person.locked .avatar {box-shadow:0 0 0 2px #53ffac}
 .dice-person.locked:after {content:'✓';position:absolute;left:20px;bottom:0;font-size:11px;color:#142d34;background:#69ffb6;border-radius:50%;width:14px;line-height:14px;text-align:center}
 .dice-players .clock {position:static;flex-shrink:0;font-size:14px}
