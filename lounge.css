@@ -614,3 +614,313 @@ dialog::backdrop {
     width: 1em;
   }
 }
+
+/* Small panels stay attached to their button. Only confirmation dialogs use a backdrop. */
+.lobby-foot .desk-summary:not(:has(button)) {
+  display: none;
+}
+.lobby-foot:not(:has(.desk-summary button)) .dock {
+  width: 100%;
+}
+.lobby-foot:not(:has(.desk-summary button)) .dock button {
+  flex: 1;
+  padding: 0;
+}
+.lobby-foot:not(:has(.desk-summary button)) .badge {
+  left: calc(50% - 2.2em);
+}
+@media (max-width: 760px), (max-aspect-ratio: 6/5) {
+  .lobby-foot:not(:has(.desk-summary button)) .badge {
+    left: 60%;
+  }
+}
+dialog.attached {
+  position: fixed;
+  inset: auto;
+  z-index: 9;
+  margin: 0;
+  width: min(395px, calc(100vw - 20px));
+  max-height: min(68dvh, 650px);
+  border: 1px solid #769be298;
+  border-radius: 20px;
+  overflow: auto;
+  background: linear-gradient(150deg, #1c3665, #102347 53%, #081635);
+  box-shadow:
+    0 16px 40px #01062285,
+    0 3px 9px #01072152,
+    inset 0 1px #fff2;
+  transform-origin: var(--anchor-x) top;
+  animation: unfold 0.15s ease-out;
+  --edge-glow: radial-gradient(90px 3px at var(--anchor-x) 0, #a5f4ff, transparent);
+}
+dialog.attached.opens-up {
+  transform-origin: var(--anchor-x) bottom;
+}
+dialog.attached.wide {
+  width: min(510px, calc(100vw - 20px));
+}
+dialog.attached .modal-heading {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  margin: 0;
+  padding: 10px 13px 10px 17px;
+  background: var(--edge-glow), linear-gradient(115deg, #223e71, #172e59);
+}
+dialog.attached .modal-heading h2 {
+  font-size: 19px;
+}
+dialog.attached .modal-heading .tool {
+  width: 30px;
+  height: 30px;
+}
+dialog.attached .modal-heading .tool .ico {
+  width: 17px;
+  height: 17px;
+}
+dialog.attached .modal-content {
+  padding: 14px 17px 17px;
+}
+dialog.attached .modal-content .btn {
+  min-height: 44px;
+  height: auto;
+  padding: 10px;
+  font-size: 16px;
+}
+dialog.attached .modal-content .note {
+  margin: 9px 0;
+  font-size: 13px;
+}
+dialog.attached .modal-content .form-error:empty {
+  display: none;
+}
+dialog.attached.settings-panel {
+  width: min(316px, calc(100vw - 20px));
+}
+dialog.settings-panel .modal-content {
+  padding: 4px 16px 9px;
+}
+.settings-panel .setting {
+  font-size: 14px;
+  font-weight: 750;
+  cursor: pointer;
+  min-height: 43px;
+  padding: 7px 0;
+}
+.settings-panel .setting + .setting {
+  border-top: 1px solid #abceff1a;
+}
+.settings-panel .setting input {
+  flex: none;
+  scale: 0.87;
+  transform-origin: right center;
+}
+.settings-panel .setting:nth-child(2),
+.settings-panel .setting:nth-child(3) {
+  color: #c3d9fa;
+  padding-left: 14px;
+}
+dialog.attached.reactions-panel {
+  width: min(228px, calc(100vw - 20px));
+}
+dialog.reactions-panel .modal-heading h2 {
+  font-size: 16px;
+}
+dialog.reactions-panel .modal-content {
+  padding: 10px;
+}
+.reactions-panel .emojis {
+  gap: 6px;
+}
+.reactions-panel .emojis button {
+  height: 50px;
+  font-size: 28px;
+  border-radius: 11px;
+}
+[aria-expanded='true'][aria-controls='dialog']:is(.tool, .profile, .room-number, .social-entry) {
+  background: #23528f;
+  box-shadow: 0 0 0 2px #7ce3ff99;
+}
+@keyframes unfold {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  dialog.attached {
+    animation: none;
+  }
+}
+
+/* Stake selection is a draft until the player starts a game or creates a room. */
+dialog.stake-panel,
+dialog.room-panel {
+  width: min(350px, calc(100vw - 20px));
+}
+dialog.room-panel .modal-heading h2 {
+  font-size: 18px;
+}
+dialog.room-panel .field {
+  margin: 8px 0 0;
+  font-size: 14px;
+}
+dialog.room-panel .field input {
+  height: 40px;
+}
+dialog.room-panel .sign-link {
+  font-size: 13px;
+  margin-top: 10px;
+}
+dialog.room-panel .modal-content .note {
+  margin: 10px 0 0;
+  font-size: 12px;
+}
+.stake-picker {
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+.stake-picker legend {
+  font-size: 15px;
+  font-weight: 850;
+  padding: 0;
+}
+.stake-picker legend small {
+  color: #bdd5f4;
+  font-size: 14px;
+}
+.stake-options,
+.scoring-pick {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.stake-options {
+  margin: 13px 0 16px;
+}
+.stake-picker label {
+  position: relative;
+  flex: 1;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+.stake-picker input {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  margin: 0;
+  z-index: 1;
+}
+.stake-picker label:nth-child(1) {
+  --chip: #1c91df;
+  --rim: #073d94;
+}
+.stake-picker label:nth-child(2) {
+  --chip: #0bb797;
+  --rim: #00554e;
+}
+.stake-picker label:nth-child(3) {
+  --chip: #9354ea;
+  --rim: #4c19a8;
+}
+.stake-picker label:nth-child(4) {
+  --chip: #f3506a;
+  --rim: #9e1a45;
+}
+.stake-chip {
+  display: grid;
+  place-items: center;
+  width: clamp(50px, 15vw, 59px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at center, transparent 49%, var(--rim) 50% 52%, transparent 54%),
+    radial-gradient(circle at center, var(--chip) 34%, var(--rim) 55%, transparent 56%),
+    repeating-conic-gradient(from -10deg, #f3f7ff 0deg 20deg, var(--chip) 20deg 45deg);
+  border: 2px solid var(--chip);
+  box-shadow:
+    0 3px 0 var(--rim),
+    0 6px 10px #01061788;
+  font-size: 16px;
+  letter-spacing: -0.04em;
+  font-weight: 1000;
+  color: white;
+  text-shadow: 0 1px 2px #060d36aa;
+  transition:
+    box-shadow 0.14s,
+    transform 0.14s;
+}
+.stake-options input:checked + span {
+  transform: translateY(-2px);
+  box-shadow:
+    0 0 0 2px #081c41,
+    0 0 0 5px #ffda65,
+    0 3px 15px #ffb400a6;
+}
+.stake-picker input:focus-visible + span {
+  outline: 2px solid #86ecff;
+  outline-offset: 6px;
+}
+.scoring-pick {
+  padding: 4px;
+  background: #071736;
+  border: 1px solid #7294d359;
+  border-radius: 14px;
+  margin: 0 0 10px;
+}
+.scoring-pick span {
+  text-align: center;
+  width: 100%;
+  padding: 8px 0;
+  border-radius: 10px;
+  font-size: 14px;
+  color: #c1d0f2;
+}
+.scoring-pick input:checked + span {
+  background: linear-gradient(150deg, #3583fa, #454fe1);
+  color: #fff;
+}
+.stake-picker output {
+  display: block;
+  text-align: center;
+  color: #cee3ff;
+  font-size: 13px;
+  line-height: 1.4;
+  font-weight: 700;
+}
+.game-summary small.room-stake {
+  font-weight: 900;
+  color: #ffdf79;
+  margin-top: 3px;
+}
+@media (max-height: 610px) {
+  dialog.attached {
+    max-height: min(72dvh, calc(100dvh - 80px));
+  }
+  dialog.settings-panel .setting {
+    min-height: 38px;
+    padding: 5px 0;
+  }
+  .stake-options {
+    margin: 9px 0 12px;
+  }
+  .stake-chip {
+    width: 50px;
+    font-size: 15px;
+  }
+  dialog.stake-panel .modal-content,
+  dialog.room-panel .modal-content {
+    padding: 10px 14px 14px;
+  }
+  dialog.attached .modal-heading {
+    padding: 6px 12px;
+  }
+  .scoring-pick span {
+    padding: 6px 0;
+  }
+}

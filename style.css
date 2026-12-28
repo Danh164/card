@@ -826,7 +826,7 @@ dialog::backdrop {
     transform: translateY(10px) scale(0.98);
   }
 }
-body:has(dialog[open]) {
+body:has(dialog:modal) {
   overflow: hidden;
 }
 .modal-heading {
@@ -943,15 +943,11 @@ body:has(dialog[open]) {
 .setting input:checked:before {
   transform: translate(22px);
 }
-.setting select,
 .field input {
   padding: 8px 12px;
   background: #081232;
   border: 1px solid #526da7;
   border-radius: 12px;
-}
-.setting select {
-  cursor: pointer;
 }
 .avatars {
   display: flex;

@@ -77,11 +77,13 @@ function attach(server, filename) {
       if (session && social.seated(session.me.id))
         return send({type:'end',text:'Tài khoản này đang ở một phòng khác.'});
       if (msg?.type === 'create' && Rooms.validGame(msg.id)) {
+        if (msg.stake !== undefined && !Rooms.stakes.includes(msg.stake))
+          return send({type:'end',text:'Mức cược không hợp lệ.'});
         let code;
         do {
           code = Rooms.code();
         } while (rooms.has(code));
-        room = new Rooms.Room(msg.id, code);
+        room = new Rooms.Room(msg.id, code, msg.stake, msg.mode);
       } else if (msg?.type === 'join' && Rooms.validCode(msg.code)) room = rooms.get(msg.code);
       else if (msg?.type === 'acceptInvite') {
         room = social.inviteRoom(msg.invite,session);

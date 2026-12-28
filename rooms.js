@@ -4,6 +4,7 @@
 // browser on static hosts. Clients submit intentions, never hands or scores.
 const Rooms = ((cards) => {
   const turnTime = 30000;
+  const stakes = Object.freeze([50, 100, 200, 500]);
   const reactions = ['👏', '😎', '😂', '😮', '🔥', '❤️'];
   const validCode = (code) => typeof code === 'string' && /^[A-Z2-9]{6}$/.test(code);
   const capacity = (id) => (id === 'tienlen' ? 4 : 6);
@@ -17,7 +18,8 @@ const Rooms = ((cards) => {
   }
   // In direct rooms the owner is another browser. Only accept the shapes and
   // bounded values used by the public table before passing them to the UI.
-  function validState({ id, code, me, members, game: g, revision, round, mode }) {
+  function validState({ id, code, me, members, game: g, revision, round, mode, stake = 100 }) {
+    if (!stakes.includes(stake)) return false;
     if (!validGame(id) || !validCode(code) || !Number.isInteger(revision) || !Number.isInteger(round))
       return false;
     if (
@@ -40,7 +42,7 @@ const Rooms = ((cards) => {
     const card = (n) => Number.isInteger(n) && n >= 0 && n < 52;
     const list = (v, max, check) => Array.isArray(v) && v.length <= max && v.every(check);
     const perSeat = (v, check) => list(v, members.length, check) && v.length === members.length;
-    if (g.id !== id || g.stake !== 100 || members.length < 2) return false;
+    if (g.id !== id || g.stake !== stake || members.length < 2) return false;
     if (
       g.turn === -1 ? !Number.isInteger(g.delta) || !perSeat(g.deltas, Number.isSafeInteger) : !seat(g.turn)
     )
@@ -64,7 +66,7 @@ const Rooms = ((cards) => {
     if (id === 'poker') {
       const bets = (v) => perSeat(v, Number.isInteger);
       return (
-        g.stack === 2000 &&
+        g.stack === stake * 20 &&
         seat(g.button) &&
         [0, 1, 2, 3].includes(g.round) &&
         Number.isInteger(g.minRaise) &&
@@ -150,14 +152,16 @@ const Rooms = ((cards) => {
   }
 
   class Room {
-    constructor(id, roomCode) {
+    constructor(id, roomCode, stake = 100, mode = 'round') {
+      if (!stakes.includes(stake)) throw new RangeError('Mức cược không hợp lệ.');
+      this.stake = stake;
       this.id = id;
       this.code = roomCode;
       this.members = [];
       this.round = 0;
       this.revision = 0;
       this.game = null;
-      this.mode = 'round';
+      this.mode = id === 'tienlen' && validMode(mode) ? mode : 'round';
     }
     join(person, send) {
       if (!person || typeof person.name !== 'string' || ![0, 1, 2, 3].includes(person.avatar)) {
@@ -192,6 +196,7 @@ const Rooms = ((cards) => {
           type: 'state',
           id: this.id,
           mode: this.mode,
+          stake: this.stake,
           code: this.code,
           members,
           me,
@@ -218,7 +223,7 @@ const Rooms = ((cards) => {
       }
     }
     start() {
-      const stake = 100;
+      const stake = this.stake;
       const previous = this.game;
       const count = this.members.length;
       if (this.id === 'poker')
@@ -326,6 +331,6 @@ const Rooms = ((cards) => {
       this.broadcast(note);
     }
   }
-  return { Room, capacity, code, validCode, validGame, validState, restore, turnTime, reactions };
+  return { Room, capacity, code, validCode, validGame, validState, restore, turnTime, reactions, stakes };
 })(typeof module === 'undefined' ? Cards : require('./games.js'));
 if (typeof module !== 'undefined') module.exports = Rooms;

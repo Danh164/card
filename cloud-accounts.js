@@ -26,7 +26,7 @@ function progressOf(input) {
     !whole(input.played) ||
     !Array.isArray(input.history) ||
     input.history.length > 50 ||
-    ![50, 100, 200, 500].includes(input.stake)
+    !Rooms.stakes.includes(input.stake)
   )
     invalid();
   const saved = {
@@ -49,7 +49,7 @@ function progressOf(input) {
     if (
       Cards.isDice(id) &&
       last &&
-      [50, 100, 200, 500].includes(last.stake) &&
+      Rooms.stakes.includes(last.stake) &&
       Cards.Dice.validBet(id, last.bet)
     )
       saved.lastDiceBets[id] = { stake: last.stake, bet: last.bet };

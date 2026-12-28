@@ -23,6 +23,7 @@ function connectRoom(request, receive) {
     if (disposed || !packet) return;
     if (packet.type === 'end') return end(packet.text);
     if (packet.type === 'state') {
+      if (packet.stake === undefined) packet.stake = 100;
       if (!Rooms.validState(packet) || (request.code && request.code !== packet.code))
         return end('Dữ liệu phòng không hợp lệ.');
       opened = true;
@@ -66,7 +67,7 @@ function connectRoom(request, receive) {
     peer.on('open', () => {
       if (disposed || opened) return;
       if (host) {
-        room = new Rooms.Room(request.id, code);
+        room = new Rooms.Room(request.id, code, request.stake, request.mode);
         owner = room.join(request.person, incoming);
         send = (msg) => room.handle(owner, msg);
       } else {

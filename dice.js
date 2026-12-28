@@ -40,7 +40,7 @@ const diceTable = (() => {
     const stake = done && !online ? profile.stake : game.stake;
     const bet = last.bet.map((n) => (n * last.stake) / stake);
     if (!Cards.Dice.validBet(game.id, bet)) {
-      return notify('Đổi mức chơi về ' + money(last.stake) + ' xu để cược lại đúng số xu từng cửa.');
+      return notify('Về sảnh và chọn lại mức ' + money(last.stake) + ' xu để cược lại đúng từng cửa.');
     }
     const total = bet.reduce((a, b) => a + b, 0) * stake;
     if (!online && total > profile.coins) return notify('Không đủ xu để cược lại ' + money(total) + ' xu.');

@@ -156,6 +156,7 @@ function renderHeader() {
       <div class="tools">${tool('sound', profile.sound ? 'sound' : 'mute', profile.sound ? 'Tắt âm thanh' : 'Bật âm thanh')}${tool('settings', 'settings', 'Cài đặt')}</div>
     </div>
   </div>`;
+  positionPanel();
 }
 function lobby() {
   tableFX.stop();
@@ -226,21 +227,68 @@ function lobby() {
       ${
         onlineMode
           ? `<button data-social="open" class="quick-settings">${icon('people')}${social.me ? 'Mời bạn chơi' : 'Đăng nhập để mời bạn'}</button>`
-          : `<button class="quick-settings" data-do="settings">${coin}<span>Mức chơi <b>${money(profile.stake)} xu</b></span>${icon('down')}</button>`
+          : ''
       }
     </div></div>`;
 }
 
-function chooseTienMode() {
-  const unit = money(profile.stake);
+function stakePicker(id, room = false, preferred = profile.stake, mode = 'round') {
+  const currency = room ? 'điểm' : 'xu';
+  const selected = Rooms.stakes.includes(preferred) ? preferred : 100;
+  const chips = Rooms.stakes
+    .map(
+      (n) => `<label>
+    <input type="radio" name="stake" aria-label="${n} ${currency}" value="${n}" ${selected === n ? 'checked' : ''}>
+    <span class="stake-chip">${n}</span>
+  </label>`
+    )
+    .join('');
+  const scoring =
+    id === 'tienlen'
+      ? `<div class="scoring-pick">
+    <label><input type="radio" name="mode" value="round" ${mode !== 'count' ? 'checked' : ''}><span>Theo ván</span></label>
+    <label><input type="radio" name="mode" value="count" ${mode === 'count' ? 'checked' : ''}><span>Đếm lá</span></label>
+  </div>`
+      : '';
+  return `<fieldset class="stake-picker" data-game="${id}">
+    <legend>Mức cược <small>· ${currency}</small></legend>
+    <div class="stake-options">${chips}</div>
+    ${scoring}
+    <output aria-live="polite"></output>
+  </fieldset>`;
+}
+function updateStakeInfo() {
+  const picker = dialog.querySelector('.stake-picker');
+  if (!picker) return;
+  const { game: id } = picker.dataset;
+  const form = picker.form;
+  const room = form.id === 'room-form';
+  const stake = Number(form.elements.stake.value);
+  const unit = room ? ' điểm' : ' xu';
+  const amount = money(stake) + unit;
+  let text;
+  if (Cards.isDice(id)) text = 'Mỗi phỉnh ' + amount + ' · Tối đa 10 phỉnh';
+  else if (id === 'poker') text = 'Cược nhỏ ' + money(stake / 2) + ' · Cược lớn ' + amount;
+  else if (id === 'tienlen')
+    text =
+      form.elements.mode.value === 'count'
+        ? amount + ' mỗi lá · Tối đa ' + money(13 * stake) + unit
+        : 'Mỗi người thua trả ' + amount + ' mỗi ván';
+  else text = room ? 'Mỗi cửa ' + amount : 'Thắng hoặc thua ' + amount + ' mỗi ván';
+  picker.querySelector('output').textContent = text;
+}
+function chooseStake(id, anchor) {
+  const last = profile.lastDiceBets[id]?.stake;
   popup(
-    'Tiến lên miền Nam',
-    `<p>Chọn cách tính xu cho bàn 4 người</p>
-    <div class="mode-pick">
-      <button data-do="solo-mode" data-mode="round"><b>Theo ván</b><span>Mỗi người thua trả ${unit} xu. Về nhất nhận ${money(3 * profile.stake)} xu.</span></button>
-      <button data-do="solo-mode" data-mode="count"><b>Đếm lá</b><span>Mỗi lá còn lại mất ${unit} xu. Người về nhất nhận toàn bộ.</span></button>
-    </div><p class="note">Chỉ sử dụng xu ảo. Bấm Ván mới để tiếp tục cùng cách tính.</p>`
+    games[id][0],
+    `<form id="stake-form" data-id="${id}">
+      ${stakePicker(id, false, last ?? profile.stake)}
+      <button type="submit" class="btn gold">${icon('play')}Vào bàn</button>
+    </form>`,
+    'stake-panel',
+    anchor
   );
+  updateStakeInfo();
 }
 function start(id, replay = false, mode = replay ? game.mode : 'round') {
   document.querySelector('#toast').classList.remove('show');
@@ -563,7 +611,7 @@ function tienBreakdown(i) {
   if (!n) return 'Về nhất';
   return n + ' lá' + (game.mode === 'count' ? ' × ' + money(game.stake) : '');
 }
-function soloScores() {
+function soloScores(anchor) {
   const rows = game.hands
     .map(
       (_, i) => `<div class="member">
@@ -571,10 +619,7 @@ function soloScores() {
     <strong>${signed(game.deltas[i])} xu</strong></div>`
     )
     .join('');
-  popup(
-    'Tiến lên · ' + (game.mode === 'count' ? 'Đếm lá' : 'Theo ván'),
-    rows + button('close', 'Quay lại', 'gold')
-  );
+  popup('Tiến lên · ' + (game.mode === 'count' ? 'Đếm lá' : 'Theo ván'), rows, '', anchor);
 }
 function result() {
   const won = game.delta > 0,
@@ -697,7 +742,7 @@ function renderGame(initial = false) {
   schedule();
 }
 
-function showCoach() {
+function showCoach(anchor) {
   if (online || game?.turn !== 0 || faceDown.size) return;
   const xi = game.id === 'xidach';
   const value = xi
@@ -724,7 +769,9 @@ function showCoach() {
   popup(
     'Gợi ý tại bàn',
     `<div class="coach-meter" style="--value:${value}%"><b>${value}%</b></div>
-    <h3 class="centered">${title}</h3><p>${detail}</p><p class="note">${method}</p>${button('close', 'Tiếp tục', 'gold')}`
+    <h3 class="centered">${title}</h3><p>${detail}</p><p class="note">${method}</p>${button('close', 'Tiếp tục', 'gold')}`,
+    '',
+    anchor
   );
 }
 
@@ -840,16 +887,86 @@ const rules = {
     ],
   ],
 };
-function popup(title, content, cls = '') {
+// Keep quick controls next to their trigger, even when a new turn redraws the header.
+let panelAnchor, headerSelector;
+function positionPanel() {
+  if (!dialog.open || !panelAnchor) return;
+  if (headerSelector) panelAnchor = header.querySelector(headerSelector);
+  // Signing in from the room form redraws the lobby before returning to the form.
+  else if (!panelAnchor.isConnected && panelAnchor.dataset.do === 'start')
+    panelAnchor = main.querySelector(`.launch[data-id="${panelAnchor.dataset.id}"]`);
+  else if (!panelAnchor.isConnected && panelAnchor.dataset.do === 'join')
+    panelAnchor = main.querySelector('[data-do=join]');
+  if (!panelAnchor?.isConnected) return dialog.close();
+  panelAnchor.setAttribute('aria-expanded', 'true');
+  panelAnchor.setAttribute('aria-controls', dialog.id);
+  const target = panelAnchor.querySelector('.play') || panelAnchor;
+  const rect = target.getBoundingClientRect();
+  const gap = 9;
+  const width = document.documentElement.clientWidth;
+  const height = window.innerHeight;
+  const below = height - rect.bottom - gap * 2;
+  const above = rect.top - gap * 2;
+  const up = !headerSelector && below < dialog.offsetHeight && above > below;
+  const x = headerSelector
+    ? rect.right - dialog.offsetWidth
+    : (rect.left + rect.right - dialog.offsetWidth) / 2;
+  const y = up ? rect.top - gap - dialog.offsetHeight : rect.bottom + gap;
+  dialog.style.left = Math.max(gap, Math.min(x, width - dialog.offsetWidth - gap)) + 'px';
+  dialog.style.top = Math.max(gap, Math.min(y, height - dialog.offsetHeight - gap)) + 'px';
+  dialog.style.setProperty('--anchor-x', (rect.left + rect.right) / 2 - dialog.offsetLeft + 'px');
+  dialog.classList.toggle('opens-up', up);
+}
+function clearAnchor() {
+  panelAnchor?.removeAttribute('aria-expanded');
+  panelAnchor?.removeAttribute('aria-controls');
+  panelAnchor = headerSelector = null;
+  dialog.style.removeProperty('top');
+  dialog.style.removeProperty('left');
+  dialog.style.removeProperty('--anchor-x');
+}
+function popup(title, content, cls = '', anchor) {
   clearTimeout(timer);
+  if (!dialog.open) {
+    clearAnchor();
+    panelAnchor = anchor;
+    if (anchor && header.contains(anchor)) {
+      headerSelector = anchor.dataset.do ? `[data-do="${anchor.dataset.do}"]` : '.social-entry';
+    }
+  }
   dialog.className = cls;
+  dialog.classList.toggle('attached', !!panelAnchor);
   dialog.innerHTML = `<div class="modal-heading"><h2 id="dialog-title">${title}</h2>${tool('close', 'close', 'Đóng')}</div>
     <div class="modal-content">${content}</div>`;
-  if (!dialog.open) dialog.showModal();
+  if (!dialog.open) {
+    if (panelAnchor) dialog.show();
+    else dialog.showModal();
+  }
   dialog.scrollTop = 0;
+  positionPanel();
+  if (panelAnchor) requestAnimationFrame(positionPanel);
 }
+new ResizeObserver(positionPanel).observe(dialog);
+window.addEventListener('resize', positionPanel);
+window.addEventListener('scroll', positionPanel, { passive: true });
+document.addEventListener(
+  'click',
+  (event) => {
+    if (!dialog.open || !panelAnchor || dialog.contains(event.target)) return;
+    const toggle = panelAnchor.contains(event.target);
+    pendingGame = null;
+    dialog.close();
+    if (toggle) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  },
+  true
+);
 document.addEventListener('visibilitychange', schedule);
 dialog.addEventListener('close', () => {
+  if (dialog.open) return;
+  clearAnchor();
   pendingGame = null;
   schedule();
 });
@@ -864,7 +981,7 @@ dialog.addEventListener('click', (event) => {
   )
     dialog.close();
 });
-function showHelp(id = game?.id || online?.id || 'xidach') {
+function showHelp(id = game?.id || online?.id || 'xidach', anchor) {
   const tabs = Object.entries(games)
     .map(
       ([k, [name]]) =>
@@ -874,26 +991,22 @@ function showHelp(id = game?.id || online?.id || 'xidach') {
   const body = (online || onlineMode ? onlineRules(id) : rules[id])
     .map(([label, text]) => `<section><h3>${label}</h3><p>${text}</p></section>`)
     .join('');
-  popup('Hướng dẫn', `<div class="tabs">${tabs}</div><div class="rules">${body}</div>`, 'wide');
+  popup('Hướng dẫn', `<div class="tabs">${tabs}</div><div class="rules">${body}</div>`, 'wide', anchor);
 }
-function showSettings() {
+function showSettings(anchor) {
   const toggles = [
     ['sound', 'Âm thanh'],
     ['music', 'Nhạc nền'],
     ['effects', 'Hiệu ứng âm thanh'],
     ['motion', 'Chuyển động'],
-    ...(!online
-      ? [
-          ['manualReveal', 'Chạm để lật bài'],
-          ['coach', 'Gợi ý Xì dách và Poker'],
-          ['autoPass', 'Tự bỏ lượt khi không thể chặn'],
-          ['fast', 'Máy đánh nhanh'],
-        ]
-      : []),
   ];
-  const options = [50, 100, 200, 500]
-    .map((n) => `<option ${n === profile.stake ? 'selected' : ''} value="${n}">${n} xu</option>`)
-    .join('');
+  if (!online) {
+    if (!game || game.id === 'xidach' || game.id === 'poker') {
+      toggles.push(['manualReveal', 'Chạm để lật bài'], ['coach', 'Gợi ý Xì dách và Poker']);
+    }
+    if (!game || game.id === 'tienlen') toggles.push(['autoPass', 'Tự bỏ lượt khi không thể chặn']);
+    if (!game || !Cards.isDice(game.id)) toggles.push(['fast', 'Máy đánh nhanh']);
+  }
   popup(
     'Cài đặt',
     toggles
@@ -901,15 +1014,12 @@ function showSettings() {
         ([key, name]) => `
     <label class="setting">${name}<input type="checkbox" role="switch" data-key="${key}" ${profile[key] ? 'checked' : ''}></label>`
       )
-      .join('') +
-      (online
-        ? '<p class="note">Mức chơi online cố định ở 100 điểm. Điểm chỉ tính trong phòng.</p>'
-        : `<label class="setting">Mức chơi mỗi ván<select data-key="stake">${options}</select></label>
-      <p class="note">Từ ván sau, bạn có thể chạm để lật hai lá đầu trong Xì dách và Poker nếu bật tùy chọn này. Mức chơi mới cũng áp dụng từ ván sau. Game chỉ dùng xu ảo.</p>`) +
-      button('close', 'Xong', 'gold')
+      .join(''),
+    'settings-panel',
+    anchor
   );
 }
-function showProfile() {
+function showProfile(anchor) {
   popup(
     'Hồ sơ người chơi',
     `${social.profileHeader()}${social.cloud && social.me ? `<button class="cloud-state" data-social="sync">${icon('cloud')}<span data-save-label>${social.saveLabel()}</span></button>` : ''}<form id="edit-profile"><div class="avatars">
@@ -923,13 +1033,15 @@ function showProfile() {
       .join('')}
     </div><label class="field">Tên người chơi<input name="name" maxlength="18" autocomplete="off" required value="${safe(profile.name)}"></label>
     <p class="form-error" role="alert"></p>
-    <button class="btn gold" type="submit">Lưu thay đổi</button></form>`
+    <button class="btn gold" type="submit">Lưu thay đổi</button></form>`,
+    '',
+    anchor
   );
 }
 function giftAmount() {
   return Math.max(1000, (pendingGame?.minimum ?? profile.stake) - profile.coins);
 }
-function showGift() {
+function showGift(anchor) {
   const rescue = !!pendingGame || profile.coins < profile.stake;
   const claimed = !rescue && profile.gift === today();
   popup(
@@ -938,10 +1050,12 @@ function showGift() {
     <div class="prize">${art('gift')}<h3>${claimed ? 'Đã nhận quà hôm nay' : '+' + money(giftAmount()) + ' xu'}</h3>
     <p>${claimed ? 'Hẹn bạn quay lại vào ngày mai!' : rescue ? 'Bạn chưa đủ xu cho ván mới. Nhận thêm xu miễn phí để chơi tiếp.' : 'Mỗi ngày bạn có thể nhận một phần quà miễn phí.'}</p></div>
     ${button(claimed ? 'close' : 'claim', claimed ? 'Đã hiểu' : 'Nhận xu', 'gold')}
-    <p class="note centered">Xu ảo chỉ dùng trong trò chơi.</p>`
+    <p class="note centered">Xu ảo chỉ dùng trong trò chơi.</p>`,
+    '',
+    anchor
   );
 }
-function showAwards() {
+function showAwards(anchor) {
   const wins = Object.values(profile.wins).reduce((a, b) => a + b, 0);
   const rows = [
     ['Ván đầu tiên', profile.played, 1, 'Hoàn thành 1 ván bất kỳ'],
@@ -972,10 +1086,12 @@ function showAwards() {
   popup(
     'Thành tích',
     `<div class="stats"><span><b>${profile.played}</b>Số ván</span><span><b>${wins}</b>Ván thắng</span>
-    <span><b>${Math.round((wins / Math.max(1, profile.played)) * 100)}%</b>Tỉ lệ thắng</span></div>${badges}`
+    <span><b>${Math.round((wins / Math.max(1, profile.played)) * 100)}%</b>Tỉ lệ thắng</span></div>${badges}`,
+    '',
+    anchor
   );
 }
-function showHistory() {
+function showHistory(anchor) {
   const items = profile.history
     .map((item) => {
       const date = new Date(item.at).toLocaleString('vi-VN', {
@@ -996,7 +1112,9 @@ function showHistory() {
     'Lịch sử chơi',
     items
       ? '<p class="note">Tối đa 50 ván chơi với máy gần nhất.</p>' + items
-      : `<div class="prize">${art('history')}<h3>Chưa có ván nào</h3><p>Kết quả sẽ xuất hiện ở đây khi bạn chơi xong ván đầu tiên.</p></div>`
+      : `<div class="prize">${art('history')}<h3>Chưa có ván nào</h3><p>Kết quả sẽ xuất hiện ở đây khi bạn chơi xong ván đầu tiên.</p></div>`,
+    '',
+    anchor
   );
 }
 function showRaise() {
@@ -1031,9 +1149,10 @@ dialog.addEventListener('input', (e) => {
   if (e.target.id === 'size') refreshBet();
 });
 dialog.addEventListener('change', (e) => {
+  if (e.target.closest('.stake-picker')) return updateStakeInfo();
   const key = e.target.dataset.key;
   if (!key) return;
-  profile[key] = key === 'stake' ? +e.target.value : e.target.checked;
+  profile[key] = e.target.checked;
   if (key === 'sound' && profile.sound && !profile.music && !profile.effects) {
     profile.effects = true;
     dialog.querySelector('[data-key=effects]').checked = true;
@@ -1045,8 +1164,7 @@ dialog.addEventListener('change', (e) => {
   if (!profile.motion) tableFX.stop();
   soundtrack.sync();
   save();
-  if (!game && !online) lobby();
-  else renderHeader();
+  renderHeader();
   if (!online && game?.turn === 0 && !faceDown.size) {
     if (key === 'coach' && ['xidach', 'poker'].includes(game.id)) renderGame();
     if (key === 'autoPass' && game.id === 'tienlen') updateSelection();
@@ -1056,6 +1174,15 @@ dialog.addEventListener('change', (e) => {
 dialog.addEventListener('submit', (e) => {
   e.preventDefault();
   const data = new FormData(e.target);
+  if (e.target.id === 'stake-form') {
+    const stake = Number(data.get('stake'));
+    if (!Rooms.stakes.includes(stake)) return;
+    if (stake !== profile.stake) {
+      profile.stake = stake;
+      save();
+    }
+    return start(e.target.dataset.id, false, data.get('mode') || 'round');
+  }
   if (e.target.matches('#room-form')) return enterRoom(data);
   if (!e.target.matches('#edit-profile') || social.me) return social.submit(e.target, data);
   profile.name = data.get('name').trim() || 'Người chơi';
@@ -1176,17 +1303,15 @@ document.addEventListener('click', (e) => {
       onlineMode = action === 'online';
       return lobby();
     case 'join':
-      return roomForm();
+      return roomForm(null, '', el);
     case 'copy':
       return copyInvite();
     case 'scores':
-      return online ? showScores() : soloScores();
+      return online ? showScores(el) : soloScores(el);
     case 'room-mode':
       return roomAction('mode', { mode: el.dataset.mode });
-    case 'solo-mode':
-      return start('tienlen', false, el.dataset.mode);
     case 'emoji':
-      return reactionsMenu();
+      return reactionsMenu(el);
     case 'react':
       dialog.close();
       return roomAction('reaction', { emoji: el.dataset.emoji });
@@ -1195,12 +1320,9 @@ document.addEventListener('click', (e) => {
     case 'ready':
       return roomAction('ready');
     case 'start':
-      if (onlineMode) {
-        sound();
-        return roomForm(id);
-      }
-      if (id === 'tienlen') return chooseTienMode();
-      return start(id);
+      sound();
+      if (onlineMode) return roomForm(id, '', el);
+      return chooseStake(id, el);
     case 'reveal':
       if (!faceDown.size) return;
       if (el.dataset.i === undefined) faceDown.clear();
@@ -1232,7 +1354,7 @@ document.addEventListener('click', (e) => {
       sound();
       return notify(profile.sound ? 'Đã bật âm thanh' : 'Đã tắt âm thanh');
     case 'gift':
-      return showGift();
+      return showGift(el);
     case 'claim': {
       const next = pendingGame;
       const rescue = !!next || profile.coins < profile.stake;
@@ -1251,15 +1373,15 @@ document.addEventListener('click', (e) => {
       return;
     }
     case 'settings':
-      return showSettings();
+      return showSettings(el);
     case 'profile':
-      return showProfile();
+      return showProfile(el);
     case 'help':
-      return showHelp(id);
+      return showHelp(id, el);
     case 'awards':
-      return showAwards();
+      return showAwards(el);
     case 'history':
-      return showHistory();
+      return showHistory(el);
     case 'select':
       return chooseCard(+c);
     case 'complete':
@@ -1271,7 +1393,7 @@ document.addEventListener('click', (e) => {
     case 'hint':
       return suggest();
     case 'coach':
-      return showCoach();
+      return showCoach(el);
     case 'preset':
       dialog.querySelector('#size').value = el.dataset.n;
       return refreshBet();
@@ -1305,6 +1427,12 @@ document.addEventListener('click', (e) => {
   updateGame();
 });
 document.addEventListener('keydown', (e) => {
+  if (dialog.open && panelAnchor && e.key === 'Escape') {
+    e.preventDefault();
+    dialog.close();
+    panelAnchor.focus({ preventScroll: true });
+    return;
+  }
   if (!dialog.open && (game || online) && e.key === 'Escape') {
     if (selection.length && game?.turn >= 0) {
       selection = [];

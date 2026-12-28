@@ -9,17 +9,30 @@ function memberAt(seat) {
   return online.members[(online.me + seat) % online.members.length];
 }
 function onlineCaption(id) {
-  const label = {xidach:'Xì dách', poker:'Hold’em', tienlen:'Miền Nam', taixiu:'Ba viên', baucua:'Sáu cửa'};
+  const label = {
+    xidach: 'Xì dách',
+    poker: 'Hold’em',
+    tienlen: 'Miền Nam',
+    taixiu: 'Ba viên',
+    baucua: 'Sáu cửa',
+  };
   return label[id] + ' · 2–' + Rooms.capacity(id) + ' người';
 }
 function onlineRules(id) {
+  const amount = online ? money(online.stake) + ' điểm' : 'mức cược phòng';
   const common = [
     'Chơi online',
-    'Chia sẻ mã phòng với bạn bè. Chủ phòng bắt đầu khi có ít nhất hai người. Mỗi lượt có 30 giây. Điểm chỉ tính trong phòng, không ảnh hưởng đến ví xu.',
+    'Chủ phòng chọn mức cược khi tạo phòng và bắt đầu khi có ít nhất hai người. Mỗi lượt có 30 giây. Điểm chỉ tính trong phòng, không ảnh hưởng đến ví xu.',
   ];
-  if (Cards.isDice(id)) return [common,
-    ['Cùng đặt trong 30 giây', 'Mỗi phỉnh là 100 điểm. Nhấn Chốt cược để xác nhận. Khi tất cả đã chốt hoặc hết giờ, phòng lắc một lần cho mọi người. Ai chưa chốt sẽ không mất điểm. Mỗi người tính kết quả riêng với nhà cái ảo.'],
-    ...rules[id]];
+  if (Cards.isDice(id))
+    return [
+      common,
+      [
+        'Cùng đặt trong 30 giây',
+        `Mỗi phỉnh bằng ${amount}. Nhấn Chốt cược để xác nhận. Khi tất cả đã chốt hoặc hết giờ, phòng lắc một lần cho mọi người. Ai chưa chốt sẽ không mất điểm. Mỗi người tính kết quả riêng với nhà cái ảo.`,
+      ],
+      ...rules[id],
+    ];
   if (id === 'xidach')
     return [
       common,
@@ -31,18 +44,24 @@ function onlineRules(id) {
       rules.xidach[3],
       [
         'Hết giờ và tính điểm',
-        'Hết giờ, máy rút đến khi được dằn hoặc đủ 5 lá. Mỗi cửa thắng hoặc thua 100 điểm, hòa giữ nguyên.',
+        `Hết giờ, máy rút đến khi được dằn hoặc đủ 5 lá. Mỗi cửa thắng hoặc thua bằng ${amount}, hòa giữ nguyên.`,
       ],
     ];
   if (id === 'poker')
     return [
       common,
-      ['Texas Hold’em', 'Ghép 2 lá riêng với 5 lá chung để lấy bộ 5 lá mạnh nhất. Thắng nếu tất cả đối thủ bỏ bài. Những người có bộ mạnh nhất ngang nhau chia đều tổng cược, điểm dư chia lần lượt từ sau vị trí D.'],
-      ['Vị trí và lượt', 'Vị trí D đổi mỗi ván. Từ 3 người, hai ghế sau D lần lượt đặt 50 và 100 điểm. Với 2 người, D đặt 50. Người sau cược lớn đi trước vòng đầu, các vòng sau bắt đầu từ người còn chơi ngay sau D.'],
+      [
+        'Texas Hold’em',
+        'Ghép 2 lá riêng với 5 lá chung để lấy bộ 5 lá mạnh nhất. Thắng nếu tất cả đối thủ bỏ bài. Những người có bộ mạnh nhất ngang nhau chia đều tổng cược, điểm dư chia lần lượt từ sau vị trí D.',
+      ],
+      [
+        'Vị trí và lượt',
+        `Vị trí D đổi mỗi ván. Cược lớn bằng ${amount}, cược nhỏ bằng một nửa. Từ 3 người, hai ghế sau D lần lượt đặt cược nhỏ và lớn. Với 2 người, D đặt cược nhỏ. Người sau cược lớn đi trước vòng đầu, các vòng sau bắt đầu từ người còn chơi ngay sau D.`,
+      ],
       ...rules.poker.slice(2, -1),
       [
         'Hết giờ và tính điểm',
-        'Máy tự xem khi hết giờ, hoặc bỏ bài nếu phải theo. Mỗi người có 2.000 điểm để cược mỗi ván. Lãi hoặc lỗ được cộng vào điểm phòng.',
+        'Máy tự xem khi hết giờ, hoặc bỏ bài nếu phải theo. Mỗi người có 20 lần mức cược lớn mỗi ván. Lãi hoặc lỗ được cộng vào điểm phòng.',
       ],
     ];
   return [
@@ -59,29 +78,37 @@ function onlineRules(id) {
     ...rules.tienlen.slice(3, -1),
     [
       'Hết giờ và tính điểm',
-      'Máy tự bỏ lượt khi hết giờ, hoặc đánh lá thấp nhất nếu mở vòng. Chủ phòng chọn theo ván (mỗi người thua trả 100 điểm) hoặc đếm lá (trả 100 điểm cho mỗi lá còn lại). Người về nhất nhận toàn bộ và được ghi 1 ván thắng.',
+      `Máy tự bỏ lượt khi hết giờ, hoặc đánh lá thấp nhất nếu mở vòng. Mỗi người thua trả ${amount} cho cả ván hoặc cho từng lá còn lại nếu chọn Đếm lá. Người về nhất nhận toàn bộ và được ghi 1 ván thắng.`,
     ],
   ];
 }
 
-function roomForm(id, code = '') {
+function roomForm(id, code = '', anchor, options = {}) {
+  const { invite, stake, mode } = options;
   popup(
     id ? 'Tạo phòng ' + games[id][0] : 'Vào phòng online',
-    `<form id="room-form">
+    `<form id="room-form" data-invite="${safe(invite || '')}">
       ${
         id
-          ? `<div class="game-summary"><img src="${covers[id]}" alt=""><div><b>${onlineCaption(id)}</b><small>30 giây mỗi lượt</small></div></div>
+          ? `${stakePicker(id, true, stake, mode)}
       <input name="game" type="hidden" value="${id}">`
           : `<label class="field">Mã phòng<input required name="code" placeholder="Nhập 6 ký tự" autocapitalize="characters" autocomplete="off" minlength="6" maxlength="6" value="${safe(code)}"></label>`
       }
-      <label class="field">Tên hiển thị<input required name="name" maxlength="18" autocomplete="off" value="${safe(profile.name)}" ${social.me?'readonly':''}></label>
-      <p class="note">Điểm phòng không ảnh hưởng đến ví xu. ${document.querySelector('meta[name=bai-vui-socket]') ? '' : 'Phòng kết nối trực tiếp qua PeerJS. Chỉ chia sẻ mã với bạn bè.'}</p>
+      ${
+        social.me
+          ? `<input type="hidden" name="name" value="${safe(profile.name)}">`
+          : `<label class="field">Tên hiển thị<input required name="name" maxlength="18" autocomplete="off" value="${safe(profile.name)}"></label>`
+      }
+      <p class="note">Điểm phòng tách biệt với ví xu. ${document.querySelector('meta[name=bai-vui-socket]') ? '' : 'Chỉ chia sẻ mã với bạn bè.'}</p>
       <p class="form-error" role="alert"></p>
-      <button class="btn gold" type="submit">${id ? icon('plus') + 'Tạo phòng' : icon('people') + 'Vào phòng'}</button>
-      ${social.enabled && !social.me ? '<button class="sign-link" type="button" data-social="room-login">Đăng nhập để mời bạn vào phòng</button>':''}
-    </form>`
+      <button class="btn gold" type="submit">${invite ? 'Tạo và mời @' + safe(invite) : id ? icon('plus') + 'Tạo phòng' : icon('people') + 'Vào phòng'}</button>
+      ${social.enabled && !social.me ? '<button class="sign-link" type="button" data-social="room-login">Đăng nhập để mời bạn vào phòng</button>' : ''}
+    </form>`,
+    'room-panel',
+    anchor
   );
-  dialog.querySelector('input:not([type=hidden])').select();
+  updateStakeInfo();
+  dialog.querySelector('[name=code]')?.select();
 }
 
 function enterRoom(data) {
@@ -91,6 +118,8 @@ function enterRoom(data) {
   const name = data.get('name').trim();
   const form = dialog.querySelector('form');
   const error = form.querySelector('.form-error');
+  const stake = Number(data.get('stake'));
+  if (id && !Rooms.stakes.includes(stake)) return;
   if (!name) {
     error.textContent = 'Hãy nhập tên hiển thị.';
     return;
@@ -100,27 +129,34 @@ function enterRoom(data) {
     return;
   }
   const submit = form.querySelector('button[type=submit]');
+  const label = submit.textContent;
   submit.disabled = true;
   submit.textContent = 'Đang kết nối…';
   error.textContent = '';
   sound();
   const person = { name, avatar: profile.avatar };
-  const request = id ? { type: 'create', id, person } : { type: 'join', code, person };
-  openRoom(request,(text)=>{
-    error.textContent = text;
-    submit.disabled = false;
-    submit.textContent = id ? 'Tạo phòng' : 'Vào phòng';
-  });
+  const request = id
+    ? { type: 'create', id, person, stake, mode: data.get('mode') }
+    : { type: 'join', code, person };
+  openRoom(
+    request,
+    (text) => {
+      error.textContent = text;
+      submit.disabled = false;
+      submit.textContent = label;
+    },
+    form.dataset.invite ? (code) => social.sendInvite(form.dataset.invite, code) : undefined
+  );
 }
-function openRoom(request,fail,onJoin) {
+function openRoom(request, fail, onJoin) {
   if (connection) return;
-  if (social.cloud && social.me) request.person = {name:social.me.name,avatar:social.me.avatar};
+  if (social.cloud && social.me) request.person = { name: social.me.name, avatar: social.me.avatar };
   connection = connectRoom(request, (packet) => {
     if (packet.type === 'end' && !online) {
       disconnectRoom();
       return fail(packet.text);
     }
-    const joined=packet.type === 'state' && !online;
+    const joined = packet.type === 'state' && !online;
     if (joined) {
       if (!social.me && request.person) {
         profile.name = request.person.name;
@@ -130,7 +166,7 @@ function openRoom(request,fail,onJoin) {
       dialog.close();
     }
     receiveRoom(packet);
-    if(joined) onJoin?.(packet.code);
+    if (joined) onJoin?.(packet.code);
   });
 }
 
@@ -215,8 +251,10 @@ function playersList(showFree = false) {
     let detail = i === 0 ? 'Chủ phòng' : 'Người chơi ' + (i + 1);
     if (done) {
       if (game.id === 'tienlen') detail = tienBreakdown(seat);
-      if (game.id === 'xidach') detail = (seat === game.banker ? 'Cái · ' : '') + Cards.points(game.hands[seat]).label;
-      if (game.id === 'poker') detail = game.out[seat] ? 'Bỏ bài' : game.winners.includes(seat) ? 'Thắng' : 'So bài';
+      if (game.id === 'xidach')
+        detail = (seat === game.banker ? 'Cái · ' : '') + Cards.points(game.hands[seat]).label;
+      if (game.id === 'poker')
+        detail = game.out[seat] ? 'Bỏ bài' : game.winners.includes(seat) ? 'Thắng' : 'So bài';
       if (Cards.isDice(game.id)) detail = diceTable.summary(seat);
     }
     return `<div class="member" data-seat="${seat}">${mascot(Number(m.avatar))}
@@ -233,11 +271,15 @@ function playersList(showFree = false) {
 function roomScoring() {
   const count = online.mode === 'count';
   return `<div class="scoring">
-    ${online.me === 0 ? `<div class="switcher">
+    ${
+      online.me === 0
+        ? `<div class="switcher">
        <button data-do="room-mode" data-mode="round" aria-pressed="${!count}">Theo ván</button>
        <button data-do="room-mode" data-mode="count" aria-pressed="${count}">Đếm lá</button>
-     </div>` : `<b>${count ? 'Đếm lá' : 'Theo ván'}</b>`}
-    <small>${count ? '100 điểm mỗi lá còn lại' : '100 điểm mỗi người thua'}</small>
+     </div>`
+        : `<b>${count ? 'Đếm lá' : 'Theo ván'}</b>`
+    }
+    <small>${money(online.stake)} điểm ${count ? 'mỗi lá còn lại' : 'mỗi người thua'}</small>
   </div>`;
 }
 function renderWaitingRoom() {
@@ -245,7 +287,7 @@ function renderWaitingRoom() {
   main.className = 'waiting ' + id;
   main.innerHTML = `<section class="party">
     <div class="game-summary"><img src="${covers[id]}" alt=""><div><h2>${games[id][0]}</h2>
-      <small>${onlineCaption(id)} · 30 giây/lượt</small></div></div>
+      <small>${onlineCaption(id)} · 30 giây/lượt</small><small class="room-stake">Mức cược · ${money(online.stake)} điểm</small></div></div>
     <div class="invitation">
       <div><small>Mã phòng</small><b>${code}</b></div>
       <button data-do="copy">${icon('copy')}${location.protocol === 'file:' ? 'Sao chép mã' : 'Sao chép link'}</button>
@@ -280,19 +322,23 @@ async function copyInvite() {
     dialog.querySelector('input').select();
   }
 }
-function showScores() {
+function showScores(anchor) {
   popup(
     'Phòng ' + online.code,
-    `<p class="note">Ván ${Number(online.round)}${online.id === 'tienlen' ? (online.mode === 'count' ? ' · Đếm lá' : ' · Theo ván') : ''} · Điểm chỉ tính trong phòng.</p>
-    ${playersList()}${button('close', 'Quay lại', 'gold')}`
+    `<p class="note">Ván ${Number(online.round)}${online.id === 'tienlen' ? (online.mode === 'count' ? ' · Đếm lá' : ' · Theo ván') : ''} · Mức cược ${money(online.stake)} điểm</p>
+    ${playersList()}`,
+    '',
+    anchor
   );
 }
-function reactionsMenu() {
+function reactionsMenu(anchor) {
   popup(
     'Gửi biểu cảm',
     `<div class="emojis">${Rooms.reactions
       .map((x) => `<button data-do="react" data-emoji="${x}">${x}</button>`)
-      .join('')}</div>`
+      .join('')}</div>`,
+    'reactions-panel',
+    anchor
   );
 }
 function rematchActions() {

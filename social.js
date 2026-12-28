@@ -162,7 +162,7 @@ const social = (() => {
       ? `<div class="account-line"><b>@${safe(me.username)}</b><button data-social="logout">Đăng xuất</button></div>`
       : `<button data-social="open" class="sign-link">Đăng nhập hoặc tạo tài khoản</button>`;
   }
-  function auth(register = false) {
+  function auth(register = false, anchor) {
     if (!enabled) {
       const server =
         document.querySelector('meta[name=bai-vui-server]')?.content || 'https://card-mu-amber.vercel.app/';
@@ -170,7 +170,9 @@ const social = (() => {
         'Tài khoản Bài Vui',
         `<p>Mở bản trực tuyến để đăng nhập, kết bạn và mời nhau vào phòng.</p>
       <a class="btn gold" href="${safe(server)}#taikhoan">Mở Bài Vui trực tuyến</a>
-      <p class="note">Bản này vẫn chơi được với máy hoặc qua mã phòng. Tiến độ khách được lưu riêng trên thiết bị này.</p>`
+      <p class="note">Bản này vẫn chơi được với máy hoặc qua mã phòng. Tiến độ khách được lưu riêng trên thiết bị này.</p>`,
+        '',
+        anchor
       );
       return;
     }
@@ -197,7 +199,8 @@ const social = (() => {
       <button class="btn gold" type="submit">${register ? 'Tạo tài khoản' : 'Đăng nhập'}</button>
     </form>
     <p class="note">${register ? 'Tên, ảnh đại diện và trạng thái online hiển thị với người chơi khác.' : 'Bạn có thể chơi với máy hoặc nhập mã phòng khi chưa đăng nhập.'}</p>`,
-      'auth-panel'
+      'auth-panel',
+      anchor
     );
     dialog.querySelector('input').focus();
   }
@@ -241,8 +244,8 @@ const social = (() => {
       <div class="row-actions">${buttons}</div>
     </div>`;
   }
-  function showPanel(next = 'friends') {
-    if (!me) return auth();
+  function showPanel(next = 'friends', anchor) {
+    if (!me) return auth(false, anchor);
     tab = next;
     popup(
       online ? 'Mời người chơi' : 'Bạn bè',
@@ -256,7 +259,8 @@ const social = (() => {
       <button class="person-action" type="submit">${icon('plus')} Kết bạn</button>
     </form><p class="form-error" role="alert"></p><p class="social-feedback" role="status"></p>
     <div class="people"></div>`,
-      'wide social-panel'
+      'wide social-panel',
+      anchor
     );
     refreshPanel();
     if (cloud) poll();
@@ -277,7 +281,7 @@ const social = (() => {
       `<div class="account-line">${mascot(player.avatar)}
       <div><b>${safe(player.name)}</b><small>@${safe(username)}</small></div>
       <button data-social="open">Quay lại</button></div>
-      <p class="note">Chọn trò để tạo phòng và gửi lời mời.</p>
+      <p class="note">Chọn trò rồi chọn mức cược trước khi mời.</p>
       ${options}<p class="form-error" role="alert"></p>`
     );
   }
@@ -326,6 +330,7 @@ const social = (() => {
   function refresh() {
     const entry = document.querySelector('#header .social-entry');
     if (entry) entry.outerHTML = header();
+    positionPanel();
     refreshPanel();
     refreshBanner();
   }
@@ -469,7 +474,7 @@ const social = (() => {
         if (!dialog.open || !form.isConnected) return;
         const resume = resumeRoom;
         resumeRoom = null;
-        if (resume) roomForm(resume.id, resume.code);
+        if (resume) roomForm(resume.id, resume.code, undefined, resume);
         else dialog.close();
         notify('Xin chào, ' + account.name + '!');
       } else if (form.id === 'friend-form') {
@@ -495,19 +500,35 @@ const social = (() => {
       submit.disabled = false;
     }
   }
+  async function sendInvite(username, code) {
+    try {
+      await api('invite', { username, code, game: online?.id });
+      if (online?.code === code) notify('Đã mời @' + username + ' vào phòng.');
+    } catch (err) {
+      showError(errorText(err));
+    }
+  }
   async function click(el) {
     const { social: action, target } = el.dataset;
     sound();
     if (action === 'open') {
       resumeRoom = null;
       return showPanel(
-        data.invites.length || data.contacts.some((p) => p.relation === 'received') ? 'requests' : 'friends'
+        data.invites.length || data.contacts.some((p) => p.relation === 'received')
+          ? 'requests'
+          : 'friends',
+        el
       );
     }
     if (action === 'room-login') {
       if (connection) return;
       const fields = new FormData(dialog.querySelector('#room-form'));
-      resumeRoom = { id: fields.get('game'), code: fields.get('code') || '' };
+      resumeRoom = {
+        id: fields.get('game'),
+        code: fields.get('code') || '',
+        stake: Number(fields.get('stake')),
+        mode: fields.get('mode'),
+      };
       return auth();
     }
     if (action === 'account') return showProfile();
@@ -525,25 +546,9 @@ const social = (() => {
     if (action === 'pick-game') return pickGame(target);
     if (action === 'create-invite') {
       if (game || connection || !me) return;
-      el.disabled = true;
-      openRoom(
-        { type: 'create', id: el.dataset.id },
-        (text) => {
-          el.disabled = false;
-          showError(text);
-        },
-        async (code) => {
-          try {
-            await api('invite', { username: target, code, game: online?.id });
-            if (online?.code === code) notify('Đã mời @' + target + ' vào phòng.');
-          } catch (err) {
-            showError(errorText(err));
-          }
-        }
-      );
-      return;
+      return roomForm(el.dataset.id, '', undefined, { invite: target });
     }
-    if (action === 'invite-menu') return showPanel('online');
+    if (action === 'invite-menu') return showPanel('online', el);
     if (action === 'tab') {
       tab = target;
       dialog.querySelector('.form-error').textContent = '';
@@ -663,6 +668,7 @@ const social = (() => {
     profileHeader,
     status,
     submit,
+    sendInvite,
     saveProgress,
     saveLabel,
     get me() {

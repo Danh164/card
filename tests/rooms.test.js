@@ -9,8 +9,8 @@ const { attach } = require('../server');
 const Rooms = require('../rooms');
 const { Duel, points } = require('../games');
 
-function table(t, id, count = 2) {
-  const room = new Rooms.Room(id, Rooms.code());
+function table(t, id, count = 2, stake, mode) {
+  const room = new Rooms.Room(id, Rooms.code(), stake, mode);
   const inbox = Array.from({ length: count }, () => []);
   const people = inbox.map((messages, i) =>
     room.join({ name: 'Player ' + i, avatar: i % 4 }, (packet) => {
@@ -23,6 +23,38 @@ function table(t, id, count = 2) {
   const state = (i) => inbox[i].at(-1);
   return { room, people, send, state };
 }
+
+test('a selected stake is shared by every seat and cannot be replaced by a move', (t) => {
+  for (const id of ['poker', 'tienlen', 'xidach', 'taixiu', 'baucua']) {
+    for (const stake of Rooms.stakes) {
+      const { room, send, state } = table(t, id, 3, stake, 'count');
+      assert.equal(state(2).stake, stake);
+      send(0, 'start', { stake: 9999 });
+      assert.equal(room.game.stake, stake);
+      assert.equal(state(1).game.stake, stake);
+      assert.equal(Rooms.validState({ ...state(1), stake: 9999 }), false);
+      assert.equal(Rooms.validState({ ...state(1), stake: stake === 50 ? 500 : 50 }), false);
+      if (id === 'tienlen') assert.equal(room.game.mode, 'count');
+      if (id === 'poker') {
+        assert.deepEqual(room.game.bets, [0, stake / 2, stake]);
+        assert.equal(room.game.stack, 20 * stake);
+      }
+    }
+  }
+  for (const stake of [-1, 0, 123, '100', null, 7777]) {
+    assert.throws(() => new Rooms.Room('xidach', Rooms.code(), stake), RangeError);
+  }
+});
+
+test('dice use the room chip value for scoring and keep it through rematches', (t) => {
+  const { send, state } = table(t, 'taixiu', 2, 500);
+  send(0, 'start');
+  for (const i of [0, 1]) send(i, 'move', { action: 'bet', bet: [2, 0] });
+  assert.equal(Math.abs(state(1).game.delta), 1000);
+  for (const i of [0, 1]) send(i, 'ready');
+  assert.equal(state(1).game.stake, 500);
+  assert.equal(state(0).round, 2);
+});
 
 test('only the host starts, extra seats are refused, and closing the host ends the room', (t) => {
   const { room, people, send, state } = table(t, 'poker', 6);
@@ -202,17 +234,18 @@ test(
       return JSON.parse(msg);
     }
     const person = { name: 'Test', avatar: 0 };
-    host.send(JSON.stringify({ type: 'create', id: 'poker', person }));
+    host.send(JSON.stringify({ type: 'create', id: 'poker', person, stake: 200 }));
     const { code } = await next(host);
-    guest.send(JSON.stringify({ type: 'join', code, person }));
+    guest.send(JSON.stringify({ type: 'join', code, person, stake: 500 }));
     const [lobby, joined] = await Promise.all([next(host), next(guest)]);
     assert.equal(joined.members.length, 2);
+    assert.equal(joined.stake, 200);
     host.send(JSON.stringify({ type: 'start', revision: lobby.revision }));
     const [a, b] = await Promise.all([next(host), next(guest)]);
     assert.deepEqual(b.game.hands[1], [null, null]);
     assert.equal(a.game.turn, 0);
     host.send(JSON.stringify({ type: 'move', revision: a.revision, action: 'fold' }));
-    assert.equal((await next(guest)).game.delta, 50);
+    assert.equal((await next(guest)).game.delta, 100);
     host.close();
     assert.equal((await next(guest)).type, 'end');
   }

@@ -120,36 +120,6 @@
     font-size: min(1.6vw, 11px);
   }
 }
-.mode-pick {
-  display: grid;
-  gap: 12px;
-  margin: 10px 0 16px;
-}
-.mode-pick button {
-  flex-flow: column;
-  align-items: start;
-  text-align: left;
-  gap: 3px;
-  padding: 14px 19px;
-  border-radius: 17px;
-  border: 1px solid #809ee6a1;
-  background: linear-gradient(120deg, #304888, #17295f);
-}
-.mode-pick button:last-child {
-  background: linear-gradient(120deg, #633377, #412457);
-}
-.mode-pick button:hover,
-.mode-pick button:focus-visible {
-  border-color: #ffda55;
-  filter: brightness(1.16);
-}
-.mode-pick b {
-  color: #ffdf69;
-  font-size: 20px;
-}
-.mode-pick span {
-  font-size: 15px;
-}
 .scoring {
   display: flex;
   align-items: center;
