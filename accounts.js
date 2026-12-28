@@ -1,33 +1,13 @@
 'use strict';
 
 const { DatabaseSync } = require('node:sqlite');
-const { createHash, randomBytes, scrypt, timingSafeEqual } = require('node:crypto');
-const { promisify } = require('node:util');
+const { randomBytes } = require('node:crypto');
+const { UserError, identity, credentials, profile, handle, digest, sessionKey, sessionSeconds, passwordHash } = require('./account-core');
 const { mkdirSync } = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
-const derive = promisify(scrypt);
-const sessionSeconds = 7 * 86400;
-const digest = (token) => createHash('sha256').update(token).digest('hex');
 const accountFile = () => process.env.BAIVUI_DB || path.join(os.homedir(), '.bai-vui', 'accounts.sqlite');
-const handle = (text) => typeof text === 'string' ? text.trim().toLowerCase() : '';
-
-class UserError extends Error {
-  constructor(message, status = 400) {
-    super(message);
-    this.status = status;
-  }
-}
-function identity(row) {
-  return { id: row.id, username: row.username, name: row.name, avatar: row.avatar };
-}
-function profile(data) {
-  const name = typeof data.name === 'string' ? data.name.trim() : '';
-  if (!name || name.length > 18 || /[\u0000-\u001f]/.test(name) || ![0,1,2,3].includes(data.avatar))
-    throw new UserError('Kiểm tra tên hiển thị và ảnh đại diện.');
-  return { name, avatar: data.avatar };
-}
 
 class Accounts {
   constructor(filename = ':memory:') {
@@ -50,16 +30,14 @@ class Accounts {
       );
       CREATE INDEX IF NOT EXISTS friends_b ON friendships(b);
     `);
-    this.pending = 0;
     this.cleanup();
   }
   cleanup() {
     this.db.prepare('DELETE FROM sessions WHERE expires <= ?').run(Date.now());
   }
   session(req) {
-    const token = /(?:^|;\s*)bv_session=([a-f0-9]{64})(?:;|$)/.exec(req.headers.cookie || '')?.[1];
-    if (!token) return null;
-    const key = digest(token);
+    const key = sessionKey(req);
+    if (!key) return null;
     const row = this.db.prepare(`SELECT id, username, name, avatar, expires FROM sessions
       JOIN players ON sessions.player=players.id WHERE token=? AND expires>?`).get(key,Date.now());
     return row && { key, expires: row.expires, me: identity(row) };
@@ -68,23 +46,9 @@ class Accounts {
     this.db.prepare('DELETE FROM sessions WHERE token=?').run(key);
   }
   async signIn(data) {
-    const username = handle(data.username);
-    const create = data.action === 'register';
-    if (!/^[a-z0-9_]{3,18}$/.test(username))
-      throw new UserError('Tên đăng nhập gồm 3–18 chữ cái không dấu, số hoặc dấu gạch dưới.');
-    if (typeof data.password !== 'string' || data.password.length < 8 || data.password.length > 128)
-      throw new UserError('Mật khẩu cần từ 8 đến 128 ký tự.');
-    const player = create ? profile({name: data.name || username, avatar: data.avatar ?? 0}) : null;
-    const user = this.db.prepare('SELECT * FROM players WHERE username=?').get(username);
-    if (this.pending >= 6) throw new UserError('Máy chủ đang bận, hãy thử lại sau.',429);
-    const salt = !create && user ? user.salt : randomBytes(16);
-    let hash;
-    this.pending++;
-    try {
-      hash = await derive(data.password,salt,64,{N:32768,r:8,p:3,maxmem:64*1024*1024});
-    } finally {
-      this.pending--;
-    }
+    const {username, create, player} = credentials(data);
+    const user = !create && this.db.prepare('SELECT * FROM players WHERE username=?').get(username);
+    const {salt,hash}=await passwordHash(data.password,user?.salt,create ? undefined : user?.hash || null);
     let me;
     if (create) {
       const row = this.db.prepare(`INSERT INTO players(username,name,avatar,salt,hash) VALUES (?,?,?,?,?)
@@ -93,7 +57,6 @@ class Accounts {
       if (!row) throw new UserError('Tên đăng nhập này đã được sử dụng.',409);
       me = identity(row);
     } else {
-      if (!user || !timingSafeEqual(user.hash,hash)) throw new UserError('Tên đăng nhập hoặc mật khẩu chưa đúng.',401);
       me = identity(user);
     }
     const token = randomBytes(32).toString('hex');

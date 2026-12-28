@@ -33,6 +33,14 @@ const Cards = (() => {
     return { total, score: total, label: total + ' điểm' };
   }
 
+  // Count unseen cards, never looking at the deck or the face-down cards.
+  function drawRisk(hand, exposed = []) {
+    const seen = new Set([...hand, ...exposed]);
+    let busts = 0;
+    for (let c = 0; c < 52; c++)
+      if (!seen.has(c) && points([...hand, c]).total > 21) busts++;
+    return Math.round((100 * busts) / (52 - seen.size));
+  }
   class XiDach {
     constructor(stake, deck = shuffle()) {
       this.id = 'xidach';
@@ -191,12 +199,25 @@ const Cards = (() => {
       (c) => !own.includes(c) && !board.includes(c)
     );
     let score = 0;
-    for (let i = 0; i < 100; i++) {
+    // Once the river is known we can check every possible opposing holding.
+    if (board.length === 5) {
+      const holding = evaluate(own.concat(board));
+      let pairs = 0;
+      for (let i = 0; i < rest.length; i++) {
+        for (let j = i + 1; j < rest.length; j++) {
+          score += compare(holding, evaluate(board.concat(rest[i], rest[j])));
+          pairs++;
+        }
+      }
+      return (1 + score / pairs) / 2;
+    }
+    const samples = 320;
+    for (let i = 0; i < samples; i++) {
       shuffle(rest);
       const runout = board.concat(rest.slice(2, 7 - board.length));
       score += compare(evaluate(own.concat(runout)), evaluate(rest.slice(0, 2).concat(runout)));
     }
-    return 0.5 + score / 200;
+    return (1 + score / samples) / 2;
   }
   class Poker {
     constructor(stake, balance, button = 0, deck = shuffle(), count = 2) {
@@ -322,11 +343,16 @@ const Cards = (() => {
       const equity = estimateEquity(this.hands[1], this.board);
       const odds = this.cost / (this.pot + this.cost);
       const taste = Math.random();
-      if (this.cost && equity < odds + 0.06 && taste > 0.11) return this.play('fold');
-      const raise = equity > 0.67 ? 0.68 : equity > 0.5 ? 0.25 : 0.065;
-      if (this.canRaise && taste < raise * (this.cost ? 0.6 : 1)) {
+      const inPosition = this.button === this.turn;
+      const pressure = this.cost / Math.max(1, this.pot - this.cost);
+      const margin = (this.round === 3 ? 0 : inPosition ? 0.025 : 0.05) + Math.min(0.13, pressure * 0.09);
+      if (this.cost && equity < odds + margin && equity < 0.5) return this.play('fold');
+      const bluff = !this.cost && inPosition && equity < 0.35 && this.round > 0;
+      const raise = equity > 0.84 ? 0.86 : equity > 0.65 ? 0.52 : bluff ? 0.14 : 0;
+      if (this.canRaise && taste < raise * (this.cost && equity < 0.84 ? 0.55 : 1)) {
         const unit = this.stake / 2;
-        const size = this.bets[0] + Math.ceil((this.pot * 0.55) / unit) * unit;
+        const fraction = equity > 0.84 && this.round > 1 ? 0.85 : inPosition ? 0.5 : 0.65;
+        const size = this.bets[0] + Math.ceil(((this.pot + this.cost) * fraction) / unit) * unit;
         this.play('raise', Math.min(this.maxBet, Math.max(this.minBet, size)));
       } else this.play('call');
     }
@@ -437,6 +463,38 @@ const Cards = (() => {
     return { matches, next, suggestions };
   }
 
+  // A 13-card hand has at most 8192 subsets. Partition each remainder into
+  // the fewest legal plays. Always covering its first card avoids permutations.
+  function rankPlays(hand, all, legal, danger) {
+    if (legal.length < 2) return legal;
+    const index = new Map(hand.map((c,i) => [c,1 << i]));
+    const masks = new Map();
+    const groups = hand.map(() => []);
+    for (const move of all) {
+      const mask = move.cards.reduce((m,c) => m | index.get(c),0);
+      masks.set(move,mask);
+      groups[31-Math.clz32(mask & -mask)].push(mask);
+    }
+    const cache = new Uint8Array(1 << hand.length);
+    function minimum(mask) {
+      if (!mask || cache[mask]) return cache[mask];
+      let best = hand.length;
+      for (const part of groups[31-Math.clz32(mask & -mask)]) {
+        if ((part & mask) !== part) continue;
+        best = Math.min(best,1 + minimum(mask ^ part));
+        if (best === 1) break;
+      }
+      return cache[mask] = best;
+    }
+    const order = new Map();
+    for (const move of legal) {
+      const left = minimum(cache.length - 1 ^ masks.get(move));
+      const risk = danger && move.n === 1 ? 650 - 10 * move.high : move.high;
+      order.set(move, left ? left * 80 + risk + move.bomb * 28 - move.n * 4 : -10000);
+    }
+    return legal.sort((a,b) => order.get(a) - order.get(b));
+  }
+
   class TienLen {
     constructor(stake, leader = null, deck = shuffle(), count = 4, mode = 'round') {
       this.mode = mode;
@@ -466,15 +524,9 @@ const Cards = (() => {
     options() {
       if (this.turn < 0) return [];
       const hand = this.hands[this.turn];
-      const priority = (m) => {
-        if (m.n === hand.length) return -1000;
-        // Prefer longer, low plays when leading and avoid splitting a pair for a single.
-        const split = m.n === 1 && hand.some((c) => c !== m.high && rank(c) === rank(m.high));
-        return m.bomb * 90 + m.high - (this.table ? 0 : m.n * 7) + (split ? 9 : 0);
-      };
-      return moves(hand)
-        .filter((m) => this.legal(m))
-        .sort((a, b) => priority(a) - priority(b));
+      const all = moves(hand);
+      const danger = this.hands.some((h,i) => i !== this.turn && !this.passed.has(i) && h.length === 1);
+      return rankPlays(hand, all, all.filter(m => this.legal(m)), danger);
     }
     play(cards) {
       const i = this.turn;
@@ -571,6 +623,8 @@ const Cards = (() => {
     value,
     shuffle,
     points,
+    drawRisk,
+    estimateEquity,
     XiDach,
     Duel,
     evaluate,

@@ -1,23 +1,88 @@
 'use strict';
 
 const social = (() => {
-  const enabled = !!document.querySelector('meta[name=bai-vui-socket]');
+  const local = !!document.querySelector('meta[name=bai-vui-socket]');
+  const cloud = !local && location.protocol !== 'file:' && !!document.querySelector('meta[name=bai-vui-cloud]');
+  const enabled = local || cloud;
   const banner = document.querySelector('#room-alert');
   const empty = () => ({contacts:[],others:[],invites:[],sent:[]});
   let me=null, data=empty(), socket, retry, statusSent, tab='friends', resumeRoom, pendingRestore=false;
   let connected=false, restoring=0;
+  let syncing=false, refreshAgain=false, serviceEpoch=0, backup;
 
   async function api(action, fields={}) {
     const response=await fetch('/api/account',{
       method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({...fields,action}),signal:AbortSignal.timeout(15000),
+      body:JSON.stringify({...fields,player:me?.id,action}),signal:AbortSignal.timeout(15000),
+      keepalive:action==='progress',
     });
     const reply=await response.json();
     if(!response.ok) {
-      if(response.status===401 && me) restore();
-      throw new Error(reply.error);
+      if(response.status===401 && me && action!=='session') restore();
+      throw Object.assign(new Error(reply.error),{status:response.status});
     }
+    if(cloud && me && ['request','accept','decline','cancel','remove','invite','dismiss','profile'].includes(action)) poll();
     return reply;
+  }
+  function saveLabel() {
+    if (!cloud || !me) return '';
+    if (backup?.conflict) return 'Có bản lưu mới · Tải lại trang';
+    if (backup?.failed) return 'Chưa đồng bộ · Thử lại';
+    return backup?.pending || backup?.writing ? 'Đang lưu…' : 'Đã đồng bộ';
+  }
+  function updateSaveLabel() {
+    for(const el of document.querySelectorAll('[data-save-label]')) el.textContent=saveLabel();
+  }
+  async function flush(state) {
+    if(!state || state!==backup || state.conflict || state.writing || !state.pending) return;
+    state.writing=true;
+    state.failed=false;
+    updateSaveLabel();
+    try {
+      while(state===backup && state.pending){
+        const progress=state.pending;
+        const reply=await api('progress',{version:state.version,progress});
+        state.version=reply.version;
+        if(progress===state.pending)state.pending=null;
+      }
+    }catch(err){
+      if(state!==backup)return;
+      state.failed=true;
+      state.conflict=err.status===409;
+      notify(state.conflict?err.message:'Chưa đồng bộ được tiến độ. Đã giữ bản trên máy.');
+    }finally{
+      state.writing=false;
+      updateSaveLabel();
+    }
+  }
+  function saveProgress() {
+    if(!cloud || !me || !backup)return;
+    backup.pending=JSON.parse(JSON.stringify(profile));
+    if(!backup.writing) backup.saving=flush(backup);
+  }
+  function roomStatus() {
+    const waiting=online && !game && online.members.length<Rooms.capacity(online.id);
+    return {busy:!!(game||online),code:waiting?online.code:null,game:waiting?online.id:null};
+  }
+  async function poll(){
+    if(!cloud || !me)return;
+    if(syncing){refreshAgain=true;return;}
+    clearTimeout(retry);
+    const epoch=serviceEpoch;
+    syncing=true;
+    try {
+      const packet=await api('sync',roomStatus());
+      if(epoch===serviceEpoch)receiveSocial(packet);
+    }catch{
+      if(epoch===serviceEpoch){connected=false;refresh();}
+    }finally{
+      syncing=false;
+      if(me && cloud) {
+        const active=dialog.open && dialog.classList.contains('social-panel');
+        retry=setTimeout(poll,refreshAgain?50:document.hidden?40000:active?4000:game?20000:10000);
+      }
+      refreshAgain=false;
+    }
   }
   function errorText(err) {
     return err instanceof TypeError || err instanceof SyntaxError || err.name==='TimeoutError'
@@ -47,7 +112,7 @@ const social = (() => {
       <p class="note">Chủ bàn có thể chạy npm start trong thư mục game. Bản này vẫn chơi được với máy hoặc qua mã phòng.</p>`);
       return;
     }
-    popup('Tài khoản Bài Vui',`<div class="tabs">
+    popup(register?'Tạo tài khoản':'Chào mừng trở lại',`<div class="auth-intro"><img src="assets/dealer-cat.webp" alt=""><span>${cloud?'Lưu tiến độ chơi và gặp bạn bè trên mọi thiết bị.':'Kết bạn và mời nhau vào phòng chơi.'}</span></div><div class="tabs">
       <button data-social="login" class="${register?'':'active'}">Đăng nhập</button>
       <button data-social="register" class="${register?'active':''}">Tạo tài khoản</button>
     </div>
@@ -56,12 +121,14 @@ const social = (() => {
         autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="minhanh_99"></label>
       ${register?`<small class="input-hint">3–18 ký tự, dùng chữ không dấu, số hoặc dấu gạch dưới.</small>
         <label class="field">Tên hiển thị<input name="name" maxlength="18" placeholder="Tên bạn dùng khi chơi" autocomplete="nickname"></label>`:''}
-      <label class="field">Mật khẩu<input required type="password" minlength="8" maxlength="128" name="password"
-        autocomplete="${register?'new':'current'}-password" placeholder="Ít nhất 8 ký tự"></label>
+      <label class="field" for="account-password">Mật khẩu</label>
+      <div class="field secret"><input id="account-password" required type="password" minlength="8" maxlength="128" name="password"
+        autocomplete="${register?'new':'current'}-password" placeholder="Ít nhất 8 ký tự">
+        <button type="button" data-social="reveal-password" aria-label="Hiện mật khẩu" aria-pressed="false">${icon('eye')}</button></div>
       <p class="form-error" role="alert"></p>
       <button class="btn gold" type="submit">${register?'Tạo tài khoản':'Đăng nhập'}</button>
     </form>
-    <p class="note">${register?'Tên, ảnh đại diện và trạng thái online sẽ hiển thị với người chơi trên máy chủ này.':'Đăng nhập để kết bạn, xem ai đang online và nhận lời mời vào bàn.'}</p>`,'auth-panel');
+    <p class="note">${register?'Tên, ảnh đại diện và trạng thái online hiển thị với người chơi khác.':'Bạn có thể chơi với máy hoặc nhập mã phòng khi chưa đăng nhập.'}</p>`,'auth-panel');
     dialog.querySelector('input').focus();
   }
   function actionButton(action,text,who,style='') {
@@ -112,6 +179,7 @@ const social = (() => {
     </form><p class="form-error" role="alert"></p><p class="social-feedback" role="status"></p>
     <div class="people"></div>`,'wide social-panel');
     refreshPanel();
+    if(cloud)poll();
   }
   function pickGame(username) {
     const player=data.others.find(p=>p.username===username);
@@ -157,6 +225,10 @@ const social = (() => {
     banner.innerHTML=banner.hidden?'':inviteRow(inv);
   }
   function status() {
+    if(cloud && me){
+      const next=JSON.stringify(roomStatus());
+      if(statusSent!==next){statusSent=next;poll();}
+    }
     const state=game && !online?'busy':'online';
     if(socket?.readyState===WebSocket.OPEN && statusSent!==state) {
       statusSent=state;
@@ -178,7 +250,19 @@ const social = (() => {
     ws.onopen=()=>status();
     ws.onmessage=event=>{
       if(ws!==socket) return;
-      const packet=JSON.parse(event.data);
+      receiveSocial(JSON.parse(event.data));
+    };
+    ws.onclose=e=>{
+      if(ws!==socket) return;
+      socket=null;
+      connected=false;
+      data=empty();
+      refresh();
+      if(e.code===4001) restore();
+      else retry=setTimeout(listen,3000);
+    };
+  }
+  function receiveSocial(packet) {
       if(packet.type==='notice') {
         if(dialog.open && dialog.classList.contains('social-panel'))
           dialog.querySelector('.social-feedback').textContent=packet.message;
@@ -191,36 +275,31 @@ const social = (() => {
       me=packet.me;
       data=packet;
       if(profile.name!==me.name || profile.avatar!==me.avatar) {
-        profile.name=me.name;profile.avatar=me.avatar;save();renderHeader();
+        profile.name=me.name;profile.avatar=me.avatar;save(true);renderHeader();
       }
       if (fresh) {
         sound('turn');
         if(dialog.open && dialog.classList.contains('social-panel')) tab='requests';
       }
       refresh();
-    };
-    ws.onclose=e=>{
-      if(ws!==socket) return;
-      socket=null;
-      connected=false;
-      data=empty();
-      refresh();
-      if(e.code===4001) restore();
-      else retry=setTimeout(listen,3000);
-    };
   }
-  function applyAccount(account) {
+  function applyAccount(account,reply={}) {
     ++restoring;
+    ++serviceEpoch;
+    statusSent=null;
     clearTimeout(retry);
     socket?.close();
     socket=null;
     connected=false;
     data=empty();
     me=account;
-    loadProfile(me);
+    backup=me && cloud ? {version:reply.version} : null;
+    loadProfile(me,reply.progress);
+    if(backup) save(true);
     soundtrack.sync();
-    renderHeader();
-    if(me) listen();
+    if(!game && !online) lobby();
+    else renderHeader();
+    if(me && local) listen();
     if(dialog.open && dialog.classList.contains('social-panel')) dialog.close();
   }
   async function restore() {
@@ -232,7 +311,8 @@ const social = (() => {
         pendingRestore=true;
         return;
       }
-      if(reply.me?.id!==me?.id || (me && !socket)) applyAccount(reply.me);
+      if(reply.me?.id!==me?.id || (me && local && !socket) ||
+        (backup && !backup.pending && reply.version>backup.version)) applyAccount(reply.me,reply);
     } catch {
       notify('Chưa kết nối được tài khoản. Bạn vẫn có thể chơi với máy.');
     }
@@ -253,13 +333,14 @@ const social = (() => {
     const values=Object.fromEntries(fields);
     try {
       if(form.id==='account-form') {
-        const {me:account}=await api(form.dataset.mode,{...values,avatar:profile.avatar});
+        const reply=await api(form.dataset.mode,{...values,avatar:profile.avatar});
+        const account=reply.me;
         announceLogin();
         if(game || online || connection) {
           pendingRestore=true;
           return;
         }
-        applyAccount(account);
+        applyAccount(account,reply);
         if(!dialog.open || !form.isConnected) return;
         const resume=resumeRoom;
         resumeRoom=null;
@@ -276,7 +357,7 @@ const social = (() => {
         const reply=await api('profile',{name:values.name,avatar:Number(values.avatar)});
         me=reply.me;
         profile.name=me.name; profile.avatar=me.avatar;
-        save();
+        save(true);
         dialog.close();
         renderHeader();
         notify('Đã lưu hồ sơ');
@@ -298,13 +379,18 @@ const social = (() => {
       return auth();
     }
     if (action==='account') return showProfile();
+    if (action==='sync') {
+      if (backup?.conflict) return location.reload();
+      if(backup && !backup.writing) backup.saving=flush(backup);
+      return;
+    }
     if (action==='pick-game') return pickGame(target);
     if (action==='create-invite') {
       if(game || connection || !me) return;
       el.disabled=true;
       openRoom({type:'create', id:el.dataset.id}, text=>{el.disabled=false;showError(text)}, async code=>{
         try {
-          await api('invite',{username:target,code});
+          await api('invite',{username:target,code,game:online?.id});
           if(online?.code===code) notify('Đã mời @'+target+' vào phòng.');
         } catch (err) {showError(errorText(err))}
       });
@@ -317,10 +403,30 @@ const social = (() => {
       dialog.querySelector('.social-feedback').textContent='';
       return refreshPanel();
     }
-    if (action==='register' || action==='login') return auth(action==='register');
+    if (action==='reveal-password'){
+      const field=dialog.querySelector('#account-password');
+      const show=field.type==='password';
+      field.type=show?'text':'password';
+      el.setAttribute('aria-pressed',String(show));
+      el.setAttribute('aria-label',show?'Ẩn mật khẩu':'Hiện mật khẩu');
+      return;
+    }
+    if (action==='register' || action==='login') {
+      const name=dialog.querySelector('[name=username]')?.value;
+      auth(action==='register');
+      if(name)dialog.querySelector('[name=username]').value=name;
+      return;
+    }
     if (action==='join-invite') {
       if(game || online || connection) return;
       el.disabled=true;
+      if(cloud){
+        try {
+          const {code}=await api('join',{invite:target});
+          poll();
+          return openRoom({type:'join',code},text=>{el.disabled=false;showError(text)});
+        }catch(err){el.disabled=false;return showError(errorText(err));}
+      }
       return openRoom({type:'acceptInvite',invite:target},text=>{el.disabled=false;showError(text)});
     }
     if(action==='ask-remove') {
@@ -332,13 +438,14 @@ const social = (() => {
     el.disabled=true;
     try {
       if(action==='logout') {
+        if (backup?.saving) await backup.saving;
         await api('logout');
         applyAccount(null);
         announceLogin();
         dialog.close();
         return notify('Đã đăng xuất');
       }
-      await api(action,action==='dismiss'?{invite:target}:{username:target,code:online?.code});
+      await api(action,action==='dismiss'?{invite:target}:{username:target,code:online?.code,game:online?.id});
       const messages={invite:'Đã mời vào phòng.',request:'Đã gửi lời mời kết bạn.',accept:'Đã kết bạn.',cancel:'Đã hủy yêu cầu.',decline:'Đã từ chối kết bạn.',dismiss:'Đã từ chối vào phòng.',remove:'Đã hủy kết bạn.'};
       feedback(messages[action]);
     } catch(err) {showError(errorText(err))}
@@ -350,6 +457,10 @@ const social = (() => {
       if(el && !el.disabled) click(el);
     });
     if(!enabled) return;
+    if(cloud) {
+      window.addEventListener('online',()=>{poll();if(backup && !backup.writing)backup.saving=flush(backup)});
+      document.addEventListener('visibilitychange',()=>{if(!document.hidden){poll();if(!game && !online)restore();}});
+    }
     dialog.addEventListener('close',status);
     window.addEventListener('storage',e=>{if(e.key==='baivui.auth') restore()});
     window.addEventListener('pageshow',e=>{if(e.persisted) restore()});
@@ -359,5 +470,5 @@ const social = (() => {
       showPanel();
     }
   }
-  return {enabled,init,header,profileHeader,status,submit,get me(){return me}};
+  return {enabled,cloud,init,header,profileHeader,status,submit,saveProgress,saveLabel,get me(){return me}};
 })();

@@ -140,6 +140,8 @@ const diceTable = (() => {
       status.textContent = picks.length
         ? 'Đã đặt ' + amount(picks.length) + ' · ' + picks.length + '/' + limit() + ' phỉnh'
         : 'Chạm vào cửa để đặt ' + amount(1) + ' mỗi lần';
+      if (picks.length > 1)
+        status.insertAdjacentHTML('beforeend','<button class="clear-chips" data-do="dice-clear">Xóa hết</button>');
       controls.innerHTML =
         button('dice-undo', 'Hoàn tác', 'secondary', !picks.length) +
         repeatButton() +
@@ -217,6 +219,9 @@ const diceTable = (() => {
       if (picks.length >= limit()) return notify('Đã đạt mức tối đa ' + limit() + ' phỉnh');
       picks.push(i);
       sound('chips');
+    } else if (action === 'dice-clear') {
+      picks = [];
+      sound('tap');
     } else if (action === 'dice-undo') {
       picks.pop();
       sound('tap');

@@ -17,6 +17,9 @@ const covers = {
   baucua: 'assets/baucua.webp',
 };
 const icons = {
+  replay: '<path d="M3 11a9 9 0 1 1 2.5 7M3 5v6h6M12 7v5l3 2"/>',
+  eye: '<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',
+  cloud: '<path d="M7 19a5 5 0 1 1-1-10 6.5 6.5 0 0 1 12.5 1A4.5 4.5 0 0 1 18 19H7Z"/><path d="m9 13 2 2 4-4"/>',
   sound:
     '<path fill="currentColor" stroke-width="1.5" d="M3 9h4l5-4v14l-5-4H3Z"/><path d="M16 8a6 6 0 0 1 0 8M19 5a10 10 0 0 1 0 14"/>',
   mute: '<path fill="currentColor" stroke-width="1.5" d="M3 9h4l5-4v14l-5-4H3Z"/><path d="m16 10 5 5m0-5-5 5"/>',
@@ -69,8 +72,8 @@ function button(action, label, cls = '', disabled = false) {
 }
 
 let storeKey,profile;
-function loadProfile(account) {
-  storeKey='baivui.v1' + (account ? '.user.' + account.username : '');
+function loadProfile(account, remote) {
+  storeKey='baivui.v1' + (account ? (social.cloud ? '.cloud.' + account.id : '.user.' + account.username) : '');
   profile = {
   name: 'Người chơi',
   avatar: 0,
@@ -84,13 +87,15 @@ function loadProfile(account) {
   music: true,
   effects: true,
   fast: false,
+  coach: true,
+  autoPass: false,
   handOrder: 'rank',
   manualReveal: false,
   motion: !matchMedia('(prefers-reduced-motion: reduce)').matches,
   gift: '',
 };
 try {
-  const saved = JSON.parse(localStorage.getItem(storeKey));
+  const saved = remote ?? JSON.parse(localStorage.getItem(storeKey));
   if (saved) Object.assign(profile, saved);
 } catch {
   /* Keep playing if this browser blocks local storage. */
@@ -102,12 +107,13 @@ try {
   }
 }
 loadProfile(null);
-function save() {
+function save(localOnly = false) {
   try {
     localStorage.setItem(storeKey, JSON.stringify(profile));
   } catch {
     /* Session only. */
   }
+  if (!localOnly) social.saveProgress();
 }
 let game = null,
   timer,
@@ -157,18 +163,25 @@ function lobby() {
   pendingGame = null;
   renderHeader();
   main.className = 'lobby' + (onlineMode ? ' multiplayer' : '');
-  const ornament = `<span class="ornament">${icon('star')}${icon('star')}</span>`;
+  const recent = profile.history[0]?.id;
+  const quick = !onlineMode && recent && Object.hasOwn(games,recent)
+    ? `<button class="quick-game" data-do="start" data-id="${recent}">${icon('replay')}Chơi lại ${games[recent][0]}</button>`
+    : onlineMode ? 'Tạo phòng hoặc nhập mã của bạn bè' : 'Chọn trò bạn thích để bắt đầu';
+  const title = onlineMode ? 'Chơi cùng bạn' : social.me ? 'Chào, '+safe(profile.name)+'!' : 'Sảnh trò chơi';
   main.innerHTML = `
-    <h1 class="sr-only">Chọn trò chơi</h1>
+    <div class="welcome">
+      <div class="greeting">
+        <img src="assets/dealer-cat.webp" alt="" draggable="false">
+        <div><h1>${title}</h1><div class="quick-line">${quick}</div></div>
+      </div>
     <nav class="modes" aria-label="Chế độ chơi">
-      ${ornament}
       <div class="switcher">
         <button data-do="solo" aria-pressed="${!onlineMode}">${icon('bot')}Chơi với máy</button>
         <button data-do="online" aria-pressed="${onlineMode}">${icon('people')}Chơi online<i class="signal"></i></button>
       </div>
       <button class="enter-code" data-do="join">${icon('ticket')}Nhập mã</button>
-      ${ornament}
     </nav>
+    </div>
     <section class="covers" aria-label="Trò chơi">
       ${Object.entries(games)
         .map(
@@ -186,7 +199,7 @@ function lobby() {
         )
         .join('')}
     </section>
-    <nav class="dock" aria-label="Tiện ích">
+    <div class="lobby-foot"><nav class="dock" aria-label="Tiện ích">
       ${[
         ['gift', 'Quà hằng ngày'],
         ['awards', 'Thành tích'],
@@ -198,7 +211,12 @@ function lobby() {
             `<button data-do="${key}">${art(key)}<span>${name}</span>${key === 'gift' && today() !== profile.gift ? '<i class="badge"></i>' : ''}</button>`
         )
         .join('')}
-    </nav>`;
+    </nav>
+    <div class="desk-summary">
+      ${social.cloud && social.me ? `<button class="cloud-state" data-social="sync">${icon('cloud')}<span data-save-label>${social.saveLabel()}</span></button>` : ''}
+      ${onlineMode ? `<button data-social="open" class="quick-settings">${icon('people')}${social.me?'Mời bạn chơi':'Đăng nhập để mời bạn'}</button>` :
+        `<button class="quick-settings" data-do="settings">${coin}<span>Mức chơi <b>${money(profile.stake)} xu</b></span>${icon('down')}</button>`}
+    </div></div>`;
 }
 
 function chooseTienMode() {
@@ -237,13 +255,18 @@ function settle() {
   if (Cards.isDice(game.id)) profile.lastDiceBets[game.id] = { stake: game.stake, bet: game.bets[0] };
   profile.played++;
   if (game.delta > 0) profile.wins[game.id]++;
-  profile.history.unshift({ id: game.id, mode: game.mode, delta: game.delta, at: Date.now() });
+  profile.history.unshift({ id: game.id, mode: game.mode, dice: game.dice, delta: game.delta, at: Date.now() });
   profile.history.length = Math.min(50, profile.history.length);
   save();
   renderHeader();
 }
 function schedule() {
   clearTimeout(timer);
+  if (!online && game?.id==='tienlen' && game.turn===0 && game.table && !turnOptions.length &&
+      profile.autoPass && !document.hidden && !dialog.open) {
+    timer=setTimeout(()=>{game.play([]);selection=[];updateGame()},Math.max(720,tableFX.remaining()+260));
+    return;
+  }
   if (online || !game || faceDown.size || game.turn <= 0 || dialog.open || document.hidden) return;
   timer = setTimeout(
     () => {
@@ -426,7 +449,7 @@ function moveLabel(move) {
 function tienMessage(move) {
   if (game.turn > 0)
     return game.passed.has(0) ? 'Bạn đã bỏ lượt · Đợi vòng mới' : player(game.turn) + ' đang đánh…';
-  if (!turnOptions.length) return 'Không có bài chặn · Hãy bỏ lượt';
+  if (!turnOptions.length) return !online && profile.autoPass ? 'Không có bài chặn · Tự bỏ lượt…' : 'Không có bài chặn · Hãy bỏ lượt';
   if (move) return moveLabel(move) + ' · ' + move.n + ' lá';
   if (game.opening && !selection.includes(0)) return 'Chọn bộ có 3 bích để mở đầu';
   if (selection.length) return game.table ? 'Bộ này không chặn được' : 'Các lá này không ghép được';
@@ -571,6 +594,15 @@ function renderGame(initial = false) {
       <div class="actions">${actions}</div>
     </div>`;
   if (game.id === 'tienlen' && !done) updateSelection();
+  if(!online && profile.coach && !faceDown.size && game.turn===0 && game.id!=='tienlen'){
+    const message=main.querySelector('.message');
+    const xi=game.id==='xidach';
+    const stat=xi ? 'Rút thêm · '+ Cards.drawRisk(game.hands[0],[game.hands[1][0]]) + '% quắc'
+      : game.cost ? 'Hòa vốn · '+ Math.ceil(100 * game.cost / (game.pot + game.cost)) + '%' : 'Phân tích bài';
+    message.innerHTML=`<span>${xi ? (game.canStand ? 'Bạn có thể dằn' : 'Dưới 16 · Cần rút thêm') :
+      game.cost ? 'Theo thêm '+money(game.cost)+' xu' : 'Bạn có thể xem hoặc cược'}</span>
+      <button data-do="coach" class="coach">${icon('hint')}${stat}</button>`;
+  }
   if (game.id === 'poker' && done && game.folded === undefined) {
     const best = game.winners.flatMap(i => Cards.bestFive(game.hands[i].concat(game.board)));
     main.querySelectorAll('.card[data-value]').forEach((el) => {
@@ -580,6 +612,22 @@ function renderGame(initial = false) {
   tableFX.play(previous, initial);
   if (online) startClock();
   schedule();
+}
+
+function showCoach() {
+  if(online || game?.turn!==0 || faceDown.size)return;
+  const xi=game.id==='xidach';
+  const value=xi ? Cards.drawRisk(game.hands[0],[game.hands[1][0]]) :
+    Math.round(100 * Cards.estimateEquity(game.hands[0],game.board));
+  const title=xi ? 'Khả năng quắc khi rút' : 'Tỷ lệ hưởng tổng cược ước tính';
+  const detail=xi ? (game.canStand ? 'Bạn đã đủ điểm dằn. Rút thêm có thể cải thiện điểm hoặc khiến tổng vượt 21.' :
+    'Bạn cần rút đến ít nhất 16 điểm hoặc đủ 5 lá.') :
+    (game.cost ? 'Bạn cần thêm '+money(game.cost)+' xu để theo. Mức hòa vốn nếu không cược thêm là '+Math.ceil(100*game.cost/(game.pot+game.cost))+'%.' : 'Bạn có thể xem miễn phí hoặc cược thêm.');
+  const method=xi ? 'Tính từ những lá chưa nhìn thấy, dựa trên bài của bạn và lá ngửa của nhà cái.' :
+    (game.board.length===5 ? 'Tính trên tất cả các cặp lá đối thủ có thể cầm.' : 'Ước tính từ 320 lần chia ngẫu nhiên các lá chưa lộ.')+
+    ' Giả định đối thủ có bài ngẫu nhiên và ván đi đến so bài. Hòa tính nửa phần.';
+  popup('Gợi ý tại bàn',`<div class="coach-meter" style="--value:${value}%"><b>${value}%</b></div>
+    <h3 class="centered">${title}</h3><p>${detail}</p><p class="note">${method}</p>${button('close','Tiếp tục','gold')}`);
 }
 
 const repeatBetRule = ['Cược lại', 'Bấm Cược lại sau khi có kết quả hoặc lúc đặt cược để đặt lại số tiền từng cửa của ván trước. Bạn có thể thêm phỉnh hoặc hoàn tác trước khi lắc hay chốt cược.'];
@@ -716,6 +764,8 @@ function showSettings() {
     ...(!online
       ? [
           ['manualReveal', 'Chạm để lật bài'],
+          ['coach', 'Gợi ý Xì dách và Poker'],
+          ['autoPass', 'Tự bỏ lượt khi không thể chặn'],
           ['fast', 'Máy đánh nhanh'],
         ]
       : []),
@@ -741,7 +791,7 @@ function showSettings() {
 function showProfile() {
   popup(
     'Hồ sơ người chơi',
-    `${social.profileHeader()}<form id="edit-profile"><div class="avatars">
+    `${social.profileHeader()}${social.cloud && social.me ? `<button class="cloud-state" data-social="sync">${icon('cloud')}<span data-save-label>${social.saveLabel()}</span></button>` : ''}<form id="edit-profile"><div class="avatars">
     ${[0, 1, 2, 3]
       .map(
         (i) => `<label><input type="radio" name="avatar" value="${i}" ${profile.avatar === i ? 'checked' : ''}
@@ -801,7 +851,8 @@ function showHistory() {
         day: '2-digit',
         month: '2-digit',
       });
-      return `<div class="record"><img src="${covers[item.id]}" alt=""><div><b>${games[item.id][0]}${item.mode === 'count' ? ' · Đếm lá' : ''}</b><small>${date}</small></div>
+      const roll=Array.isArray(item.dice) ? item.dice.map(n=>item.id==='taixiu'?Number(n):Cards.symbols[n-1]).join(' · ') : '';
+      return `<div class="record"><img src="${covers[item.id]}" alt=""><div><b>${games[item.id][0]}${item.mode === 'count' ? ' · Đếm lá' : ''}</b>${roll?'<small class="past-roll">'+safe(roll)+'</small>':''}<small>${date}</small></div>
       <span>${item.delta > 0 ? 'Thắng' : item.delta < 0 ? 'Thua' : 'Hòa'}</span>
       <strong class="${item.delta < 0 ? 'minus' : 'plus'}">${signed(item.delta)} ${coin}</strong></div>`;
     })
@@ -809,7 +860,7 @@ function showHistory() {
   popup(
     'Lịch sử chơi',
     items
-      ? '<p class="note">Tối đa 50 ván gần nhất trên trình duyệt này.</p>' + items
+      ? '<p class="note">Tối đa 50 ván chơi với máy gần nhất.</p>' + items
       : `<div class="prize">${art('history')}<h3>Chưa có ván nào</h3><p>Kết quả sẽ xuất hiện ở đây khi bạn chơi xong ván đầu tiên.</p></div>`
   );
 }
@@ -859,7 +910,8 @@ dialog.addEventListener('change', (e) => {
   if (!profile.motion) tableFX.stop();
   soundtrack.sync();
   save();
-  renderHeader();
+  if(!game && !online) lobby();
+  else renderHeader();
   sound();
 });
 dialog.addEventListener('submit', (e) => {
@@ -1077,6 +1129,8 @@ document.addEventListener('click', (e) => {
       return reflectSelection();
     case 'hint':
       return suggest();
+    case 'coach':
+      return showCoach();
     case 'preset':
       dialog.querySelector('#size').value = el.dataset.n;
       return refreshBet();

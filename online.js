@@ -114,6 +114,7 @@ function enterRoom(data) {
 }
 function openRoom(request,fail,onJoin) {
   if (connection) return;
+  if (social.cloud && social.me) request.person = {name:social.me.name,avatar:social.me.avatar};
   connection = connectRoom(request, (packet) => {
     if (packet.type === 'end' && !online) {
       disconnectRoom();

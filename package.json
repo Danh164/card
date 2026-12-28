@@ -9,9 +9,11 @@
     "build": "node build.js"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
     "vite": "^7.3.0"
   },
   "dependencies": {
+    "@neondatabase/serverless": "^1.2.2",
     "peerjs": "^1.5.5",
     "ws": "^8.23.4"
   }
