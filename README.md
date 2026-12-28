@@ -28,7 +28,7 @@ Chủ phòng chọn mức cược chung khi tạo phòng, kể cả khi mời t�
 
 - **Xì dách** giữ luật đấu tay đôi khi có 2 người. Từ 3 người, vị trí nhà cái luân phiên sau mỗi ván. Cái đi cuối và so bài với từng người, mỗi cửa bằng mức cược phòng. Người chơi dằn từ 16, cái từ 17. Hết giờ, máy rút đến khi được dằn hoặc đủ 5 lá. Người khác quắc vẫn phải chờ cái chơi xong. Cùng quắc thì hòa.
 - **Poker** bắt đầu mỗi ván với 20 lần mức cược phòng cho mỗi ghế. Cược lớn bằng mức cược phòng, cược nhỏ bằng một nửa. Hết giờ, máy tự xem nếu có thể hoặc bỏ bài. Những người đồng hạng cao nhất chia tổng cược, điểm dư chia theo thứ tự từ sau ghế D. Bài của người đã bỏ luôn được giữ kín.
-- **Tiến lên** chia 13 lá mỗi người. Người hết bài đầu tiên được ghi một ván thắng. Theo ván, mỗi người thua trả một lần mức cược phòng. Đếm lá, mỗi người thua trả theo số lá còn lại. Ví dụ ở mức 100 điểm, nếu còn 2, 4, 7 lá thì ba người trả 200, 400, 700 điểm và người về nhất nhận 1.300 điểm. Hết giờ, máy tự bỏ lượt hoặc đánh lá nhỏ nhất khi mở vòng.
+- **Tiến lên** chia 13 lá mỗi người. Người hết bài đầu tiên được ghi một ván thắng. Theo ván, mỗi người thua trả một lần mức cược phòng. Đếm lá, mỗi người thua trả theo số lá còn lại. Ví dụ ở mức 100 điểm, nếu còn 2, 4, 7 lá thì ba người trả 200, 400, 700 điểm và người về nhất nhận 1.300 điểm. Tiền chặt riêng từng lần: heo đen ½ mức, heo đỏ 1 mức, đôi heo cộng giá trị hai lá; ba đôi thông/tứ quý 2 mức, bốn đôi thông 3 mức (tính theo bộ bị chặt). Người đánh bộ bị chặt trả người chặt. Bảng điểm tách tiền ván và tiền chặt. Hết giờ, máy tự bỏ lượt hoặc đánh lá nhỏ nhất khi mở vòng.
 - **Tài xỉu, Bầu cua, Bass và Đua ngựa** cho cả bàn 30 giây để đặt cùng lúc. Mỗi phỉnh bằng mức cược phòng. Nhấn **START** ở Bass hoặc **Chốt cược** ở ba trò còn lại để xác nhận. Khi tất cả đã chốt hoặc hết giờ, cả phòng nhận chung một kết quả. Cược của người khác được giữ kín đến lúc đó. Ai chưa chốt được bỏ qua. Mỗi người tính điểm riêng với nhà cái ảo.
 
 Chủ phòng cần giữ trang mở. Đóng hoặc tải lại trang chủ phòng sẽ kết thúc phòng. Khi khách rời đi hoặc mất kết nối, ván hiện tại dừng và người còn lại về phòng chờ. Có thể dùng lại mã để vào khi phòng đang chờ.
@@ -42,7 +42,7 @@ Chủ phòng cần giữ trang mở. Đóng hoặc tải lại trang chủ phòn
 
 ## Chơi với máy
 
-Trong sảnh, chọn trò hoặc nhấn **Chơi lại** bên dưới lời chào. Chọn phỉnh 50, 100, 200 hoặc 500 xu, chọn thêm cách tính nếu chơi Tiến lên rồi nhấn **Vào bàn**. Bấm **Ván mới** để tiếp tục cùng mức cược. Muốn đổi mức, trở về sảnh và chọn lại trò. Gợi ý trong ván chỉ dùng thông tin đã lộ. Bạn có thể tắt gợi ý Xì dách và Poker trong **Cài đặt**.
+Trong sảnh, chọn trò hoặc nhấn **Chơi lại** bên dưới lời chào. Chọn phỉnh 50, 100, 200 hoặc 500 xu, chọn thêm cách tính nếu chơi Tiến lên rồi nhấn **Vào bàn**. Bấm **Ván mới** để tiếp tục cùng mức cược. Muốn đổi mức, trở về sảnh và chọn lại trò. Tiến lên cần đủ xu dự phòng trước ván để không âm ví (8× mức Theo ván hoặc 13× mức Đếm lá; không trừ số dự phòng khi vào bàn). Gợi ý trong ván chỉ dùng thông tin đã lộ. Bạn có thể tắt gợi ý Xì dách và Poker trong **Cài đặt**.
 
 Cả ba trò bài đều có đồng hồ 30 giây mỗi lượt khi chơi với máy hoặc online. Mở cài đặt, xem gợi ý hay xếp bài không đặt lại đồng hồ. Hết giờ, Poker tự xem nếu miễn phí hoặc bỏ bài nếu cần theo. Tiến lên tự bỏ lượt hoặc đánh lá thấp nhất khi mở vòng. Xì dách tự dằn nếu đủ điểm hoặc rút thêm đến khi được dằn, đủ 5 lá hay quắc.
 
@@ -124,7 +124,7 @@ Thông tin hình ảnh và âm thanh nằm trong [assets/ART.md](assets/ART.md).
 
 ## Sâm, Ba lá, Cát tê, Mậu binh và Phỏm
 
-Cả năm bàn có ảnh bìa riêng, chơi với máy và chơi online bằng mã phòng. Chơi với máy có bốn ghế (bạn và 3 AI), riêng Ba lá có sáu ghế (bạn và 5 AI). Cả hai chế độ chọn mức 50, 100, 200 hoặc 500 xu ảo và áp dụng cùng luật tính lãi/lỗ bên dưới. Sau mỗi ván, ghế mở bài được luân phiên; máy chỉ đánh theo bài của mình và luật bàn. Ví cần đủ mức lỗ tối đa trước khi vào ván (Sâm 10× mức, Mậu binh 9× mức, các game còn lại 1× mức). Kết quả chơi với AI được cộng/trừ một lần và lưu vào lịch sử và ví xu hiện có. Không có nạp/rút tiền thật.
+Cả năm bàn dùng chung giao diện bàn nỉ viền vàng, bộ lá bài, hiệu ứng chia/lật/đánh bài và nhận xu như các bàn cũ. Ghế người chơi bố trí quanh bàn, bài của bạn ở dưới; trên điện thoại các ghế và bài tự xuống hàng. Có thể tắt hiệu ứng hoặc chơi nhanh trong Cài đặt. Cả năm bàn có ảnh bìa riêng, chơi với máy và chơi online bằng mã phòng. Chơi với máy có bốn ghế (bạn và 3 AI), riêng Ba lá có sáu ghế (bạn và 5 AI). Cả hai chế độ chọn mức 50, 100, 200 hoặc 500 xu ảo và áp dụng cùng luật tính lãi/lỗ bên dưới. Sau mỗi ván, ghế mở bài được luân phiên; máy chỉ đánh theo bài của mình và luật bàn. Ví cần đủ mức lỗ tối đa trước khi vào ván (Sâm 10× mức, Mậu binh 9× mức, các game còn lại 1× mức). Kết quả chơi với AI được cộng/trừ một lần và lưu vào lịch sử và ví xu hiện có. Không có nạp/rút tiền thật.
 
 Online: Sâm, Cát tê, Mậu binh và Phỏm có 2–4 ghế; Ba lá có 2–6 ghế. Phòng dùng cùng kết quả và mức tính, có 30 giây mỗi lượt, chỉ truyền bài của chính người nhận (bài đối thủ được úp đến kết thúc). Người chơi xác nhận chơi tiếp để mở ván mới. Số điểm ảo lãi/lỗ cộng dồn trong phòng, không cộng vào ví xu tài khoản; chủ phòng WebRTC phải giữ trang mở. Máy chủ Node là trọng tài độc lập nếu dùng WebSocket.
 

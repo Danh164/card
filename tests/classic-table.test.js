@@ -5,7 +5,7 @@ const code=fs.readFileSync(path.join(__dirname,'../classic-table.js'),'utf8');
 function setup(){
   const main={innerHTML:'',className:''}, frames=new Map();let serial=0,settlements=0;
   const ctx=vm.createContext({main,game:null,online:null,ClassicRules,ClassicRoom,Cards,games:Object.fromEntries(ClassicRules.ids.map(id=>[id,[id]])),
-    tableFX:{stop(){}}, clearSoloClock(){},clearTimeout:id=>frames.delete(id),timer:null,faceDown:new Set(),selection:[],dialog:{open:false},
+    tableFX:{stop(){},capture(){},play(){},decor(){return '<div class="motion-layer"></div>';},remaining(){return 0;}}, clearSoloClock(){},clearTimeout:id=>frames.delete(id),timer:null,faceDown:new Set(),selection:[],dialog:{open:false},
     window:{scrollTo(){}},document:{hidden:false},renderHeader(){},profile:{fast:true,stake:100,coins:10000,avatar:0},setTimeout:f=>{frames.set(++serial,f);return serial;},
     card:(c,clickable,opts)=>clickable?'<button class="card classic-select" data-do="classic-select" data-i="'+c+'" aria-pressed="'+opts.selected+'">'+c+'</button>':'<span class="card">'+(c==null?'back':c)+'</span>',
     button:(a,b)=>'<button>'+b+'</button>',sound(){},notify(){},money:String,signed:n=>String(n),safe:String,mascot:()=>'<i class="avatar"></i>',
@@ -19,6 +19,9 @@ test('Each game deals 4 seats or 6 for Ba lá and renders shared card actions',(
   for(const id of ClassicRules.ids){
     m.api.start(id);
     assert.match(m.main.innerHTML,/Chơi với máy/);
+    assert.match(m.main.innerHTML,/class="felt classic-felt"/);
+    assert.match(m.main.innerHTML,/data-fx-zone="0"/);
+    assert.match(m.main.innerHTML,/data-seat="0"/);
     assert.match(m.main.innerHTML,/Lượt bạn/);
     assert.match(m.main.innerHTML,new RegExp('classic-'+({sam:'play',bala:'reveal',catte:'play',maubinh:'submit',phom:'discard'}[id])));
     const count=ClassicRoom.soloSeats(id);
@@ -52,7 +55,7 @@ test('solo Ba lá settles virtual wallet only once even on rerender, rotates ope
 test('3-device room views render opponent seats and send only legal move intents',()=>{
   const m=setup(), moves=[];
   Object.assign(m.ctx,{
-    online:{code:'ABCDEF',round:1,remaining:30000,revision:1}, memberAt:i=>({name:'P'+i,avatar:i%4,score:0}),
+    online:{code:'ABCDEF',round:1,remaining:30000,revision:1}, memberAt:i=>i<0?undefined:({name:'P'+i,avatar:i%4,score:0}),
     Rooms:{turnTime:30000}, startClock(){}, roomAction:(type,msg)=>moves.push({type,...msg}), rematchActions:()=>'<button>Chơi tiếp</button>'
   });
   for(const id of ClassicRules.ids){

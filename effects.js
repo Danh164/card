@@ -79,9 +79,10 @@ const tableFX = (() => {
     const slots = new Map(),
       faces = new Map(),
       pile = [];
-    for (const hand of table.querySelectorAll('.hand, .mini')) {
+    const classic = table.classList.contains('classic-felt');
+    for (const hand of table.querySelectorAll(classic ? '[data-fx-zone]' : '.hand, .mini')) {
       if (!hand.offsetWidth) continue;
-      const seat = hand.closest('.spot, .bot, .own')?.querySelector('.seat').dataset.seat;
+      const seat = classic ? hand.dataset.fxZone : hand.closest('.spot, .bot, .own')?.querySelector('.seat')?.dataset.seat;
       const zone = seat ?? (hand.classList.contains('board') ? 'board' : 'pile');
       [...hand.children].forEach((el, i) => {
         if (el.classList.contains('empty')) return;
@@ -284,7 +285,7 @@ const tableFX = (() => {
     }
   }
   function opening(now) {
-    const long = game.id === 'tienlen';
+    const long = game.id === 'tienlen' || !!main.querySelector('.classic-felt');
     let duration = 0;
     for (const item of now.slots.values()) {
       const pos = Number(item.zone);
@@ -315,8 +316,8 @@ const tableFX = (() => {
     for (const item of now.slots.values()) {
       const slot = before.slots.get(item.key);
       const old = item.id === undefined ? slot : before.faces.get(item.id);
-      if (item.zone === 'pile' && old?.zone !== 'pile') {
-        const owner = String(game.owner);
+      if ((item.zone === 'pile' || item.zone.startsWith('trick')) && old?.zone !== item.zone) {
+        const owner = String(item.zone.startsWith('trick') ? Number(item.zone.slice(5)) : game.owner ?? before.active);
         const source = old || before.slots.get(owner + '/2') || before.seats.get(owner);
         if (source) duration = Math.max(duration, toss(item, source));
         played = true;

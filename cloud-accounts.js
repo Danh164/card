@@ -65,6 +65,7 @@ function progressOf(input) {
       invalid();
     const entry = { id, at, delta };
     if (id === 'tienlen' && mode === 'count') entry.mode = mode;
+    if(id==='tienlen'&&Number.isSafeInteger(item.baseDelta)&&Number.isSafeInteger(item.chopDelta)&&item.baseDelta+item.chopDelta===delta){entry.baseDelta=item.baseDelta;entry.chopDelta=item.chopDelta;}
     if (id === 'bass' && item.bassVersion !== Cards.bass.version) {
       if (
         Array.isArray(dice) &&

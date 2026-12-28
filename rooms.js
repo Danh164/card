@@ -83,6 +83,10 @@ const Rooms = ((cards, classic, classicRules) => {
       return (
         g.mode === mode &&
         list(g.passed, 4, seat) &&
+        perSeat(g.chopDeltas,Number.isSafeInteger) && g.chopDeltas.reduce((a,b)=>a+b,0)===0 &&
+        list(g.chops,52,c=>c&&seat(c.from)&&seat(c.to)&&c.from!==c.to&&['Heo đen','Heo đỏ','Đôi heo','Ba đôi thông','Tứ quý','Bốn đôi thông'].includes(c.label)&&Number.isSafeInteger(c.amount)&&c.amount>0&&c.amount<=stake*3) &&
+        g.chopDeltas.every((n,i)=>n===g.chops.reduce((v,c)=>v+(c.to===i?c.amount:c.from===i?-c.amount:0),0)) &&
+        (g.turn!==-1||(perSeat(g.baseDeltas,Number.isSafeInteger)&&g.baseDeltas.reduce((a,b)=>a+b,0)===0&&g.deltas.every((d,i)=>d===g.baseDeltas[i]+g.chopDeltas[i]))) &&
         (!g.table || (seat(g.owner) && list(g.table.cards, 13, card) && typeof g.table.name === 'string'))
       );
     return g.banker === null || seat(g.banker);
@@ -138,6 +142,9 @@ const Rooms = ((cards, classic, classicRules) => {
         opening: g.opening,
         owner: relative(g.owner),
         passed: [...g.passed].map(relative),
+        chopDeltas: rotate(g.chopDeltas),
+        baseDeltas: g.baseDeltas&&rotate(g.baseDeltas),
+        chops:g.chops.map(c=>({...c,from:relative(c.from),to:relative(c.to)})),
       });
     } else Object.assign(state, { hidden: g.hidden, banker: relative(g.banker) });
     return state;
@@ -344,7 +351,7 @@ const Rooms = ((cards, classic, classicRules) => {
       if (g.turn === -1) {
         this.members.forEach((m, i) => {
           m.delta = g.deltas[i];
-          if (m.delta > 0) m.wins++;
+          if (g.id==='tienlen'?g.owner===i:m.delta > 0) m.wins++;
           m.score += m.delta;
         });
       } else {

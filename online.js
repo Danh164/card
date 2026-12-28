@@ -83,7 +83,7 @@ function onlineRules(id) {
     ...rules.tienlen.slice(3, -1),
     [
       'Hết giờ và tính điểm',
-      `Không có bài chặn thì tự bỏ lượt ngay. Hết giờ, máy bỏ lượt hoặc đánh lá thấp nhất nếu mở vòng. Mỗi người thua trả ${amount} cho cả ván hoặc cho từng lá còn lại nếu chọn Đếm lá. Người về nhất nhận toàn bộ và được ghi 1 ván thắng.`,
+      `Không có bài chặn thì tự bỏ lượt ngay. Hết giờ, máy bỏ lượt hoặc đánh lá thấp nhất nếu mở vòng. Mỗi người thua trả ${amount} cho cả ván hoặc cho từng lá còn lại nếu chọn Đếm lá. Người về nhất nhận toàn bộ và được ghi 1 ván thắng. Tiền chặt từng lượt: heo đen ½ mức, heo đỏ 1 mức, đôi heo cộng hai lá; ba đôi thông/tứ quý 2 mức, bốn đôi thông 3 mức. Người ra bộ bị chặt trả cho người chặt.`,
     ],
   ];
 }
@@ -262,8 +262,8 @@ function playersList(showFree = false) {
     const seat = (i - online.me + online.members.length) % online.members.length;
     const done = game?.turn === -1;
     let detail = i === 0 ? 'Chủ phòng' : 'Người chơi ' + (i + 1);
+    if(game?.id==='tienlen')detail=tienBreakdown(seat);
     if (done) {
-      if (game.id === 'tienlen') detail = tienBreakdown(seat);
       if (game.id === 'xidach')
         detail = (seat === game.banker ? 'Cái · ' : '') + Cards.points(game.hands[seat]).label;
       if (game.id === 'poker')
@@ -340,7 +340,7 @@ function showScores(anchor) {
   popup(
     'Phòng ' + online.code,
     `<p class="note">Ván ${Number(online.round)}${online.id === 'tienlen' ? (online.mode === 'count' ? ' · Đếm lá' : ' · Theo ván') : ''} · Mức cược ${money(online.stake)} ${roomUnit(online.id)}</p>
-    ${playersList()}`,
+    ${playersList()}${game?.id==='tienlen'?tienChopLog():''}`,
     '',
     anchor
   );

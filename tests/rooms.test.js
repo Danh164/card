@@ -200,7 +200,8 @@ for (const count of [2, 3, 4]) {
     assert.equal(room.game.turn, -1);
     const winner = room.game.owner;
     assert.equal(state(winner).game.owner, 0);
-    assert.equal(state(winner).game.delta, 100 * (count - 1));
+    assert.equal(state(winner).game.baseDeltas[0], 100 * (count - 1));
+    assert.equal(state(winner).game.delta, state(winner).game.baseDeltas[0]+state(winner).game.chopDeltas[0]);
     assert.equal(
       people.reduce((total, p) => total + p.score, 0),
       0
@@ -488,4 +489,24 @@ test('Bass guesses are private to their seat and cannot overwrite or replay the 
   send(0, 'bass-choice', { side: 'small', revision });
   assert.equal(state(0).type, 'error');
   assert.equal(people[0].score, 1800);
+});
+
+test('Tiến lên room rotates chop events and settles base and chop scores exactly once', t=>{
+  const {room,send,state}=table(t,'tienlen',3,100,'round');
+  send(0,'start');
+  const g=room.game;
+  g.turn=0;g.opening=false;g.table=null;g.owner=null;g.passed.clear();
+  g.hands=[[51,44],[0,1,4,5,8,9,40],[20,21,22,23]];
+  send(0,'move',{action:'play',hand:[51]});
+  send(1,'move',{action:'play',hand:[0,1,4,5,8,9]});
+  send(2,'move',{action:'play',hand:[20,21,22,23]});
+  assert.equal(g.turn,-1);
+  assert.deepEqual(g.chopDeltas,[-100,-100,200]);
+  assert.deepEqual(g.deltas,[-200,-200,400]);
+  assert.deepEqual(state(1).game.chopDeltas,[-100,200,-100]);
+  assert.deepEqual(state(1).game.chops.map(({from,to,amount})=>[from,to,amount]),[[2,0,100],[0,1,200]]);
+  assert.equal(state(2).members[2].wins,1);
+  assert.equal(state(2).members[2].score,400);
+  send(2,'move',{action:'play',hand:[20,21,22,23]});
+  assert.equal(room.members[2].score,400);
 });

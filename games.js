@@ -389,6 +389,17 @@ const Cards = (() => {
     return rank(table.high) === 12 && (table.n === 1 || (table.n === 2 && move.bomb >= 2));
   }
 
+  // Each successful chop is a distinct transfer, separate from the end-of-hand payout.
+  function chopAward(move, table, stake) {
+    if(!move?.bomb||!table||!beats(move,table))return null;
+    if(table.bomb)return {label:table.name,amount:stake*(table.bomb===3?3:2)};
+    if(rank(table.high)!==12||![1,2].includes(table.n))return null;
+    return {label:table.n===2?'Đôi heo':table.high%4>=2?'Heo đỏ':'Heo đen',amount:table.cards.reduce((v,c)=>v+stake*(c%4>=2?1:.5),0)};
+  }
+  // Every chopped card costs no more than one unit. In per-round mode a 13-card
+  // hand can lose at most seven units in chops (four twos and two quads).
+  const tienMinimum=(stake,mode='round')=>stake*(mode==='count'?13:8);
+
   // Grow runs one rank at a time. A pair run takes two cards from each rank.
   function moves(hand) {
     const groups = Array.from({ length: 13 }, () => []);
@@ -525,6 +536,9 @@ const Cards = (() => {
       this.passed = new Set();
       this.table = null;
       this.owner = null;
+      this.chopDeltas=Array(count).fill(0);
+      this.chops=[];
+      this.baseDeltas=null;
     }
     legal(m) {
       return (
@@ -558,6 +572,11 @@ const Cards = (() => {
       } else {
         const m = combination(cards);
         if (!this.legal(m)) return;
+        const chop=chopAward(m,this.table,this.stake);
+        if(chop&&this.owner!==null&&this.owner!==i){
+          this.chopDeltas[this.owner]-=chop.amount;this.chopDeltas[i]+=chop.amount;
+          this.chops.push({from:this.owner,to:i,label:chop.label,amount:chop.amount});
+        }
         this.opening = false;
         this.table = m;
         this.owner = i;
@@ -566,6 +585,8 @@ const Cards = (() => {
           this.deltas = this.hands.map((h) => -this.stake * (this.mode === 'count' ? h.length : 1));
           this.deltas[i] = 0;
           this.deltas[i] = -this.deltas.reduce((sum, n) => sum + n, 0);
+          this.baseDeltas=this.deltas.slice();
+          this.deltas=this.deltas.map((n,j)=>n+this.chopDeltas[j]);
           this.delta = this.deltas[0];
           this.turn = -1;
           return;
@@ -768,6 +789,8 @@ const Cards = (() => {
     guideSelection,
     matchingReplies,
     TienLen,
+    chopAward,
+    tienMinimum,
   };
 })();
 if (typeof module !== 'undefined') module.exports = Cards;

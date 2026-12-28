@@ -569,3 +569,28 @@ test('Bầu cua pays repeated symbols, deducts misses and enforces the chip cap'
   assert.equal(g.delta, result * 500);
   assert.equal(g.place(0, [1, 0, 0, 0, 0, 0]), false);
 });
+
+test('Tiến lên pays each chop separately by the defeated combination', () => {
+  const {chopAward}=require('../games');
+  const three=move('3s 3c 4s 4d 5s 5h'), quad=move('6s 6c 6d 6h'), four=move('7s 7c 8s 8c 9s 9c 10s 10c');
+  assert.deepEqual(chopAward(three,move('2s'),100),{label:'Heo đen',amount:50});
+  assert.deepEqual(chopAward(three,move('2h'),100),{label:'Heo đỏ',amount:100});
+  assert.deepEqual(chopAward(quad,move('2s 2h'),100),{label:'Đôi heo',amount:150});
+  assert.equal(chopAward(three,move('2s 2h'),100),null);
+  assert.equal(chopAward(move('2h'),move('2s'),100),null);
+  assert.equal(chopAward(quad,three,100).amount,200);
+  assert.equal(chopAward(four,quad,100).amount,200);
+  const higher=move('8d 8h 9d 9h 10d 10h Jd Jh');
+  assert.equal(chopAward(higher,four,100).amount,300);
+  for(const mode of ['round','count']){
+    const g=new TienLen(100,0,shuffle(),4,mode);
+    g.hands=[cards('2h Ac'),[...three.cards,...cards('Kd')],[...quad.cards,...cards('Qh')],four.cards.slice()];
+    g.play(cards('2h'));g.play(three.cards);g.play(quad.cards);g.play(four.cards);
+    assert.equal(g.turn,-1);assert.equal(g.owner,3);
+    assert.deepEqual(g.chopDeltas,[-100,-100,0,200]);
+    assert.deepEqual(g.chops.map(x=>x.amount),[100,200,200]);
+    assert.equal(g.deltas.reduce((a,b)=>a+b,0),0);
+    assert.deepEqual(g.deltas,g.baseDeltas.map((x,i)=>x+g.chopDeltas[i]));
+    const prev=g.chops.length;g.play(four.cards);assert.equal(g.chops.length,prev);
+  }
+});

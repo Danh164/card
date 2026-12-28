@@ -115,3 +115,96 @@
 .classic-room .classic-person>div {min-width:0;}
 .classic-room .classic-roster {grid-template-columns:repeat(auto-fit,minmax(min(165px,100%),1fr));}
 @media(max-width:640px){.classic-room .classic-roster{grid-template-columns:repeat(2,minmax(0,1fr))}.classic-room .classic-hand.own{gap:5px;padding-top:15px}.classic-room .classic-person .avatar{width:28px;height:28px}.classic-seat .classic-hidden .back+.back{margin-left:calc(var(--cw)*-.78)}}
+
+/* Shared salon table: local and online seats rotate around the same felt. */
+.room.classic-around {
+  --cw:clamp(39px,5.3vw,70px); --rail:clamp(8px,1.55vw,20px);
+  --table:color-mix(in srgb,var(--base),var(--light) 30%); --edge:color-mix(in srgb,var(--base),#0c1020 42%);
+  width:min(96vw,1280px); padding:12px 0 28px; justify-content:flex-start;
+  gap:clamp(10px,2vh,22px);
+}
+.classic-table-head {display:flex;align-items:center;justify-content:space-between;gap:10px;width:96%;min-width:0;padding:0 4px 8px}
+.classic-table-head h1 {font-size:clamp(20px,3vw,32px);margin:0;line-height:1.15}
+.classic-table-head small {color:#dce7fc;font-weight:700;font-size:12px}
+.classic-table-head .stake {text-align:center;white-space:nowrap;font-size:13px}
+.classic-around .felt.classic-felt {
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.8fr) minmax(0,1fr);grid-template-rows:auto minmax(120px,1fr) auto;
+  align-items:center;justify-items:center;gap:clamp(8px,1.3vw,18px);height:auto;min-height:clamp(390px,54svh,640px);
+  width:calc(100% - 2 * var(--rail) - 12px);padding:clamp(17px,3vw,40px);border-radius:clamp(32px,7vw,100px);
+}
+.classic-around .rail:after {border-radius:inherit}
+.classic-around .classic-seat {width:100%;background:none;border:0;box-shadow:none;padding:0;gap:6px;--cw:clamp(25px,3vw,43px)}
+.classic-around .seat {min-width:0;max-width:100%;font-size:clamp(12px,1.4vw,16px);padding:4px 10px 4px 4px;gap:6px}
+.classic-around .seat .avatar {width:2.2em;height:2.2em;flex-shrink:0}
+.classic-around .seat span {min-width:0}
+.classic-around .seat b,.classic-around .seat small {display:block;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.classic-around .seat small {font-size:.76em}
+.classic-around .classic-running {font-size:11px;color:#e0e9f9}
+.classic-around .classic-seat .classic-cards {max-width:100%}
+.classic-around .classic-middle {grid-column:2;grid-row:2;width:100%;min-height:110px;min-width:0;background:transparent;border:none;padding:3px;gap:8px}
+.classic-around .classic-player {grid-column:1/-1;grid-row:3;width:100%;min-width:0;display:flex;flex-direction:column;align-items:center;gap:9px}
+.classic-player-hand {width:100%;min-width:0;text-align:center}
+.classic-around .classic-hand.own {margin:0;gap:clamp(4px,.6vw,8px);padding:12px 0 4px}
+.classic-around .classic-hand .card {touch-action:manipulation}
+.classic-around .classic-felt[data-seats="2"] [data-pos="1"] {grid-area:1/2}
+.classic-around .classic-felt[data-seats="3"] [data-pos="1"] {grid-area:2/1}
+.classic-around .classic-felt[data-seats="3"] [data-pos="2"] {grid-area:2/3}
+.classic-around .classic-felt[data-seats="4"] [data-pos="1"],
+.classic-around .classic-felt[data-seats="5"] [data-pos="1"],
+.classic-around .classic-felt[data-seats="6"] [data-pos="1"] {grid-area:2/1}
+.classic-around .classic-felt[data-seats="4"] [data-pos="2"] {grid-area:1/2}
+.classic-around .classic-felt[data-seats="4"] [data-pos="3"],
+.classic-around .classic-felt[data-seats="5"] [data-pos="4"],
+.classic-around .classic-felt[data-seats="6"] [data-pos="5"] {grid-area:2/3}
+.classic-around .classic-felt[data-seats="5"] [data-pos="2"],
+.classic-around .classic-felt[data-seats="6"] [data-pos="2"] {grid-area:1/1}
+.classic-around .classic-felt[data-seats="5"] [data-pos="3"],
+.classic-around .classic-felt[data-seats="6"] [data-pos="4"] {grid-area:1/3}
+.classic-around .classic-felt[data-seats="6"] [data-pos="3"] {grid-area:1/2}
+.classic-around .shoe,.classic-around .bank {left:50%;top:47%;opacity:0}
+.classic-around .classic-group {--cw:clamp(25px,3vw,42px);gap:4px}
+.classic-around .classic-pill {min-width:48px;padding:4px 8px}
+.classic-around .classic-pill small {font-size:10px}
+.classic-around .classic-pill b {font-size:14px}
+.classic-around .classic-trick {gap:7px;--cw:clamp(30px,4vw,53px)}
+.classic-around .classic-panel {margin:12px 0 0;width:96%}
+.classic-around .classic-panel .message {margin:0 0 8px;font-size:clamp(12px,2.6vw,16px)}
+.classic-around .classic-actions .btn {min-height:44px;border-radius:22px}
+.classic-delta {font-size:12px}
+.classic-showdown {width:94%;display:grid;gap:8px}
+.classic-showdown details {background:#0c1529e0;border:1px solid #fff3;padding:10px;border-radius:12px}
+.classic-showdown summary {cursor:pointer;color:#fff0bf;font-weight:800;padding:4px}
+.classic-showdown .classic-groups {margin-top:10px}
+.tien-chop {display:grid;gap:3px;padding:6px 12px;border:1px solid #ffe19a80;border-radius:10px;background:#15162cdb;color:#ffe19a;font-size:clamp(11px,2.7vw,14px);max-width:min(90vw,420px);text-align:center;z-index:2}
+.tien-chop small {color:#e9edf9;font-size:.83em;font-weight:650}
+.tien-chop-log {display:grid;gap:6px;margin-top:12px}
+.tien-chop-log h3 {margin:0;font-size:15px;color:#ffe19a}
+.tien-chop-log>div {display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px;background:#ffffff0b;border-radius:8px}
+.tien-chop-log small {display:block;color:#bac9e0}
+@media(max-width:760px) {
+  .room.classic-around {--rail:7px;--cw:clamp(34px,10vw,52px);width:100%;gap:10px;padding:8px 0 18px}
+  .classic-table-head {gap:6px;padding:0 0 7px;flex-wrap:wrap}
+  .classic-table-head h1 {font-size:20px}
+  .classic-table-head small {font-size:10px}
+  .classic-table-head .stake {font-size:11px;padding:5px 8px;gap:4px}
+  .classic-table-head .classic-status {font-size:11px;padding:5px 8px;max-width:40%;white-space:normal}
+  .classic-around .felt.classic-felt {width:calc(100% - 24px);grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:auto auto auto auto;gap:7px 4px;padding:15px 9px;min-height:0;border-radius:33px}
+  .classic-around .classic-seat {--cw:clamp(20px,6vw,31px);gap:4px}
+  .classic-around .seat {font-size:11px;padding:3px 5px 3px 3px;gap:4px}
+  .classic-around .seat .avatar {width:25px;height:25px}
+  .classic-around .classic-middle {grid-column:1/-1;grid-row:3;min-height:75px;padding:0;gap:5px}
+  .classic-around .classic-player {grid-row:4;gap:5px}
+  .classic-around .classic-hand.own {padding-top:10px;gap:4px}
+  .classic-around .classic-group {--cw:clamp(24px,6.7vw,37px)}
+  .classic-around .classic-groups {grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+  .classic-around .classic-group {padding:4px 2px}
+  .classic-around .classic-group-head {font-size:10px;justify-content:center;text-align:center}
+  .classic-around .classic-group .btn {font-size:10px;padding:0 4px;min-height:32px}
+  .classic-around .classic-group small {font-size:10px}
+  .classic-around .classic-meters {gap:3px}
+  .classic-around .classic-pill {padding:3px 6px}
+  .classic-around .classic-pill b {font-size:12px}
+  .classic-around .classic-panel {margin-top:9px}
+  .classic-around .classic-actions {gap:5px}
+  .classic-around .classic-actions .btn {min-width:0;min-height:44px;padding:0 8px}
+}
