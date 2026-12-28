@@ -699,13 +699,19 @@ const Cards = (() => {
       if (this.bets.every(Boolean)) this.finish();
       return true;
     }
-    decide(i,side) {
-      if(this.id!=='bass'||this.turn!==-1||this.guesses[i]!==null||this.deltas[i]<=0||
-        !['pay','small','big'].includes(side)) return false;
-      const guess={side,number:side==='pay'?0:1+randomIndex(13)};
-      this.guesses[i]=guess;
-      this.deltas[i]*=bass.multiplier(guess);
-      this.delta=this.deltas[0];
+    decide(i, side) {
+      if (
+        this.id !== 'bass' ||
+        this.turn !== -1 ||
+        this.guesses[i] !== null ||
+        this.deltas[i] <= 0 ||
+        !['pay', 'small', 'big'].includes(side)
+      )
+        return false;
+      const guess = { side, number: side === 'pay' ? 0 : 1 + randomIndex(13) };
+      this.guesses[i] = guess;
+      this.deltas[i] *= bass.multiplier(guess);
+      this.delta = this.deltas[0];
       return true;
     }
     finish() {

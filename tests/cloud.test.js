@@ -118,14 +118,21 @@ test('Cloud saves support every betting table and legacy Tài xỉu tickets', ()
   assert.deepEqual(progressOf(progress).lastDiceBets, progress.lastDiceBets);
 });
 
-test('Classic Bass history, tickets and bonus lamps survive saves alongside old history',()=>{
-  const current={id:'bass',at:1234,delta:800,bassVersion:2,dice:[9,3,5],guess:{side:'small',number:2}};
-  const legacy={id:'bass',at:1233,delta:500,dice:[9]};
-  const last={bassVersion:2,stake:100,bet:[1,0,0,0,0,0,0,0]};
-  const saved=progressOf({...progress,lastDiceBets:{bass:last},history:[current,legacy]});
-  assert.deepEqual(saved.lastDiceBets.bass,last);
-  assert.deepEqual(saved.history,[current,legacy]);
-  const {bass}=require('../games');
-  assert.match(bass.history(current),/Cơ hội.*BAR ×120.*Táo ×3.*Nhỏ 2/);
-  assert.equal(bass.history(legacy),'Chuông');
+test('Classic Bass history, tickets and bonus lamps survive saves alongside old history', () => {
+  const current = {
+    id: 'bass',
+    at: 1234,
+    delta: 800,
+    bassVersion: 2,
+    dice: [9, 3, 5],
+    guess: { side: 'small', number: 2 },
+  };
+  const legacy = { id: 'bass', at: 1233, delta: 500, dice: [9] };
+  const last = { bassVersion: 2, stake: 100, bet: [1, 0, 0, 0, 0, 0, 0, 0] };
+  const saved = progressOf({ ...progress, lastDiceBets: { bass: last }, history: [current, legacy] });
+  assert.deepEqual(saved.lastDiceBets.bass, last);
+  assert.deepEqual(saved.history, [current, legacy]);
+  const { bass } = require('../games');
+  assert.match(bass.history(current), /Cơ hội.*BAR ×120.*Táo ×3.*Nhỏ 2/);
+  assert.equal(bass.history(legacy), 'Chuông');
 });

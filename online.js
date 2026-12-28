@@ -31,7 +31,7 @@ function onlineRules(id) {
       common,
       [
         'Cùng đặt trong 30 giây',
-        `Mỗi phỉnh bằng ${amount}. Nhấn ${id==='bass'?'START':'Chốt cược'} để xác nhận. Khi tất cả đã chốt hoặc hết giờ, cả phòng nhận chung một kết quả. Ai chưa chốt sẽ không mất điểm. Mỗi người tính kết quả riêng với nhà cái ảo.`,
+        `Mỗi phỉnh bằng ${amount}. Nhấn ${id === 'bass' ? 'START' : 'Chốt cược'} để xác nhận. Khi tất cả đã chốt hoặc hết giờ, cả phòng nhận chung một kết quả. Ai chưa chốt sẽ không mất điểm. Mỗi người tính kết quả riêng với nhà cái ảo.`,
       ],
       ...rules[id],
     ];
@@ -222,10 +222,10 @@ function receiveRoom(packet) {
   online = packet;
   if (packet.note) notify(packet.note);
   if (game?.turn === -1 && packet.game && previous.revision === online.revision) {
-    if(game.id==='bass'){
-      const before=game.guess;
-      game=Rooms.restore(packet.game);
-      if(!main.classList.contains('rolling'))diceTable.refreshBass(!before && !!game.guess);
+    if (game.id === 'bass') {
+      const before = game.guess;
+      game = Rooms.restore(packet.game);
+      if (!main.classList.contains('rolling')) diceTable.refreshBass(!before && !!game.guess);
       return;
     }
     main.querySelector('.actions').innerHTML = rematchActions();
