@@ -7,6 +7,7 @@ const soundtrack = (() => {
     coins: 'assets/audio/coins.wav',
     music: 'assets/audio/lounge.mp3',
     bassMusic: 'assets/audio/bass-arcade.mp3',
+    horseMusic: 'assets/audio/horse-arcade.mp3',
   };
   let ctx,
     effects,
@@ -23,8 +24,8 @@ const soundtrack = (() => {
   // playback using media elements. Built HTML has embedded data URLs.
   const local = location.protocol === 'file:' && !files.card.startsWith('data:');
   const active = new Set();
-  const trackKey = () => game?.id === 'bass' ? 'bassMusic' : 'music';
-  const trackVolume = (key) => key === 'bassMusic' ? 0.3 : 0.24;
+  const trackKey = () => game?.id === 'bass' ? 'bassMusic' : game?.id === 'duangua' ? 'horseMusic' : 'music';
+  const trackVolume = (key) => key === 'bassMusic' ? 0.3 : key === 'horseMusic' ? 0.25 : 0.24;
 
   function buffer(id) {
     if (!buffers[id]) {

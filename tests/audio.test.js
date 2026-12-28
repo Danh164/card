@@ -204,3 +204,34 @@ test('Horse cabinet effects are scoped to racing and respect mute', async () => 
   assert.equal(oscillators.length,before);
   await flush();
 });
+
+test('Turbo Derby plays its own looping music and returns to the correct scene', async () => {
+  const {ctx,api,sources,gains} = setup();
+  ctx.game = {id:'duangua'};
+  api.play();
+  await flush();
+  assert.equal(sources[0].buffer,'assets/audio/horse-arcade.mp3');
+  assert.equal(sources[0].loop,true);
+  assert.equal(gains[1].gain.value,0.25);
+  api.sync(); await flush();
+  assert.equal(sources.length,1);
+  ctx.game={id:'bass'};api.sync();await flush();
+  assert.equal(sources[0].stopped,true);
+  assert.equal(sources[1].buffer,arcade);
+  ctx.game=null;api.sync();await flush();
+  assert.equal(sources[1].stopped,true);
+  assert.equal(sources[2].buffer,lounge);
+});
+
+test('Turbo Derby music works in the no-WebAudio fallback', async () => {
+  const {ctx,api,media}=setup({webAudio:false});
+  ctx.game={id:'duangua'};
+  api.play(); await flush();
+  assert.equal(media[0].url,'assets/audio/horse-arcade.mp3');
+  assert.equal(media[0].loop,true);
+  ctx.profile.music=false; api.sync();
+  assert.equal(media[0].paused,true);
+  ctx.profile.music=true;ctx.game=null;api.sync();
+  assert.equal(media[0].paused,true);
+  assert.equal(media[1].url,lounge);
+});
