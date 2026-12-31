@@ -771,3 +771,8 @@
 .ranking .gain { color: #73edbf }
 .ranking .loss { color: #ff9ca4 }
 .room-scores summary { padding: 10px 0; cursor: pointer; font-weight: 800 }
+
+#welcome-name { display: grid; gap: 16px }
+#welcome-name .auth-intro { margin: 0 }
+#welcome-name input { font-size: 16px }
+#welcome-name .btn { width: 100%; min-height: 48px }

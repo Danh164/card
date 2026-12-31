@@ -1388,6 +1388,16 @@ dialog.addEventListener('change', (e) => {
 dialog.addEventListener('submit', (e) => {
   e.preventDefault();
   const data = new FormData(e.target);
+  if (e.target.id === 'welcome-name') {
+    if (!social.me) {
+      profile.name = data.get('name').trim();
+      profile.nameChosen = true;
+      save(true);
+      lobby();
+    }
+    dialog.close();
+    return;
+  }
   if (e.target.id === 'stake-form') {
     const stake = Number(data.get('stake'));
     if (!Rooms.stakes.includes(stake)) return;
@@ -1681,4 +1691,22 @@ document.addEventListener('keydown', (e) => {
 });
 
 lobby();
-social.init().finally(setupRoomInvite);
+social.init().finally(() => {
+  if (social.me || profile.nameChosen || profile.name !== 'Người chơi' ||
+      dialog.open || game || online || connection) return setupRoomInvite();
+
+  popup('Chào mừng bạn!', `
+    <form id="welcome-name">
+      <div class="auth-intro"><img src="assets/dealer-cat.webp" alt="">
+        <span>Bạn muốn mọi người gọi mình là gì?</span>
+      </div>
+      <label class="field">Tên hiển thị
+        <input name="name" required autofocus maxlength="18" pattern=".*\\S.*"
+          title="Nhập ít nhất một ký tự khác khoảng trắng" autocomplete="nickname"
+          placeholder="Nhập tên của bạn">
+      </label>
+      <button type="submit" class="btn gold">${icon('play')}Vào sảnh</button>
+    </form>
+    ${social.enabled ? social.profileHeader() : ''}`, 'welcome-panel');
+  dialog.addEventListener('close', setupRoomInvite, { once: true });
+});
