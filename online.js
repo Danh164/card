@@ -42,7 +42,7 @@ function onlineRules(id) {
     return [
       common,
       [
-        'Bàn 2–6 người',
+        'Bàn 2–10 người',
         'Hai người đấu tay đôi. Từ 3 người, nhà cái đổi sau mỗi ván, chơi cuối cùng và so riêng với từng người. Người chơi dằn từ 16 điểm, nhà cái từ 17. Đạt 21, quắc hoặc đủ 5 lá thì dừng. Dù người khác đã quắc, nhà cái vẫn phải chơi đủ điểm. Cùng quắc thì hòa.',
       ],
       rules.xidach[1],
@@ -224,6 +224,12 @@ function receiveRoom(packet) {
   if (packet.type !== 'state') return;
   const previous = online;
   online = packet;
+  if (dialog.open && dialog.classList.contains('room-scores')) {
+    queueMicrotask(() => {
+      if (online === packet && dialog.open && dialog.classList.contains('room-scores'))
+        dialog.querySelector('.modal-content').innerHTML = scoreContent();
+    });
+  }
   if (packet.note) notify(packet.note);
   if (game?.turn === -1 && packet.game && previous.revision === online.revision) {
     if (game.id === 'bass') {
@@ -255,7 +261,7 @@ function receiveRoom(packet) {
 }
 
 function onlineControls() {
-  return `<button class="room-number" data-do="scores" title="Điểm phòng"><i class="signal"></i>${online.code}</button>
+  return `<button class="room-number" data-do="scores" title="Bảng điểm phòng ${online.code}"><i class="signal"></i><span>Bảng điểm<small>${online.code}</small></span></button>
     ${tool('emoji', 'smile', 'Gửi biểu cảm')}`;
 }
 function playersList(showFree = false) {
@@ -278,9 +284,9 @@ function playersList(showFree = false) {
       <strong>${done ? signed(game.deltas[seat]) : signed(m.score)} ${roomUnit(online.id)}
       ${showFree ? '' : `<small>${done ? 'Tổng ' + signed(m.score) + ' · ' : ''}${m.wins} thắng</small>`}</strong></div>`;
   });
-  if (showFree)
-    while (rows.length < Rooms.capacity(online.id))
-      rows.push(`<div class="member vacant"><i>${icon('people')}</i>Đang chờ bạn vào…</div>`);
+  const free = Rooms.capacity(online.id) - rows.length;
+  if (showFree && free)
+    rows.push(`<div class="member vacant"><i>${icon('people')}</i>Còn ${free} ghế trống</div>`);
   return rows.join('');
 }
 function roomScoring() {
@@ -337,14 +343,29 @@ async function copyInvite() {
     dialog.querySelector('input').select();
   }
 }
+function scoreContent() {
+  const ranked = online.members.map((member, index) => ({ ...member, index }))
+    .sort((a, b) => b.score - a.score);
+  let rank = 1;
+  const amount = n => n == null ? '—' :
+    `<span class="${n > 0 ? 'gain' : n < 0 ? 'loss' : ''}">${signed(n)}</span>`;
+  const rows = ranked.map((m, i) => {
+    if (i && ranked[i - 1].score !== m.score) rank = i + 1;
+    const me = m.index === online.me;
+    return `<tr${me ? ' class="mine"' : ''}><td>${rank}</td>
+      <th scope="row">${safe(m.name)}${me ? ' (Bạn)' : ''}</th>
+      <td>${m.wins}/${m.played ?? '—'}</td><td>${amount(m.lastDelta)}</td>
+      <td><b>${amount(m.score)}</b></td></tr>`;
+  }).join('');
+  return `<p class="note">Phòng ${online.code} · Ván ${online.round} · Mức cược ${money(online.stake)} ${roomUnit(online.id)}${online.id === 'tienlen' ? (online.mode === 'count' ? ' · Đếm lá' : ' · Theo ván') : ''}</p>
+    <div class="ranking"><table aria-label="Xếp hạng theo tổng điểm"><thead><tr>
+    <th>#</th><th>Người chơi</th><th>Thắng/ván</th><th>Ván cuối</th><th>Tổng</th>
+    </tr></thead><tbody>${rows}</tbody></table></div>
+    ${game ? `<details><summary>Chi tiết ván này</summary>${playersList()}</details>` : ''}
+    ${game?.id === 'tienlen' ? tienChopLog() : ''}`;
+}
 function showScores(anchor) {
-  popup(
-    'Phòng ' + online.code,
-    `<p class="note">Ván ${Number(online.round)}${online.id === 'tienlen' ? (online.mode === 'count' ? ' · Đếm lá' : ' · Theo ván') : ''} · Mức cược ${money(online.stake)} ${roomUnit(online.id)}</p>
-    ${playersList()}${game?.id==='tienlen'?tienChopLog():''}`,
-    '',
-    anchor
-  );
+  popup('Bảng điểm', scoreContent(), 'room-scores', anchor);
 }
 function reactionsMenu(anchor) {
   popup(

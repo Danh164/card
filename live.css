@@ -744,3 +744,30 @@
     font-size: 3.3vw;
   }
 }
+
+.connected .room-number span {
+  display: grid;
+  gap: 2px;
+  line-height: 1.05;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+.room-number span small { font-size: .78em; letter-spacing: .09em; opacity: .82 }
+.waiting .roster { max-height: 42svh; overflow-y: auto }
+#dialog.room-scores { width: min(94vw, 570px) }
+.room-scores .ranking { overflow-x: auto; margin: 12px 0 }
+.ranking table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: clamp(12px, 2.8vw, 15px);
+  font-variant-numeric: tabular-nums;
+}
+.ranking :is(th, td) { padding: 10px clamp(3px, 1vw, 8px); text-align: right; border-bottom: 1px solid #ffffff20 }
+.ranking thead { color: #b9c9e9; font-size: .88em }
+.ranking tr > :nth-child(2) { text-align: left; overflow-wrap: anywhere; min-width: 65px }
+.ranking td { white-space: nowrap }
+.ranking .mine { background: #6699ff23 }
+.ranking .mine th, .ranking tbody tr:first-child td:first-child { color: #ffe296 }
+.ranking .gain { color: #73edbf }
+.ranking .loss { color: #ff9ca4 }
+.room-scores summary { padding: 10px 0; cursor: pointer; font-weight: 800 }

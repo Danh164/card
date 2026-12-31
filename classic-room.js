@@ -1,8 +1,8 @@
 'use strict';
 // Multiplayer-only referee. Keeps private cards on the room host/server.
 const ClassicRoom = ((C,R)=>{
-  const capacity=id=>id==='bala'?6:4;
-  const soloSeats=id=>capacity(id);
+  const capacity=id=>({bala:10,catte:8,sam:5,maubinh:4,phom:4})[id];
+  const soloSeats=id=>id==='bala'?6:4;
   const samRates=Object.freeze({report:20,heo:5});
   const samReserve=n=>Math.max(10*(n-1),samRates.report*(n-1))+4*samRates.heo;
   // Reserve the maximum possible loss before dealing a paid practice hand.

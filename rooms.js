@@ -8,7 +8,7 @@ const Rooms = ((cards, classic, classicRules) => {
   const stakes = Object.freeze([50, 100, 200, 500]);
   const reactions = ['👏', '😎', '😂', '😮', '🔥', '❤️'];
   const validCode = (code) => typeof code === 'string' && /^[A-Z2-9]{6}$/.test(code);
-  const capacity = (id) => classicRules.has(id) ? classic.capacity(id) : (id === 'tienlen' ? 4 : 6);
+  const capacity = (id) => classicRules.has(id) ? classic.capacity(id) : (id === 'tienlen' ? 4 : 10);
   const validMode = (mode) => mode === 'count' || mode === 'round';
   function code() {
     const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -33,7 +33,9 @@ const Rooms = ((cards, classic, classicRules) => {
           m.name.length <= 18 &&
           [0, 1, 2, 3].includes(m.avatar) &&
           Number.isSafeInteger(m.score) &&
-          Number.isSafeInteger(m.wins)
+          Number.isSafeInteger(m.wins) &&
+          (m.played === undefined || (Number.isSafeInteger(m.played) && m.played >= m.wins)) &&
+          (m.lastDelta == null || Number.isSafeInteger(m.lastDelta))
       )
     )
       return false;
@@ -217,17 +219,19 @@ const Rooms = ((cards, classic, classicRules) => {
       const base = person.name.trim().slice(0, 18) || 'Người chơi';
       let name = base;
       for (let n = 2; this.members.some((m) => m.name === name); n++) name = base.slice(0, 16) + ' ' + n;
-      const member = { name, avatar, send, score: 0, wins: 0, ready: false, reacted: 0 };
+      const member = { name, avatar, send, score: 0, wins: 0, played: 0, lastDelta: null, ready: false, reacted: 0 };
       this.members.push(member);
       this.broadcast();
       return member;
     }
     broadcast(note = '') {
-      const members = this.members.map(({ name, avatar, score, wins, ready }) => ({
+      const members = this.members.map(({ name, avatar, score, wins, played, lastDelta, ready }) => ({
         name,
         avatar,
         score,
         wins,
+        played,
+        lastDelta,
         ready,
       }));
       this.members.forEach((m, me) =>
@@ -309,7 +313,7 @@ const Rooms = ((cards, classic, classicRules) => {
       if (msg.type === 'bass-choice' && g?.id === 'bass') {
         if (m.ready || !g.decide(i, msg.side)) return fail();
         m.score += g.deltas[i] - m.delta;
-        m.delta = g.deltas[i];
+        m.lastDelta = m.delta = g.deltas[i];
         if (m.delta === 0) m.wins--;
         return this.broadcast();
       }
@@ -378,8 +382,9 @@ const Rooms = ((cards, classic, classicRules) => {
       while (g.id === 'poker' && g.turn === this.members.length) g.advance();
       if (g.turn === -1) {
         this.members.forEach((m, i) => {
-          m.delta = g.deltas[i];
+          m.lastDelta = m.delta = g.deltas[i];
           if (g.id==='tienlen'?g.owner===i:m.delta > 0) m.wins++;
+          m.played++;
           m.score += m.delta;
         });
       } else {

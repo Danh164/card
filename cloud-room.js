@@ -46,7 +46,7 @@ async function exchange(query, data) {
     if (!seats[key]) {
       if (leave) return {};
       if (!data.create || host) throw new UserError('Phiên chơi đã hết hạn.', 410);
-      if (Object.keys(seats).length >= 9) throw new UserError('Phòng đã đủ người.');
+      if (Object.keys(seats).length >= 10) throw new UserError('Phòng đã đủ người.');
       seats[key] = seat();
       enqueue(seats[owner], { id: seats[key].id, join: true, person: data.person });
       dirty = true;

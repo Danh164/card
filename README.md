@@ -21,7 +21,7 @@ Tiến độ khách lưu riêng trong trình duyệt. Máy chủ Node cục bộ
 
 1. Chọn **Chơi online**, chọn trò và chọn mức cược 50, 100, 200 hoặc 500 điểm. Với Tiến lên, chọn thêm **Theo ván** hoặc **Đếm lá**. Nếu chưa đăng nhập, nhập tên. Nhấn **Tạo phòng**.
 2. Gửi mã phòng 6 ký tự cho bạn bè. Người cùng chơi mở game, chọn **Nhập mã** rồi **Vào phòng**. Khi chơi trên web, nút **Sao chép link** tạo liên kết điền sẵn mã.
-3. Xì dách, Poker, Tài xỉu, Bầu cua, Bass và Đua ngựa nhận 2–6 người. Tiến lên nhận 2–4 người. Với Tiến lên, chủ phòng chọn **Theo ván** hoặc **Đếm lá** trong phòng chờ rồi bấm **Bắt đầu**.
+3. Xì dách, Poker, Ba lá, Tài xỉu, Bầu cua, Bass và Đua ngựa nhận 2–10 người. Cát tê tối đa 8 người, Sâm 5, Tiến lên, Mậu binh và Phỏm 4 để đủ bài trong bộ 52 lá. Nhấn **Bảng điểm** để xem xếp hạng theo tổng điểm, số ván thắng, số ván đã chơi và điểm ván vừa kết thúc của từng người đang ở phòng. Với Tiến lên, chủ phòng chọn **Theo ván** hoặc **Đếm lá** trong phòng chờ rồi bấm **Bắt đầu**.
 4. Chạm biểu tượng mặt cười để gửi biểu cảm. Chạm mã phòng để xem tổng điểm và số ván thắng. Bấm **Chi tiết** khi kết thúc để xem kết quả từng ghế. Khi mọi người sẵn sàng, ván mới bắt đầu. Ở các trò đặt phỉnh, chọn **Chơi lại** để giữ cược cũ hoặc **Đặt mới** để chọn lại các cửa.
 
 Chủ phòng chọn mức cược chung khi tạo phòng, kể cả khi mời từ danh sách bạn bè. Mọi người xem mức này trong phòng chờ và bảng điểm. Mỗi lượt chơi bài có 30 giây. Điểm online chỉ tính trong phòng, tách khỏi ví xu và thành tích chơi với máy. Tất cả đều là điểm ảo.
@@ -128,7 +128,7 @@ Thông tin hình ảnh và âm thanh nằm trong [assets/ART.md](assets/ART.md).
 
 Cả năm bàn dùng chung giao diện bàn nỉ viền vàng, bộ lá bài, hiệu ứng chia/lật/đánh bài và nhận xu như các bàn cũ. Ghế người chơi bố trí quanh bàn, bài của bạn ở dưới; trên điện thoại các ghế và bài tự xuống hàng. Có thể tắt hiệu ứng hoặc chơi nhanh trong Cài đặt. Cả năm bàn có ảnh bìa riêng, chơi với máy và chơi online bằng mã phòng. Chơi với máy có bốn ghế (bạn và 3 AI), riêng Ba lá có sáu ghế (bạn và 5 AI). Cả hai chế độ chọn mức 50, 100, 200 hoặc 500 xu ảo và áp dụng cùng luật tính lãi/lỗ bên dưới. Sau mỗi ván, ghế mở bài được luân phiên; máy chỉ đánh theo bài của mình và luật bàn. Ví cần đủ mức lỗ tối đa trước khi vào ván (Sâm 10× mức, Mậu binh 9× mức, các game còn lại 1× mức). Kết quả chơi với AI được cộng/trừ một lần và lưu vào lịch sử và ví xu hiện có. Không có nạp/rút tiền thật.
 
-Online: Sâm, Cát tê, Mậu binh và Phỏm có 2–4 ghế; Ba lá có 2–6 ghế. Phòng dùng cùng kết quả và mức tính, có 30 giây mỗi lượt, chỉ truyền bài của chính người nhận (bài đối thủ được úp đến kết thúc). Người chơi xác nhận chơi tiếp để mở ván mới. Số điểm ảo lãi/lỗ cộng dồn trong phòng, không cộng vào ví xu tài khoản; chủ phòng WebRTC phải giữ trang mở. Máy chủ Node là trọng tài độc lập nếu dùng WebSocket.
+Online: Sâm tối đa 5 ghế, Cát tê 8, Mậu binh và Phỏm 4, Ba lá 10. Phòng dùng cùng kết quả và mức tính, có 30 giây mỗi lượt, chỉ truyền bài của chính người nhận (bài đối thủ được úp đến kết thúc). Người chơi xác nhận chơi tiếp để mở ván mới. Số điểm ảo lãi/lỗ cộng dồn trong phòng, không cộng vào ví xu tài khoản; chủ phòng WebRTC phải giữ trang mở. Máy chủ Node là trọng tài độc lập nếu dùng WebSocket.
 
 Luật cho cả bàn AI và online theo biến thể sau; Sâm có luật đặc biệt mô tả bên dưới. Các game khác chỉ áp dụng những luật đã liệt kê:
 

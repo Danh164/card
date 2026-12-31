@@ -62,3 +62,23 @@ test('cloud room handles lost responses without duplicating a guest move', { tim
   guest.close();
   await until(() => a.at(-1).members.length === 1);
 });
+
+test('HTTPS room admits the owner and nine guests and delivers to the tenth seat', async t => {
+  const db = new PGlite();
+  t.after(() => db.close());
+  await db.exec(schema.join(';'));
+  const query = async (sql, args) => (await db.query(sql, args)).rows;
+  const poll = (i, extra = {}) => exchange(query, {
+    code: 'ABCDEF', key: String(i).padStart(32, '0'), host: i === 0,
+    seq: 1, ack: 0, batch: [], ...extra,
+  });
+  await poll(0, {create: true});
+  for (let i = 1; i < 10; i++) await poll(i, {create: true, person: {name: 'P' + i, avatar: 0}});
+  await assert.rejects(poll(10, {create: true}), /đủ người/);
+  const {inbox} = await poll(0);
+  assert.equal(inbox.length, 9);
+  await poll(0, {ack: 9, batch: inbox.map(({packet}, i) => ({
+    id: packet.id, packet: {type: 'state', me: i + 1},
+  }))});
+  assert.deepEqual((await poll(9)).inbox.map(item => item.packet.me), [9]);
+});

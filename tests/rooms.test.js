@@ -64,10 +64,10 @@ test('dice use the room chip value for scoring and keep it through rematches', (
 });
 
 test('only the host starts, extra seats are refused, and closing the host ends the room', (t) => {
-  const { room, people, send, state } = table(t, 'poker', 6);
+  const { room, people, send, state } = table(t, 'poker', 10);
   assert.ok(Rooms.validCode(room.code));
   let rejected;
-  room.join({ name: 'Seventh', avatar: 0 }, (msg) => {
+  room.join({ name: 'Eleventh', avatar: 0 }, (msg) => {
     rejected = msg;
   });
   assert.equal(rejected.type, 'end');
@@ -544,3 +544,30 @@ test('Room rot proof is rotated, auditable and rejects a double charged card',t=
   const forged=JSON.parse(JSON.stringify(state(1)));forged.game.rots.push(forged.game.rots[0]);
   assert.equal(Rooms.validState(forged),false);
 });
+
+for (const id of ['poker', 'xidach', 'bala', 'taixiu', 'baucua', 'bass', 'duangua']) {
+  test(id + ' accepts ten seats, keeps scores on rematch and refuses seat eleven', t => {
+    const {room, send, state} = table(t, id, 10);
+    let rejected;
+    room.join({name:'Extra', avatar:0}, packet => { rejected = packet; });
+    assert.equal(rejected.type, 'end');
+    send(0, 'start');
+    for (let step = 0; step < 100 && room.game.turn !== -1; step++) room.timeout();
+    assert.equal(room.game.turn, -1);
+    const totals = [...room.game.deltas];
+    for (let i = 0; i < 10; i++) {
+      const member = state(9).members[i];
+      assert.equal(member.played, 1);
+      assert.equal(member.lastDelta, totals[i]);
+      assert.equal(member.score, totals[i]);
+      assert.equal(member.wins, Number(totals[i] > 0));
+      send(i, 'ready');
+    }
+    assert.equal(room.round, 2);
+    for (let step = 0; step < 100 && room.game.turn !== -1; step++) room.timeout();
+    state(0).members.forEach((m, i) => {
+      assert.equal(m.played, 2);
+      assert.equal(m.score, totals[i] + room.game.deltas[i]);
+    });
+  });
+}

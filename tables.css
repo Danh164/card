@@ -904,3 +904,25 @@
     font-size: 12px;
   }
 }
+
+.crowded .opponents:has(.spot:nth-child(6)) {
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 1%;
+}
+@media (min-width: 541px) {
+  .crowded .opponents:has(.spot:nth-child(6)) .spot {
+    width: 19%;
+    --cw: min(4.6vw, 5.2svh, 52px);
+  }
+}
+.dice-players:has(.dice-person:nth-child(7)) {
+  max-width: 95vw;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.dice-players:has(.dice-person:nth-child(7)) .dice-person { max-width: 16%; min-width: 0 }
+@media (max-width: 540px) {
+  .dice-players:has(.dice-person:nth-child(7)) .dice-person b { display: none }
+  .dice-players:has(.dice-person:nth-child(7)) .dice-person .avatar { width: 6vw; height: 6vw }
+}
