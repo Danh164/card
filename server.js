@@ -84,6 +84,7 @@ function attach(server, filename) {
           code = Rooms.code();
         } while (rooms.has(code));
         room = new Rooms.Room(msg.id, code, msg.stake, msg.mode);
+        room.listed = msg.listed === true;
       } else if (msg?.type === 'join' && Rooms.validCode(msg.code)) room = rooms.get(msg.code);
       else if (msg?.type === 'acceptInvite') {
         room = social.inviteRoom(msg.invite,session);
@@ -105,7 +106,12 @@ function attach(server, filename) {
       social.leave(ws,session);
     });
   });
-  return social.api;
+  return (req, res, next) => {
+    if (req.url !== '/api/room' || req.method !== 'GET') return social.api(req, res, next);
+    const entries = Array.from(rooms.values(), room => room.listed && room.listing()).filter(Boolean);
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.end(JSON.stringify({ rooms: entries.reverse().slice(0, 100) }));
+  };
 }
 
 if (require.main === module) {

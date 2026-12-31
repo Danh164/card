@@ -93,7 +93,9 @@ function connectRoom(request, receive) {
         batch: queue.splice(0, host ? 12 : 2) };
       let reply;
       try {
-        const response = await post(pending);
+        // Presence reflects the current table even when retrying an older message batch.
+        const listing = host && request.listed && room ? room.listing() : undefined;
+        const response = await post({ ...pending, listing });
         reply = await response.json();
         if (!response.ok && response.status < 500 && response.status !== 429)
           return end(reply.error);

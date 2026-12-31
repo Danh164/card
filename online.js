@@ -105,7 +105,11 @@ function roomForm(id, code = '', anchor, options = {}) {
           ? `<input type="hidden" name="name" value="${safe(profile.name)}">`
           : `<label class="field">Tên hiển thị<input required name="name" maxlength="18" autocomplete="off" value="${safe(profile.name)}"></label>`
       }
-      <p class="note">Xu/điểm phòng tách biệt với ví xu tài khoản. ${document.querySelector('meta[name=bai-vui-socket]') ? '' : 'Chỉ chia sẻ mã với bạn bè.'}</p>
+      ${id && social.enabled ? `<label class="room-public">
+        <input type="checkbox" name="listed" ${(options.listed ?? !invite) ? 'checked' : ''}>
+        <span>Hiện trong danh sách phòng<small>Bỏ chọn để chỉ vào bằng mã hoặc lời mời.</small></span>
+      </label>` : ''}
+      <p class="note">Xu/điểm phòng tách biệt với ví xu tài khoản. ${social.enabled ? '' : 'Chỉ chia sẻ mã với bạn bè.'}</p>
       <p class="form-error" role="alert"></p>
       <button class="btn gold" type="submit">${invite ? 'Tạo và mời @' + safe(invite) : id ? icon('plus') + 'Tạo phòng' : icon('people') + 'Vào phòng'}</button>
       ${social.enabled && !social.me ? '<button class="sign-link" type="button" data-social="room-login">Đăng nhập để mời bạn vào phòng</button>' : ''}
@@ -142,7 +146,7 @@ function enterRoom(data) {
   sound();
   const person = { name, avatar: profile.avatar };
   const request = id
-    ? { type: 'create', id, person, stake, mode: data.get('mode') }
+    ? { type: 'create', id, person, stake, listed: data.has('listed'), mode: data.get('mode') }
     : { type: 'join', code, person };
   openRoom(
     request,
@@ -422,4 +426,46 @@ function startClock(until = Date.now() + Math.min(Rooms.turnTime, Number(online.
   }
   tick();
   clockTimer = setInterval(tick, 250);
+}
+
+function browseRooms(panel) {
+  const entries = panel.querySelector('.room-entries');
+  const refresh = panel.querySelector('[data-do="refresh-rooms"]');
+  let timer, lastList;
+  async function update() {
+    clearTimeout(timer);
+    if (!panel.isConnected) return;
+    if (document.hidden || connection || dialog.open) {
+      timer = setTimeout(update, 5000);
+      return;
+    }
+    refresh.disabled = true;
+    try {
+      const response = await fetch('/api/room', { cache: 'no-store', signal: AbortSignal.timeout(8000) });
+      if (!response.ok) throw new Error();
+      const { rooms } = await response.json();
+      const available = rooms.map(info => Rooms.listing(info.code, info)).filter(Boolean);
+      available.sort((a, b) => b.count - a.count || a.code.localeCompare(b.code));
+      const key = JSON.stringify(available);
+      if (key === lastList) return;
+      lastList = key;
+      const html = available.map(({ code, id, stake, count }) =>
+        `<button class="room-entry" data-do="quick-join" data-code="${code}">
+          <img src="${covers[id]}" alt="">
+          <span><strong>${games[id][0]}</strong><small>${code} · ${money(stake)} ${roomUnit(id)}</small></span>
+          <span class="room-seats">${icon('people')}${count}/${Rooms.capacity(id)}</span>
+          <b>Vào</b>
+        </button>`).join('');
+      const content = html || '<p>Chưa có phòng công khai. Chọn trò bên dưới để tạo phòng.</p>';
+      entries.innerHTML = content;
+    } catch {
+      lastList = undefined;
+      entries.innerHTML = '<p>Không tải được danh sách. Hãy thử làm mới hoặc nhập mã phòng.</p>';
+    } finally {
+      refresh.disabled = false;
+      if (panel.isConnected) timer = setTimeout(update, 10000);
+    }
+  }
+  refresh.addEventListener('click', update);
+  update();
 }

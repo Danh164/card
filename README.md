@@ -17,7 +17,11 @@ Trên Vercel, đăng nhập trước khi chơi để đồng bộ xu ảo, thàn
 
 Tiến độ khách lưu riêng trong trình duyệt. Máy chủ Node cục bộ dùng kho tài khoản SQLite riêng, lưu tiến độ theo tài khoản trên từng trình duyệt. Dữ liệu cục bộ không tự chuyển sang Vercel.
 
-## Chơi online bằng mã phòng
+## Chơi online
+
+Trên máy chủ Node hoặc Vercel có Neon, chọn **Chơi online** để xem **Phòng đang chờ**. Nhấn **Vào** để tham gia ngay. Danh sách tự cập nhật sau 10 giây, hoặc nhấn **Làm mới**. Chỉ các phòng công khai chưa bắt đầu và còn ghế mới xuất hiện.
+
+Khi tạo phòng từ sảnh, bỏ chọn **Hiện trong danh sách phòng** nếu chỉ muốn chơi với bạn bè. Phòng tạo từ lời mời mặc định là riêng tư. Bản HTML tĩnh dùng mã phòng như sau.
 
 1. Chọn **Chơi online**, chọn trò và chọn mức cược 50, 100, 200 hoặc 500 điểm. Với Tiến lên, chọn thêm **Theo ván** hoặc **Đếm lá**. Nếu chưa đăng nhập, nhập tên. Nhấn **Tạo phòng**.
 2. Gửi mã phòng 6 ký tự cho bạn bè. Người cùng chơi mở game, chọn **Nhập mã** rồi **Vào phòng**. Khi chơi trên web, nút **Sao chép link** tạo liên kết điền sẵn mã.

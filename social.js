@@ -529,6 +529,7 @@ const social = (() => {
         code: fields.get('code') || '',
         stake: Number(fields.get('stake')),
         mode: fields.get('mode'),
+        listed: fields.has('listed'),
       };
       return auth();
     }

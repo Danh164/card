@@ -17,6 +17,14 @@ const Rooms = ((cards, classic, classicRules) => {
   function validGame(id) {
     return classicRules.has(id) || cards.isBetting(id) || ['tienlen', 'poker', 'xidach'].includes(id);
   }
+  // Only these fields may appear in the public lobby.
+  function listing(code, info) {
+    if (!info || !validCode(code)) return null;
+    const { id, stake, count } = info;
+    if (!validGame(id) || !stakes.includes(stake) ||
+        !Number.isInteger(count) || count < 1 || count >= capacity(id)) return null;
+    return { code, id, stake, count };
+  }
   // In direct rooms the owner is another browser. Only accept the shapes and
   // bounded values used by the public table before passing them to the UI.
   function validState({ id, code, me, members, game: g, revision, round, mode, stake = 100 }) {
@@ -203,6 +211,11 @@ const Rooms = ((cards, classic, classicRules) => {
       this.revision = 0;
       this.game = null;
       this.mode = id === 'tienlen' && validMode(mode) ? mode : 'round';
+    }
+    listing() {
+      return this.game ? null : listing(this.code, {
+        id: this.id, stake: this.stake, count: this.members.length,
+      });
     }
     join(person, send) {
       if (!person || typeof person.name !== 'string' || ![0, 1, 2, 3].includes(person.avatar)) {
@@ -403,6 +416,7 @@ const Rooms = ((cards, classic, classicRules) => {
     validCode,
     validGame,
     validState,
+    listing,
     restore,
     turnTime,
     passTime,

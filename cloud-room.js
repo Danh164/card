@@ -2,6 +2,15 @@
 const { randomUUID } = require('node:crypto');
 const { UserError } = require('./account-core');
 
+const Rooms = require('./rooms');
+
+async function listRooms(query) {
+  const rows = await query(`SELECT code, state->'listing' AS info FROM bv_tables
+    WHERE expires > now() + interval '20 seconds' AND state->'listing' IS NOT NULL
+    ORDER BY expires DESC LIMIT 100`);
+  return { rooms: rows.map(row => Rooms.listing(row.code, row.info)).filter(Boolean) };
+}
+
 const seat = () => ({ id: randomUUID(), seen: Date.now(), sent: 0, received: 0, inbox: [] });
 function enqueue(target, packet) {
   // A slow guest should never block broadcasts to the rest of the table.
@@ -35,6 +44,15 @@ async function exchange(query, data) {
     let dirty = false;
     const now = Date.now();
     if (host) {
+      const entry = Rooms.listing(code, data.listing);
+      const previous = row.state.listing;
+      if (entry && (entry.count !== previous?.count || entry.id !== previous?.id || entry.stake !== previous?.stake)) {
+        row.state.listing = entry;
+        dirty = true;
+      } else if (!entry && previous) {
+        delete row.state.listing;
+        dirty = true;
+      }
       for (const [token, guest] of Object.entries(seats)) {
         if (token !== owner && now - guest.seen > 30000) {
           enqueue(seats[owner], { id: guest.id, left: true });
@@ -92,4 +110,4 @@ async function exchange(query, data) {
   }
   throw new UserError('Phòng đang bận.', 503);
 }
-module.exports = { exchange };
+module.exports = { exchange, listRooms };

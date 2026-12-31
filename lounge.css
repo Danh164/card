@@ -924,3 +924,47 @@ dialog.room-panel .modal-content .note {
     padding: 6px 0;
   }
 }
+
+.room-browser {
+  width: var(--shelf);
+  background: var(--glass);
+  border: var(--frame);
+  border-radius: 20px;
+  box-shadow: var(--lift);
+  padding: clamp(12px, 1.5vw, 20px);
+  margin-bottom: clamp(16px, 3svh, 28px);
+}
+.room-toolbar, .room-toolbar button, .room-entry, .room-seats, .room-public {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.room-toolbar { justify-content: space-between; margin-bottom: 10px }
+.room-toolbar h2 { font-size: clamp(17px, 2vw, 22px); margin: 0 }
+.room-toolbar button { color: #99f1de; font-size: 14px; font-weight: 800; padding: 7px }
+.room-toolbar button:disabled { opacity: .55 }
+.room-entries {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 9px;
+  max-height: 36svh;
+  overflow: auto;
+}
+.room-entries p { margin: 0; color: #c1d1ed; font-size: 14px; grid-column: 1/-1 }
+.room-entry {
+  text-align: left;
+  min-width: 0;
+  padding: 9px;
+  border-radius: 13px;
+  border: 1px solid #95bff63b;
+  background: #091938ab;
+  color: white;
+}
+.room-entry:is(:hover,:focus-visible) { background: #153864; border-color: #6ce7d3 }
+.room-entry img { width: 40px; height: 46px; object-fit: cover; border-radius: 8px }
+.room-entry strong { font-size: 16px }
+.room-public small, .room-entry small { display: block; margin-top: 3px; color: #bed1f0; font-size: 12px }
+.room-seats { margin-left: auto; font-size: 13px; gap: 4px; color: #94f3da }
+.room-entry b { background: linear-gradient(#ffed96,#ffbc42); color: #522900; padding: 8px 12px; border-radius: 10px; font-size: 14px }
+.room-public { cursor: pointer; margin: 12px 0; font-size: 15px; font-weight: 700 }
+.room-public input { width: 20px; height: 20px; flex: none; accent-color: #ffd877 }

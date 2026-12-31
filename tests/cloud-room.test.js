@@ -82,3 +82,28 @@ test('HTTPS room admits the owner and nine guests and delivers to the tenth seat
   }))});
   assert.deepEqual((await poll(9)).inbox.map(item => item.packet.me), [9]);
 });
+
+test('cloud lobby exposes only public room fields while the owner is active', async t => {
+  const {listRooms} = require('../cloud-room');
+  const db = new PGlite();
+  t.after(() => db.close());
+  await db.exec(schema.join(';'));
+  const query = async (sql,args) => (await db.query(sql,args)).rows;
+  const host = {code:'ABCDEF', host:true, key:'a'.repeat(32), seq:1, ack:0, batch:[]};
+  const listing = {id:'tienlen', count:3, stake:200};
+  await exchange(query, {...host, create:true});
+  assert.deepEqual(await listRooms(query), {rooms:[]});
+  const guest = {...host, host:false, key:'b'.repeat(32), create:true, listing};
+  await exchange(query, guest);
+  assert.deepEqual(await listRooms(query), {rooms:[]});
+  await exchange(query, {...host, listing:{...listing, name:'Private'}});
+  assert.deepEqual(await listRooms(query), {rooms:[{code:host.code,...listing}]});
+  await exchange(query, {...host, listing:{...listing, count:4}});
+  assert.deepEqual(await listRooms(query), {rooms:[]});
+  await exchange(query, {...host, listing});
+  await exchange(query, host);
+  assert.deepEqual(await listRooms(query), {rooms:[]});
+  await exchange(query, {...host, listing});
+  await query("UPDATE bv_tables SET expires=now()+interval '5 seconds'");
+  assert.deepEqual(await listRooms(query), {rooms:[]});
+});

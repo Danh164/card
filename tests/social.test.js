@@ -59,7 +59,8 @@ async function service(t, database) {
     }
     return { post,socket,register:()=>post('register',{password:'test passphrase 123'}),get cookie(){return cookie},set cookie(value){cookie=value} };
   }
-  return {player,close};
+  const list = async () => (await fetch('http://' + address + '/api/room')).json();
+  return {player,close,list};
 }
 
 test('Accounts persist, isolate private fields and revoke the current session on logout',async t=>{
@@ -164,4 +165,24 @@ test('Only a seated sender can invite, only the recipient can join, stale invite
   duplicate.send({type:'create',id:'poker'});
   assert.equal((await duplicate.take()).type,'end');
   assert.equal((await right.take()).game.id,'poker');
+});
+
+test('public lobby shows only open listed tables and removes a table on start', async t => {
+  const { player, list } = await service(t);
+  const host = await player('host').socket('/play');
+  const guest = await player('guest').socket('/play');
+  const other = await player('other').socket('/play');
+  const person = { name: 'Local', avatar: 1 };
+  other.send({type:'create', id:'poker', person, listed:false});
+  await other.take();
+  host.send({type:'create', id:'poker', person, listed:true});
+  const {code} = await host.take();
+  assert.deepEqual(await list(), {rooms:[{code, id:'poker', stake:100, count:1}]});
+  guest.send({type:'join', code, person});
+  const lobby = await host.take();
+  await guest.take();
+  assert.equal((await list()).rooms[0].count, 2);
+  host.send({type:'start', revision:lobby.revision});
+  await host.take();
+  assert.deepEqual(await list(), {rooms:[]});
 });

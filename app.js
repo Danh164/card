@@ -212,6 +212,12 @@ function lobby() {
       <button class="enter-code" data-do="join">${icon('ticket')}Nhập mã</button>
     </nav>
     </div>
+    ${onlineMode && social.enabled ? `<section class="room-browser" aria-label="Danh sách phòng">
+      <div class="room-toolbar"><h2>Phòng đang chờ</h2>
+        <button data-do="refresh-rooms">${icon('replay')}Làm mới</button>
+      </div>
+      <div class="room-entries"><p>Đang tìm phòng…</p></div>
+    </section>` : ''}
     <section class="covers" aria-label="Trò chơi">
       ${Object.entries(games)
         .map(
@@ -250,6 +256,7 @@ function lobby() {
           : ''
       }
     </div></div>`;
+  if (onlineMode && social.enabled) browseRooms(main.querySelector('.room-browser'));
 }
 
 function stakePicker(id, room = false, preferred = profile.stake, mode = 'round') {
@@ -1547,6 +1554,10 @@ document.addEventListener('click', (e) => {
     case 'online':
       onlineMode = action === 'online';
       return lobby();
+    case 'quick-join':
+      if (connection || game || online) return;
+      roomForm(null, el.dataset.code);
+      return dialog.querySelector('#room-form').requestSubmit();
     case 'join':
       return roomForm(null, '', el);
     case 'copy':

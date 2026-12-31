@@ -1,6 +1,6 @@
 'use strict';
 const { connect } = require('../cloud-db');
-const { exchange } = require('../cloud-room');
+const { exchange, listRooms } = require('../cloud-room');
 const { UserError } = require('../account-core');
 
 let query;
@@ -8,6 +8,12 @@ module.exports = async (req, res) => {
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   res.setHeader('Cache-Control', 'private, no-store');
   try {
+    const url = process.env.DATABASE_URL || process.env.POSTGRES_URL;
+    if (req.method === 'GET') {
+      if (!url) throw new UserError('Máy chủ chưa kết nối cơ sở dữ liệu.', 503);
+      query ??= connect(url);
+      return res.end(JSON.stringify(await listRooms(query)));
+    }
     const { origin, host } = req.headers;
     if (
       req.method !== 'POST' ||
@@ -21,7 +27,6 @@ module.exports = async (req, res) => {
     const data = req.body;
     if (!data || Buffer.byteLength(JSON.stringify(data)) > (data.host ? 131072 : 4096))
       throw new UserError('Yêu cầu không hợp lệ.', 400);
-    const url = process.env.DATABASE_URL || process.env.POSTGRES_URL;
     if (!url) throw new UserError('Máy chủ chưa kết nối cơ sở dữ liệu.', 503);
     query ??= connect(url);
     const reply = await exchange(query, data);
