@@ -35,7 +35,7 @@ Chủ phòng cần giữ trang mở. Đóng hoặc tải lại trang chủ phòn
 
 ### Chọn cách kết nối
 
-- **Bản Vercel** dùng WebRTC cho phòng chơi và dịch vụ tài khoản để tìm bạn, xem ai online và gửi lời mời. Danh sách có thể mất vài giây để cập nhật. Chủ phòng phải giữ trình duyệt mở để điều hành ván chơi.
+- **Bản Vercel có Neon** chuyển tin nhắn phòng qua HTTPS tại `/api/room`. Hai người có thể dùng Wi-Fi và 4G khác nhau. Cả hai cần mở cùng địa chỉ web và tải lại trang sau khi cập nhật. Danh sách có thể mất vài giây để cập nhật. Chủ phòng phải giữ trình duyệt mở để điều hành ván chơi.
 - **Tệp HTML hoặc web tĩnh**. Chế độ khách dùng mã phòng và không cần đăng nhập. Hai bên có thể ở khác mạng. Mỗi người mở bản đóng gói cùng phiên bản, có Internet và trình duyệt hỗ trợ WebRTC. PeerJS Cloud giúp thiết lập kết nối. Trình duyệt chủ phòng giữ bộ bài, kiểm tra lượt và gửi cho từng khách phần bài được phép xem. Chỉ dùng với bạn bè tin cậy. Nếu mạng chặn WebRTC hoặc không liên lạc được với dịch vụ kết nối, hãy dùng máy chủ Node.
 - **Máy chủ Node**. Chạy `npm start` rồi mở `http://localhost:3000`. Thiết bị cùng Wi-Fi dùng địa chỉ mạng in trong terminal hoặc liên kết mời của chủ phòng. Mọi người phải kết nối tới cùng máy chủ. Máy chủ quản lý bộ bài và lượt chơi qua WebSocket. Chế độ này dùng được trong mạng nội bộ khi không có Internet sau khi cài các gói.
 - Phòng WebSocket và phòng WebRTC hoạt động độc lập. Nếu mã không tìm thấy, kiểm tra hai bên đã mở cùng loại bản chơi và chủ phòng còn ở bàn.
@@ -105,13 +105,15 @@ Dùng Node.js 24 trở lên để chạy máy chủ với SQLite tích hợp.
 - `npm ci` cài các gói theo tệp khóa.
 - `npm run dev` chạy Vite và WebSocket cho phát triển.
 - `npm test` kiểm tra luật chơi, gợi ý, bài riêng, lượt, thời gian, điểm, ván tiếp theo, kết nối giữa hai máy khách và tài khoản. Các kiểm thử Postgres dùng PGlite và không cần truy cập Neon.
-- `npm run build` tạo `dist/index.html` và `dist/Casino-TechNews.html`. Trên Vercel, sử dụng lệnh này cho **Build Command** và `dist` cho **Output Directory**. Hai trang đều dùng WebRTC.
+- `npm run build` tạo `dist/index.html` và `dist/Casino-TechNews.html`. Trên Vercel, sử dụng lệnh này cho **Build Command** và `dist` cho **Output Directory**. Bản tĩnh không có dịch vụ đám mây và tệp mở trực tiếp dùng WebRTC.
 - `npm start` đóng gói rồi chạy máy chủ Node. Có thể đặt biến môi trường `PORT`. Dữ liệu tài khoản nằm trong `~/.bai-vui/accounts.sqlite`. Đặt `BAIVUI_DB` để dùng đường dẫn khác, trên ổ đĩa bền vững ngoài thư mục web. Mật khẩu được băm bằng scrypt với salt riêng. Phiên dùng cookie HttpOnly.
 - Để mở dịch vụ trên Internet, dùng HTTPS, chuyển `/api/account` và hai kết nối WebSocket `/play`, `/social` tới cùng một tiến trình Node, giữ nguyên Host. Địa chỉ HTTP nội bộ chỉ dành cho phát triển hoặc mạng tin cậy.
 
 ### Tài khoản trên Vercel
 
-Triển khai từ thư mục gốc dự án, gồm [vercel.json](vercel.json) và hàm [api/account.js](api/account.js). Kết nối Neon Postgres qua Vercel Marketplace với môi trường Production để cấp `DATABASE_URL`, sau đó triển khai lại. Hàm cũng nhận `POSTGRES_URL`. Bản dựng chỉ chèn cờ bật tài khoản. Giữ chuỗi kết nối trong biến môi trường máy chủ.
+Triển khai từ thư mục gốc dự án, gồm [vercel.json](vercel.json) và các hàm [api/account.js](api/account.js), [api/room.js](api/room.js). Kết nối Neon Postgres qua Vercel Marketplace với môi trường Production để cấp `DATABASE_URL`, sau đó triển khai lại. Hàm cũng nhận `POSTGRES_URL`. Bản dựng chỉ chèn cờ bật tài khoản. Giữ chuỗi kết nối trong biến môi trường máy chủ.
+
+Phòng online cần quyền tạo bảng `bv_tables` trong cùng cơ sở dữ liệu. Mỗi trình duyệt đang trong phòng hỏi máy chủ sau 650 ms kể từ lần nhận phản hồi trước và gửi ngay khi có thao tác. Theo dõi hạn mức hàm Vercel và Neon khi có nhiều người chơi. Dữ liệu chờ chuyển có thể gồm bài riêng từng ghế. Phòng hết hạn khi chủ mất liên lạc khoảng 40 giây và được dọn khi có phòng mới. Khi mạng chập chờn, giữ nguyên tab để trình duyệt tự thử lại. Đồng hồ lượt vẫn chạy. Tải lại trang sẽ mất ghế.
 
 Trình duyệt gửi yêu cầu đến `/api/account` trên cùng tên miền. [cloud-db.js](cloud-db.js) khởi tạo các bảng `bv_*` khi cần. [cloud-accounts.js](cloud-accounts.js) xử lý tài khoản, phiên, bạn bè, lời mời và phiên bản tiến độ. Cả hai máy chủ đều băm mật khẩu bằng scrypt với salt riêng. Trên Vercel, cookie phiên dùng HttpOnly, Secure và SameSite=Lax.
 

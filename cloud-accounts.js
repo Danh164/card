@@ -161,7 +161,7 @@ function createCloudAccounts(query) {
     return {};
   }
 
-  // Presence is a short lease, shared between instances. WebRTC handles actual play.
+  // Presence is a short lease, shared between instances. Room messages use a separate endpoint.
   async function presence(key, data) {
     const waiting = Rooms.validCode(data.code) && Rooms.validGame(data.game);
     await query(

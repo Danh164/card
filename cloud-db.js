@@ -2,6 +2,11 @@
 
 // Tables are prefixed to coexist with other apps in a connected Neon database.
 const schema = [
+  `CREATE TABLE IF NOT EXISTS bv_tables (
+    code text PRIMARY KEY, version bigint NOT NULL DEFAULT 0,
+    state jsonb NOT NULL, expires timestamptz NOT NULL
+  )`,
+  'CREATE INDEX IF NOT EXISTS bv_tables_expiry ON bv_tables(expires)',
   `CREATE TABLE IF NOT EXISTS bv_players (
     id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     username varchar(18) UNIQUE NOT NULL, name varchar(18) NOT NULL,

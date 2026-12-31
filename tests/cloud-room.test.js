@@ -1,0 +1,64 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { readFileSync } = require('node:fs');
+const { runInNewContext } = require('node:vm');
+const { setTimeout: sleep } = require('node:timers/promises');
+const { PGlite } = require('@electric-sql/pglite');
+const { schema } = require('../cloud-db');
+const { exchange } = require('../cloud-room');
+const Rooms = require('../rooms');
+
+test('cloud room handles lost responses without duplicating a guest move', { timeout: 15000 }, async t => {
+  const db = new PGlite();
+  await db.exec(schema.join(';'));
+  const query = async (sql, args) => (await db.query(sql, args)).rows;
+  let lost = false;
+  const fetch = async (_, options) => {
+    const data = JSON.parse(options.body);
+    const result = await exchange(query, data);
+    if (!data.host && data.batch.length && !lost) {
+      lost = true;
+      throw new Error('response dropped');
+    }
+    return { ok: true, json: async () => result };
+  };
+  const connect = runInNewContext(readFileSync(require.resolve('../network'), 'utf8') + '\nconnectRoom', {
+    Rooms, crypto, fetch, AbortSignal, queueMicrotask, clearTimeout,
+    setTimeout: (fn, ms) => setTimeout(fn, ms === 16000 ? ms : Math.min(ms, 30)),
+    document: { querySelector: selector => selector.includes('cloud') ? {} : null },
+    location: { protocol: 'https:' },
+  });
+  const a = [], b = [];
+  const person = { name: 'Test', avatar: 0 };
+  const host = connect({ type: 'create', id: 'poker', person }, msg => a.push(msg));
+  let guest;
+  t.after(async () => {
+    guest?.close();
+    host.close();
+    await sleep(100);
+    await db.close();
+  });
+  async function until(check) {
+    for (let i = 0; i < 200; i++) {
+      if (check()) return;
+      await sleep(20);
+    }
+    assert.fail(JSON.stringify([a.at(-1), b.at(-1)]));
+  }
+  await until(() => a.length);
+  guest = connect({ type: 'join', code: a[0].code, person }, msg => b.push(msg));
+  await until(() => b.length);
+  host.send({ type: 'start', revision: a.at(-1).revision });
+  await until(() => b.at(-1)?.game);
+  assert.deepEqual(b.at(-1).game.hands[1], [null, null]);
+  host.send({ type: 'move', action: 'call', revision: a.at(-1).revision });
+  await until(() => b.at(-1).game.turn === 0);
+  guest.send({ type: 'move', action: 'call', revision: b.at(-1).revision });
+  await until(() => b.at(-1).game?.board?.length === 3);
+  assert.ok(lost);
+  await sleep(150);
+  assert.equal(b.filter(p => p.type === 'error').length, 0);
+  guest.close();
+  await until(() => a.at(-1).members.length === 1);
+});

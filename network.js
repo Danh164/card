@@ -10,6 +10,7 @@ function connectRoom(request, receive) {
     cleanup;
   const timeout = setTimeout(() => end('Kết nối quá lâu. Kiểm tra mạng hoặc mã phòng.'), 16000);
   function close() {
+    if (disposed) return;
     disposed = true;
     clearTimeout(timeout);
     cleanup?.();
@@ -44,6 +45,90 @@ function connectRoom(request, receive) {
     socket.onopen = () => send(request);
     socket.onmessage = (event) => incoming(JSON.parse(event.data));
     socket.onclose = () => end();
+  }
+
+  function cloudRoom() {
+    const host = request.type === 'create';
+    const code = host ? Rooms.code() : request.code;
+    const key = Array.from(crypto.getRandomValues(new Uint8Array(16)), x => x.toString(16).padStart(2, '0')).join('');
+    const guests = new Map();
+    const queue = [];
+    let room, owner, timer, busy = false, create = true, seq = 1, ack = 0;
+    let last = Date.now(), retry = 0, pending;
+
+    function post(body, keepalive = false) {
+      return fetch('/api/room', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code, key, host, ...body }),
+        keepalive, signal: AbortSignal.timeout(8000),
+      });
+    }
+    function schedule(delay) {
+      if (disposed || busy) return;
+      clearTimeout(timer);
+      timer = setTimeout(poll, delay);
+    }
+    function push(item) {
+      if (disposed) return;
+      queue.push(item);
+      schedule(0);
+    }
+    function deliver(packet) {
+      if (!host) return incoming(packet);
+      const { id, join, person, left, message } = packet;
+      const member = guests.get(id);
+      if (join && !member) {
+        const guest = room.join(person, reply => push({ id, packet: reply }));
+        if (guest) guests.set(id, guest);
+      } else if (member && left) {
+        guests.delete(id);
+        room.leave(member);
+      } else if (member) room.handle(member, message);
+    }
+    async function poll() {
+      if (disposed || busy) return;
+      busy = true;
+      // Freeze the batch across retries, including when a response was lost after commit.
+      pending ??= { seq, ack, create, person: create ? request.person : undefined,
+        batch: queue.splice(0, host ? 12 : 2) };
+      let reply;
+      try {
+        const response = await post(pending);
+        reply = await response.json();
+        if (!response.ok && response.status < 500 && response.status !== 429)
+          return end(reply.error);
+        if (!response.ok || !Array.isArray(reply.inbox)) throw new Error();
+      } catch {
+        busy = false;
+        if (Date.now() - last > 24000) return end('Mất kết nối với máy chủ phòng.');
+        schedule(Math.min(3000, 400 * 2 ** retry++));
+        return;
+      }
+      if (disposed) return;
+      last = Date.now();
+      retry = 0;
+      if (pending.batch.length) seq++;
+      pending = null;
+      if (create && host) {
+        room = new Rooms.Room(request.id, code, request.stake, request.mode);
+        owner = room.join(request.person, incoming);
+      }
+      create = false;
+      for (const item of reply.inbox) {
+        if (disposed || item.n <= ack) continue;
+        ack = item.n;
+        deliver(item.packet);
+      }
+      busy = false;
+      schedule(queue.length ? 0 : 650);
+    }
+    send = host ? msg => room.handle(owner, msg) : push;
+    cleanup = () => {
+      clearTimeout(timer);
+      if (owner) room.leave(owner);
+      post({ leave: true, seq, ack, batch: [] }, true).catch(() => {});
+    };
+    poll();
   }
 
   function peerRoom() {
@@ -103,6 +188,8 @@ function connectRoom(request, receive) {
   queueMicrotask(() => {
     if (disposed) return;
     if (endpoint) return socketRoom();
+    if (location.protocol !== 'file:' && document.querySelector('meta[name=bai-vui-cloud]'))
+      return cloudRoom();
     if (window.Peer) return peerRoom();
     const script = document.createElement('script');
     script.src = 'node_modules/peerjs/dist/peerjs.min.js';
