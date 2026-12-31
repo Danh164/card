@@ -127,6 +127,28 @@ const classicTable = (() => {
   }
   document.addEventListener?.('visibilitychange',()=>{if(!document.hidden)scheduleReview();});
   const chip=(n)=>`<strong class="classic-delta ${n>=0?'plus':'minus'}">${signed(n)} xu</strong>`;
+  function suggestedGroups(hand) {
+    return ClassicRules.binhArrange(hand).map(row => row.sort((a,b)=>Cards.value(b)-Cards.value(a)));
+  }
+  function binhEditor(groups, locked) {
+    const rows = groups.map((cs,k)=>{
+      const weak = k > 0 && ClassicRules.weakerChi(cs,groups[k-1]);
+      const [type, high] = Cards.evaluate(cs);
+      const cards = cs.map(c=>{
+        const highlight = type===0 ? Cards.value(c)===high : [4,5,6,8].includes(type) ||
+          cs.some(other=>other!==c && Cards.value(other)===Cards.value(c));
+        return card(c,true,{classic:true,compact:true,selected:selected.includes(c),
+          disabled:locked,hintClass:highlight?'binh-match':''});
+      }).join('');
+      return `<section class="arrange-row${weak?' weak':''}" aria-label="${chiNames[k]}">
+        <div class="arrange-cards" data-fx-zone="${k?'chi'+k:'0'}">${cards}</div>
+        <div class="arrange-label"><span>${chiNames[k]}</span><b>${weak?'! ':''}${Cards.pokerLabel(cs)}</b></div>
+      </section>`;
+    });
+    return `<div class="binh-editor">${rows.join('')}
+      <div class="arrange-side">${locked ? '<b>Đã xếp xong</b>' : act('swap','⇅ Đổi chi 2 và 3')}</div>
+    </div>`;
+  }
   function binhRows(g,i){
     return `<div class="binh-rows" data-review-seat="${i}">${g.groups[i].map((cs,k)=>{
       const opened=k<=reviewStage,now=k===reviewStage,delta=g.chiDeltas[k][i];
@@ -176,7 +198,7 @@ const classicTable = (() => {
     const animate=initial||packet||localAnimation;
     const before=animate?tableFX.capture(initial):(tableFX.stop(),undefined);
     if(initial){resetSam(true);clearTimeout(reviewTimer);reviewTimer=null;reviewStage=-1;reviewAuto=true;reviewPaid=false;hintIndex=0;roomKey=key;roomGroups=[[],[],[]];selected=[];lastOnlineRound=-1;lastRoomRevision=null;}
-    if(packet&&live){resetSam();roomUntil=Date.now()+Math.max(0,Math.min(Rooms.turnTime,Number(online.remaining)||0));selected=[];}
+    if(packet&&live){resetSam();roomUntil=Date.now()+Math.max(0,Math.min(Rooms.turnTime,Number(online.remaining)||0));if(g.id!=='maubinh'||g.submitted[0])selected=[];}
     if(packet&&live)lastRoomRevision=online.revision;
     const done=g.turn===-1, active=g.turn===0, name=games[g.id][0], who=i=>i===0?'Bạn':safe(member(i).name);
     const review=g.id==='maubinh'&&done;
@@ -227,18 +249,21 @@ const classicTable = (() => {
       if(active&&selected.length)message=beats?'Có thể đánh ngửa':'Không chặn được · Có thể úp lá này';
       actions=act('sort','Xếp bài')+act('discard','Úp bài','secondary',!active||!g.lead||selected.length!==1)+act('play','Đánh ngửa','gold',!active||!beats);
     }else if(g.id==='maubinh'){
-      const mine=g.groups[0]||roomGroups;
-      const remaining=g.hands[0].filter(c=>!mine.flat().includes(c));
-      context=`<div class="classic-groups">${mine.map((cs,i)=>`<section class="classic-group"><div class="classic-group-head"><b>Chi ${['đầu','giữa','cuối'][i]} · ${cs.length}/${[3,5,5][i]}</b>${!done&&!g.submitted[0]?act('return','Trả về','secondary',!cs.length,'data-i="'+i+'"'):''}</div> ${cs.length?faces(cs,'group'+i):'<span class="classic-empty">Chưa xếp</span>'}${cs.length===[3,5,5][i]?`<small>${Cards.pokerLabel(cs)}</small>`:''} ${done?'':g.submitted[0]?'':act('group','Xếp vào chi','secondary',!selected.length||cs.length+selected.length>[3,5,5][i],'data-i="'+i+'"')}</section>`).join('')}</div>`;
       if(review){
         const stage=Math.min(reviewStage,2),delta=g.chiDeltas[stage][0],total=g.chiDeltas.slice(0,stage+1).reduce((v,x)=>v+x[0],0);
         context=`<div class="binh-review-center"><div class="binh-stepper">${chiNames.map((n,k)=>`<span class="${k<=stage?'open':''} ${k===reviewStage?'live':''}">${n}</span>`).join('')}</div><small>${showing?'Đang so '+chiNames[stage].toLowerCase():'Tổng kết 3 chi'}</small><strong class="${(showing?delta:total)>=0?'plus':'minus'}">${signed(showing?delta:total)} xu</strong><small>${showing?'Tạm tính: '+signed(total)+' xu':'Mỗi chi đã được so với từng đối thủ'}</small></div>`;
         own=binhRows(g,0);
       }else{
-        own=hand(remaining,!g.submitted[0]);
-        if(!g.submitted[0]&&mine.every((cs,i)=>cs.length===[3,5,5][i])&&!ClassicRules.binhValid(mine))message='Binh lủng · Hãy xếp lại';
-        if(!g.submitted[0]&&mine.flat().length<13)message='Đã xếp '+mine.flat().length+'/13 lá · Chọn bài rồi đưa vào chi';
-        actions=act('auto','Tự xếp','secondary',g.submitted[0])+act('reset','Xếp lại','secondary',g.submitted[0]||!mine.flat().length)+act('submit','So chi','gold',!active||g.submitted[0]||!ClassicRules.binhValid(mine));
+        const locked=g.submitted[0];
+        if(initial&&!locked)roomGroups=suggestedGroups(g.hands[0]);
+        const groups=locked?g.groups[0]:roomGroups;
+        const valid=ClassicRules.binhValid(groups);
+        context=binhEditor(groups,locked);
+        message=locked?'Đã xếp xong · Chờ người chơi khác'
+          : !valid?'Binh lủng · Chi sau phải mạnh bằng hoặc hơn chi trước'
+          : selected.length?'Chạm lá thứ hai để đổi chỗ'
+          : active?'Chạm hai lá để đổi chỗ':'Có thể xếp bài trước khi đến lượt';
+        actions=locked?'':act('auto','Tự xếp')+act('submit',active?'Xong':'Chờ lượt','gold',!active||!valid);
       }
     }else if(g.id==='phom'){
       context=`<div class="classic-meters">${pill('Nọc',g.deckCount+' lá')}${g.throws.map((x,i)=>pill(who(i),x+'/4')).join('')}</div><div class="classic-phom-center"><div><span class="classic-caption">Lá vừa đánh${g.discardOwner!==null?' · '+who(g.discardOwner):''}</span>${g.discard==null?'<span>—</span>':faces([g.discard],'pile')}</div><div><span class="classic-caption">Phỏm của bạn</span><div class="classic-melds">${melds({groups:done?g.results[0].groups:g.melds[0]})}</div></div></div>`;
@@ -251,7 +276,7 @@ const classicTable = (() => {
       actions=(review?act('review-replay','Xem lại 3 chi'):'')+(live?rematchActions():act('new','Ván mới','gold')+button('home','Về sảnh','secondary'));
       if(showing){message='So '+chiNames[reviewStage].toLowerCase()+' của tất cả người chơi';actions=act('review-prev','Chi trước','secondary',reviewStage===0)+act('review-toggle',reviewAuto?'Tạm dừng':'Tự động')+act('review-next',reviewStage===2?'Tổng kết':'Chi tiếp','gold')+act('review-skip','Xem kết quả');}
     }
-    main.className='room classic-room classic-around '+(live?'classic-online':'classic-bots')+' '+g.id+(review?' binh-show':'');
+    main.className='room classic-room classic-around '+(live?'classic-online':'classic-bots')+' '+g.id+(review?' binh-show':g.id==='maubinh'?' binh-edit':'');
     main.innerHTML=`<header class="classic-table-head"><div><h1>${name}</h1><small>${live?'Phòng '+online.code:'Chơi với máy · '+(g.hands.length-1)+' AI'} · Ván ${currentRound}</small></div><span class="stake" data-amount="${g.stake}">Mức chơi <b>${money(g.stake)} xu</b></span><div class="classic-status ${active?'active':''}">${title}${done||!live?'':' <time class="clock"></time>'}</div></header>
     <section class="felt classic-felt" data-seats="${g.hands.length}" aria-label="Bàn ${name}">
     ${roster}<div class="classic-center classic-middle">${context}</div><div class="classic-self classic-player"><div class="classic-player-hand">${own}</div><div class="seat ${active?'current':''}" data-seat="0">${mascot(Number(member(0).avatar))}<span><b class="seat-name">Bạn</b><small>${review?'13 lá':g.hands[0].length+' lá'} · ${live?signed(member(0).score-(showing?g.delta-reviewSubtotal:0)):money(profile.coins-(showing&&!reviewPaid?g.delta-reviewSubtotal:0))} xu</small></span></div></div>
@@ -278,7 +303,16 @@ const classicTable = (() => {
     if(action==='clear'){selected=[];resetSam();return render();}
     if(g.id==='sam'&&g.samPhase==='declare'){if(active&&['report','decline'].includes(action)){sound('table-play');return sendMove({action});}return;}
     if(action==='select'&&(active||arrange)&&g.hands[0].includes(i)){
-      if(arrange&&roomGroups.flat().includes(i))return;
+      if(arrange){
+        if(!selected.length||selected[0]===i)selected=selected.length?[]:[i];
+        else {
+          const first=selected[0];
+          roomGroups=roomGroups.map(row=>row.map(c=>c===first?i:c===i?first:c));
+          selected=[];
+        }
+        sound('select');
+        return render();
+      }
       if(g.id==='sam'){
         const moves=samLegal(),replies=g.table&&g.table.n>1?moves.filter(m=>m.type===g.table.type&&m.n===g.table.n&&m.cards.includes(i)):[];
         if(selected.includes(i)){
@@ -294,10 +328,12 @@ const classicTable = (() => {
       sound('select');return render();
     }
     if(arrange){
-      if(action==='reset'){roomGroups=[[],[],[]];selected=[];return render(true);}
-      if(action==='auto'){roomGroups=ClassicRules.binhArrange(g.hands[0])||[[],[],[]];selected=[];return render(true);}
-      if(action==='return'&&[0,1,2].includes(i)){roomGroups[i]=[];selected=[];return render(true);}
-      if(action==='group'&&[0,1,2].includes(i)&&selected.length&&roomGroups[i].length+selected.length<=[3,5,5][i]){roomGroups[i].push(...selected);selected=[];return render(true);}
+      if(action==='auto'||action==='swap'){
+        if(action==='auto')roomGroups=suggestedGroups(g.hands[0]);
+        else [roomGroups[1],roomGroups[2]]=[roomGroups[2],roomGroups[1]];
+        selected=[];
+        return render();
+      }
     }
     if(!active)return;
     if(action==='complete'&&g.id==='sam'){
@@ -317,7 +353,7 @@ const classicTable = (() => {
       samAnchor=selected.includes(samAnchor)?samAnchor:selected[0];sound('table-hint');return render();
     }
     if(action==='hint'&&g.id==='phom'&&g.phase==='discard'){const h=g.hands[0];selected=[h.slice().sort((a,b)=>ClassicRules.phomBest(h.filter(c=>c!==a)).points-ClassicRules.phomBest(h.filter(c=>c!==b)).points||Cards.value(b)-Cards.value(a))[0]];return render();}
-    if(action==='submit'&&arrange)return sendMove({action,groups:roomGroups});
+    if(action==='submit'&&arrange&&ClassicRules.binhValid(roomGroups))return sendMove({action,groups:roomGroups});
     if(g.id==='sam'&&['play','pass'].includes(action))return sendMove({action,hand:selected});
     if(g.id==='bala'&&action==='reveal')return sendMove({action});
     if(g.id==='catte'&&['play','discard'].includes(action))return sendMove({action,c:selected[0]});

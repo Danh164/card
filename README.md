@@ -139,7 +139,7 @@ Luật cho cả bàn AI và online theo biến thể sau; Sâm có luật đặc
 - Sâm: đánh bộ hợp lệ, bỏ lượt đến vòng mới. Người hết bài nhận mức phòng × số lá còn lại của từng đối thủ.
 - Ba lá: lần lượt lật bài; điểm cao nhất thắng. Người thua trả một mức phòng, chia đều cho người đồng hạng cao nhất.
 - Cát tê: sáu lá; sau bốn vòng loại người chưa có tùng. Thắng vòng sáu hoặc còn lại một người, nhận một mức phòng từ mỗi đối thủ.
-- Mậu binh: xếp ba chi 3–5–5, kiểm tra binh lủng, tự xếp và so từng chi với mỗi đối thủ; mỗi chi thắng/thua một mức phòng.
+- Mậu binh hiển thị 13 lá thành ba hàng 3–5–5. Lá vàng tạo bộ hoặc là lá cao nhất của mậu thầu. Chạm hai lá để đổi chỗ hoặc đổi cả chi 2 và 3. Viền đỏ báo chi yếu hơn chi trước. Nhấn **Tự xếp** để lấy lại gợi ý và **Xong** để nộp bài khi đến lượt. Mỗi chi thắng hoặc thua một mức phòng với mỗi đối thủ.
 - Phỏm: ăn/bốc, đánh bài, hạ phỏm sau bốn lượt; ù hoặc điểm rác thấp nhất thắng, người thua trả một mức phòng.
 
 Các bàn có nhạc nền nguyên bản riêng. Bản web chỉ tải MP3 phù hợp với bàn đang chơi; hai bản HTML ngoại tuyến vẫn nhúng đầy đủ tài nguyên.

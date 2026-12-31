@@ -127,3 +127,29 @@ test('Sâm auto-completes a matching pair and sends a legal selected combination
   m.api.click('play');assert.deepEqual(Array.from(moves[0].hand),[8,9]);
   m.api.click('hint');m.api.click('play');assert.ok(ClassicRules.samBeats(ClassicRules.samCombo(moves.at(-1).hand),g.table));
 });
+
+test('Mậu binh starts with 3/5/5 cards and supports individual and whole-row swaps',()=>{
+  const m=setup();
+  m.api.start('maubinh');
+  const rows=()=>[...m.main.innerHTML.matchAll(/class="arrange-cards"[^>]*>(.*?)<\/div>/g)]
+    .map(row=>[...row[1].matchAll(/data-i="(\d+)"/g)].map(c=>Number(c[1])));
+  const original=rows();
+  assert.deepEqual(original.map(row=>row.length),[3,5,5]);
+  assert.ok(ClassicRules.binhValid(original));
+  const a=original[0][0], b=original[2][4];
+  m.api.click('select',a);
+  m.api.click('select',b);
+  assert.equal(rows()[0][0],b);
+  assert.equal(rows()[2][4],a);
+  m.api.click('auto');
+  m.api.click('swap');
+  assert.deepEqual(rows(),[original[0],original[2],original[1]]);
+  if (!ClassicRules.binhValid(rows())) {
+    assert.match(m.main.innerHTML,/Binh lủng/);
+    m.api.click('submit');
+    assert.equal(m.ctx.game.turn,0);
+  }
+  m.api.click('swap');
+  m.api.click('submit');
+  assert.deepEqual(m.ctx.game.groups[0].flat(),original.flat());
+});

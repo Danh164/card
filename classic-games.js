@@ -51,7 +51,8 @@ const ClassicRules = ((C) => {
   }
   function baScore(h){return h.every(c=>[11,12,13].includes(C.value(c))) ? 10 : h.reduce((n,c)=>n+Math.min(10,value(c)),0)%10;}
   function lex(a,b){for(let i=0;i<Math.max(a.length,b.length);i++){const d=(a[i]||0)-(b[i]||0);if(d)return Math.sign(d);}return 0;}
-  function binhValid(groups){return groups.map(g=>g.length).join()==='3,5,5' && new Set(groups.flat()).size===13 && lex(C.evaluate(groups[2]),C.evaluate(groups[1]))>=0 && lex(C.evaluate(groups[1]),C.evaluate(groups[0]))>=0;}
+  const weakerChi=(row,previous)=>lex(C.evaluate(row),C.evaluate(previous))<0;
+  function binhValid(groups){return groups.map(g=>g.length).join()==='3,5,5' && new Set(groups.flat()).size===13 && !weakerChi(groups[2],groups[1]) && !weakerChi(groups[1],groups[0]);}
   function binhArrange(h){
     const maskFor=cs=>cs.reduce((m,c)=>m|(1<<h.indexOf(c)),0);
     const fives=combos(h,5).map(cs=>({cs,m:maskFor(cs),s:C.evaluate(cs)})).sort((a,b)=>lex(b.s,a.s));
@@ -183,6 +184,6 @@ const ClassicRules = ((C) => {
       return false;
     }
   }
-  return {ids,has,Game,samCombo,samBeats,samMoves,samGuide,baScore,binhValid,binhArrange,phomBest,isMeld};
+  return {ids,has,Game,samCombo,samBeats,samMoves,samGuide,baScore,weakerChi,binhValid,binhArrange,phomBest,isMeld};
 })(typeof module==='undefined'?Cards:require('./games'));
 if(typeof module!=='undefined')module.exports=ClassicRules;
