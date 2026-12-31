@@ -336,10 +336,9 @@ test('multi-seat Xì dách compares every hand with the banker, including after 
   send(3, 'move', { action: 'stand' });
   assert.equal(room.game.turn, 5);
   assert.equal(state(5).game.banker, 0);
-  assert.equal(Rooms.restore(state(5).game).canStand, false);
+  assert.equal(Rooms.restore(state(5).game).canStand, true);
   assert.deepEqual(state(5).game.hands[3], [null, null, null]);
-  send(5, 'move', { action: 'stand' });
-  assert.equal(state(5).type, 'error');
+  send(5, 'move', { action: 'hit' });
   room.timeout();
   assert.equal(room.game.turn, -1);
   assert.deepEqual(state(0).game.deltas, [-100, 100, -100, 0, 100, 0]);
@@ -571,3 +570,51 @@ for (const id of ['poker', 'xidach', 'bala', 'taixiu', 'baucua', 'bass', 'duangu
     });
   });
 }
+
+test('Xì dách banker settles at 15, draws, then settles the remaining seat at 18', t => {
+  const {room, send, state} = table(t, 'xidach', 3);
+  // Seat 1 banks at 15. Both opponents have 17.
+  room.game = new Duel(100, 2, [20,24, 21,16, 22,25, 0].reverse(), 3);
+  room.advance();
+  send(2, 'move', {action:'settle', seat:1});
+  assert.equal(state(2).type, 'error');
+  send(2, 'move', {action:'stand'});
+  send(0, 'move', {action:'stand'});
+  assert.equal(Rooms.restore(state(1).game).canStand, true);
+  for (const seat of [0,3,-1,1.5]) {
+    send(1, 'move', {action:'settle', seat});
+    assert.equal(state(1).type, 'error');
+  }
+  send(1, 'move', {action:'settle', seat:1});
+  assert.deepEqual(state(1).game.hands[1], [22,25]);
+  assert.deepEqual(state(1).game.hands[2], [null,null]);
+  assert.deepEqual(state(2).game.settled[0], {total:15, delta:100});
+  assert.equal(state(2).members[2].score, 0);
+  send(1, 'move', {action:'settle', seat:1});
+  assert.equal(state(1).type, 'error');
+  send(1, 'move', {action:'hit'});
+  assert.equal(room.game.turn, 1);
+  send(1, 'move', {action:'settle', seat:2});
+  assert.equal(room.game.turn, -1);
+  assert.deepEqual(state(0).game.deltas, [-100,0,100]);
+  assert.deepEqual(state(0).members.map(m=>m.score), [-100,0,100]);
+  assert.equal(state(0).game.settled[0].total, 18);
+});
+
+test('banker cannot settle below 15 and keeps earlier outcomes on bust or timeout', t => {
+  for (const bust of [true,false]) {
+    const {room, send, state} = table(t, 'xidach', 3);
+    room.game = new Duel(100, 0, [20,24, 21,25, 12,16, 4,28].reverse(), 3);
+    room.advance();
+    send(0, 'move', {action:'stand'});
+    send(1, 'move', {action:'stand'});
+    send(2, 'move', {action:'settle', seat:1});
+    assert.equal(state(2).type, 'error');
+    send(2, 'move', {action:'hit'});
+    send(2, 'move', {action:'settle', seat:1});
+    if (bust) send(2, 'move', {action:'hit'});
+    else room.timeout();
+    assert.equal(room.game.turn, -1);
+    assert.deepEqual(state(0).game.deltas, bust ? [0,100,-100] : [0,0,0]);
+  }
+});

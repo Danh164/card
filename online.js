@@ -43,7 +43,7 @@ function onlineRules(id) {
       common,
       [
         'Bàn 2–10 người',
-        'Hai người đấu tay đôi. Từ 3 người, nhà cái đổi sau mỗi ván, chơi cuối cùng và so riêng với từng người. Người chơi dằn từ 16 điểm, nhà cái từ 17. Đạt 21, quắc hoặc đủ 5 lá thì dừng. Dù người khác đã quắc, nhà cái vẫn phải chơi đủ điểm. Cùng quắc thì hòa.',
+        'Hai người đấu tay đôi. Từ 3 người, nhà cái đổi sau mỗi ván, chơi cuối cùng và so riêng với từng người. Người chơi dằn từ 16 điểm. Từ 15 điểm, nhà cái bấm Xét dưới từng cửa, có thể rút thêm rồi xét tiếp. Xét tất cả chốt các cửa còn lại. Kết quả đã xét không đổi. Đạt 21, quắc hoặc đủ 5 lá thì dừng. Dù người khác đã quắc, nhà cái vẫn phải chơi đủ điểm. Cùng quắc thì hòa.',
       ],
       rules.xidach[1],
       rules.xidach[3],
@@ -276,7 +276,7 @@ function playersList(showFree = false) {
     if(game?.id==='tienlen')detail=tienBreakdown(seat);
     if (done) {
       if (game.id === 'xidach')
-        detail = (seat === game.banker ? 'Cái · ' : '') + Cards.points(game.hands[seat]).label;
+        detail = (seat === game.banker ? 'Cái · ' : '') + Cards.points(game.hands[seat]).label + (game.settled?.[seat] ? ' · Xét lúc cái ' + game.settled[seat].total : '');
       if (game.id === 'poker')
         detail = game.out[seat] ? 'Bỏ bài' : game.winners.includes(seat) ? 'Thắng' : 'So bài';
       if (ClassicRules.has(game.id)) detail = game.deltas[seat]>0?'Thắng':game.deltas[seat]<0?'Thua':'Hòa';

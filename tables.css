@@ -926,3 +926,29 @@
   .dice-players:has(.dice-person:nth-child(7)) .dice-person b { display: none }
   .dice-players:has(.dice-person:nth-child(7)) .dice-person .avatar { width: 6vw; height: 6vw }
 }
+
+.xidach .xi-check, .xidach .xi-settled {
+  position: relative;
+  z-index: 2;
+  border-radius: 16px;
+  font-weight: 900;
+  line-height: 1.2;
+  text-align: center;
+}
+.xidach .xi-check {
+  background: linear-gradient(#ffefa6, #ffba42);
+  color: #572300;
+  padding: 7px 16px;
+  min-width: 70%;
+  min-height: 34px;
+  font-size: 14px;
+  box-shadow: 0 2px 0 #b6650d;
+  pointer-events: auto;
+}
+.xidach .xi-check:is(:hover, :focus-visible) { filter: brightness(1.15) }
+.xidach .xi-settled {
+  padding: 5px 7px;
+  color: #ffebad;
+  background: #081a2ec9;
+  font-size: clamp(11px, 2.7vw, 14px);
+}

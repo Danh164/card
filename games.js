@@ -55,7 +55,7 @@ const Cards = (() => {
       this.turn = this.hands.some((h) => points(h).score >= 90) ? 1 : 0;
     }
     get canStand() {
-      return points(this.hands[0]).total >= (this.banker === 0 ? 17 : 16);
+      return points(this.hands[0]).total >= (this.banker === 0 ? 15 : 16);
     }
     get minimum() {
       return 16;
@@ -93,6 +93,7 @@ const Cards = (() => {
       super(stake, deck);
       while (this.hands.length < count) this.hands.push([deck.pop(), deck.pop()]);
       this.banker = count > 2 ? (first + count - 1) % count : null;
+      this.settled = Array(count).fill(null);
       this.queue = Array.from({ length: count }, (_, i) => (i + first) % count).filter(
         (i) => points(this.hands[i]).score < 90
       );
@@ -100,7 +101,20 @@ const Cards = (() => {
       else this.turn = this.queue.shift();
     }
     get minimum() {
-      return this.turn === this.banker ? 17 : 16;
+      return this.turn === this.banker ? 15 : 16;
+    }
+    settle(target) {
+      const bank = this.banker;
+      if (bank == null || this.turn !== bank || target === bank ||
+          !Number.isInteger(target) || this.settled[target] !== null) return false;
+      const house = points(this.hands[bank]);
+      if (house.total < this.minimum) return false;
+      this.settled[target] = {
+        total: house.total,
+        delta: Math.sign(points(this.hands[target]).score - house.score) * this.stake,
+      };
+      if (this.settled.every((result, i) => i === bank || result)) this.finish();
+      return true;
     }
     play(action) {
       if (this.turn < 0) return;
@@ -116,7 +130,9 @@ const Cards = (() => {
       this.hidden = false;
       const bank = this.banker ?? 1;
       const score = points(this.hands[bank]).score;
-      this.deltas = this.hands.map((h) => Math.sign(points(h).score - score) * this.stake);
+      this.deltas = this.hands.map((h, i) =>
+        this.settled[i]?.delta ?? Math.sign(points(h).score - score) * this.stake
+      );
       this.deltas[bank] = 0 - this.deltas.reduce((sum, n) => sum + n, 0);
       this.delta = this.deltas[0];
       this.turn = -1;

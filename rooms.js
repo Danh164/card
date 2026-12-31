@@ -123,7 +123,13 @@ const Rooms = ((cards, classic, classicRules) => {
       }
       return true;
     }
-    return g.banker === null || seat(g.banker);
+    if (g.banker !== null && !seat(g.banker)) return false;
+    return g.settled === undefined || perSeat(g.settled, (result, i) =>
+      result === null || (result && g.banker !== null && i !== g.banker &&
+        Number.isInteger(result.total) && result.total >= 15 && result.total <= 20 &&
+        [-stake, 0, stake].includes(result.delta) && g.hands[i].every(card) &&
+        (g.turn === -1 ? g.deltas[i] === result.delta : g.turn === g.banker))
+    );
   }
 
   // Rotate the public table so each recipient always plays from seat zero.
@@ -152,8 +158,9 @@ const Rooms = ((cards, classic, classicRules) => {
       };
     }
     const out = g.out && rotate(g.out);
+    const settled = g.settled && rotate(g.settled);
     state.hands = rotate(g.hands).map((hand, i) =>
-      i === 0 || (showdown && !out?.[i]) ? hand.slice() : Array(hand.length).fill(null)
+      i === 0 || settled?.[i] || (showdown && !out?.[i]) ? hand.slice() : Array(hand.length).fill(null)
     );
     if (g.id === 'poker') {
       Object.assign(state, {
@@ -184,7 +191,7 @@ const Rooms = ((cards, classic, classicRules) => {
         rots:g.rots.map(c=>({...c,from:relative(c.from),to:relative(c.to)})),
         white:g.white,
       });
-    } else Object.assign(state, { hidden: g.hidden, banker: relative(g.banker) });
+    } else Object.assign(state, { hidden: g.hidden, banker: relative(g.banker), settled });
     return state;
   }
 
@@ -369,6 +376,10 @@ const Rooms = ((cards, classic, classicRules) => {
           return fail();
         if (!['raise', 'fold', 'call'].includes(action)) return fail();
         g.play(action, amount);
+      } else if (action === 'settle') {
+        // The client numbers the banker's own seat zero.
+        if (!Number.isInteger(msg.seat) || msg.seat <= 0 || msg.seat >= this.members.length ||
+            !g.settle((i + msg.seat) % this.members.length)) return fail();
       } else {
         if (action !== 'hit' && !(action === 'stand' && cards.points(g.hands[i]).total >= g.minimum))
           return fail();

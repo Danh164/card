@@ -537,30 +537,44 @@ function tienProgress(n) {
 function renderXiDach() {
   const [you, dealer] = game.hands;
   const yourScore = Cards.points(you);
+  const banker = game.banker === 0;
+  const canSettle = banker && game.turn === 0 && game.canStand;
+  const ownResult = game.settled?.[0];
+  function opponent(i) {
+    const settled = game.settled?.[i];
+    const label = game.hidden && !settled ? 'Bài úp' : Cards.points(game.hands[i]).label;
+    const cards = game.hidden && !online ? [dealer[0], null] : game.hands[i];
+    const control = settled
+      ? `<span class="xi-settled">Cái ${settled.total} · ${signed(settled.delta)}</span>`
+      : canSettle
+        ? `<button class="xi-check" data-do="xi-check" data-i="${i}" aria-label="Xét bài ${safe(player(i))}">Xét</button>`
+        : '';
+    return `<div class="spot">${seat(i, label)}${hand(cards, 'dealers')}${control}</div>`;
+  }
   const message =
-    game.turn > 0
+    ownResult ? `Đã xét · Cái ${ownResult.total} điểm · Bạn ${signed(ownResult.delta)} điểm`
+    : game.turn > 0
       ? online
-        ? player(game.turn) + ' đang rút bài…'
+        ? player(game.turn) + (game.turn === game.banker ? ' đang làm cái…' : ' đang rút bài…')
         : game.hidden
           ? 'Nhà cái đang lật bài…'
           : dealer.length < 5 && Cards.points(dealer).total < 17
             ? 'Nhà cái dưới 17 điểm, rút thêm…'
             : 'Đang so bài…'
-      : !game.canStand
-        ? 'Bạn cần ít nhất ' + (game.banker === 0 ? 17 : 16) + ' điểm để dằn.'
-        : 'Bạn có '+yourScore.total+' điểm · Rút thêm hoặc dằn để so bài.';
+      : banker
+        ? canSettle ? 'Chọn Xét dưới từng cửa hoặc rút thêm.' : 'Cần ít nhất 15 điểm để xét bài.'
+        : !game.canStand
+          ? 'Bạn cần ít nhất 16 điểm để dằn.'
+          : 'Bạn có '+yourScore.total+' điểm · Rút thêm hoặc dằn để so bài.';
   return {
     table:
-      otherSeats(
-        (i) => `<div class="spot">${seat(i, game.hidden ? 'Bài úp' : Cards.points(game.hands[i]).label)}
-      ${hand(game.hidden && !online ? [dealer[0], null] : game.hands[i], 'dealers')}</div>`
-      ) +
+      otherSeats(opponent) +
       `
       <div class="middle">${xiScore(yourScore, faceDown.size > 0)}${stakeLabel(game.banker != null ? 'Mỗi cửa' : 'Mức chơi', game.stake)}</div>
       <div class="spot mine">${hand(you)}${seat(0, faceDown.size ? 'Bài úp' : yourScore.label)}</div>`,
     message,
     actions:
-      button('stand', 'Dằn bài', 'secondary', game.turn !== 0 || !game.canStand) +
+      button('stand', banker ? 'Xét tất cả' : 'Dằn bài', 'secondary', game.turn !== 0 || !game.canStand) +
       button('hit', icon('plus') + 'Rút bài', 'gold', game.turn !== 0),
   };
 }
@@ -1668,6 +1682,8 @@ document.addEventListener('click', (e) => {
       game.play('raise', +dialog.querySelector('#size').value);
       dialog.close();
       break;
+    case 'xi-check':
+      return roomAction('move', { action: 'settle', seat: Number(el.dataset.i) });
     case 'fold':
     case 'call':
     case 'hit':
