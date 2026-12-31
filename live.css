@@ -8,7 +8,7 @@
   margin: 0;
 }
 .sky,
-.confetti {
+.victory {
   position: fixed;
   inset: 0;
   overflow: hidden;
@@ -503,20 +503,6 @@
 .won strong {
   text-shadow: 0 0 17px #ffbb3799;
 }
-.confetti {
-  z-index: 8;
-}
-.confetti i {
-  position: absolute;
-  width: 8px;
-  height: 14px;
-  border-radius: 2px;
-}
-.confetti i:nth-child(even) {
-  border-radius: 50%;
-  width: 10px;
-  height: 10px;
-}
 @media (max-width: 960px) {
   .modes .ornament {
     font-size: 1.55em;
@@ -776,3 +762,79 @@
 #welcome-name .auth-intro { margin: 0 }
 #welcome-name input { font-size: 16px }
 #welcome-name .btn { width: 100%; min-height: 48px }
+
+.victory {
+  z-index: 12;
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+  background: radial-gradient(ellipse at 50% 42%, #ffbc351f, transparent 64%);
+}
+.victory canvas { position: absolute; width: 100%; height: 100% }
+.victory-badge {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  margin-bottom: 12svh;
+  font-size: min(10vw, 9svh, 78px);
+  font-weight: 900;
+  line-height: 1.16;
+  color: #ffdf76;
+  text-align: center;
+  text-transform: uppercase;
+  filter: drop-shadow(0 .06em .1em #34132aaf);
+  animation: victory-pop var(--show) both;
+}
+.victory-badge::before, .victory-badge::after {
+  content: '';
+  position: absolute;
+  inset: -45% -16%;
+  z-index: -1;
+  background: radial-gradient(ellipse, #421a47f5 12%, #54234dc9 36%, transparent 70%);
+}
+.victory-badge::after {
+  background: repeating-conic-gradient(#ffce5a36 0deg 6deg, transparent 7deg 16deg);
+  mask-image: radial-gradient(ellipse, transparent 29%, black 40%, transparent 68%);
+  animation: victory-rays var(--show) linear both;
+}
+.victory-badge svg {
+  width: 1.62em;
+  transform: rotate(-7deg);
+  filter: drop-shadow(0 .06em #b05514) drop-shadow(0 0 .15em #ffbe52);
+}
+.victory-badge strong {
+  font-weight: 1000;
+  letter-spacing: -.035em;
+  background: linear-gradient(#fff9cc 25%, #ffd54f 58%, #ffad25 64%, #ffeb8b 85%);
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 .055em #ab4a13) drop-shadow(0 .04em #60213a);
+}
+.victory-badge b {
+  margin-top: .38em;
+  padding: .18em 1.3em;
+  font-size: .55em;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  color: #fffde3;
+  background: linear-gradient(#9b244c, #651437);
+  border-block: 2px solid #ffdf76;
+  clip-path: polygon(0 0,100% 0,94% 50%,100% 100%,0 100%,6% 50%);
+  animation: victory-payout var(--show) both;
+}
+.grand .victory-badge svg { width: 2em }
+.grand .victory-badge b { background: linear-gradient(#a33b97, #551178) }
+@keyframes victory-rays { to { transform: rotate(48deg) } }
+@keyframes victory-pop {
+  0% { opacity: 0; transform: translateY(36px) scale(.35) }
+  10% { opacity: 1; transform: translateY(-5px) scale(1.12) }
+  18% { transform: scale(.98) }
+  27%, 69% { opacity: 1; transform: scale(1) }
+  88%, 100% { opacity: 0; transform: translateY(-40px) scale(.86) }
+}
+@keyframes victory-payout {
+  0%, 12% { opacity: 0; transform: scale(.55) }
+  21% { opacity: 1; transform: scale(1.1) }
+  27% { transform: scale(1) }
+}

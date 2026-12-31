@@ -216,6 +216,7 @@ const diceTable = (() => {
   function refreshBass(guess = false) {
     const bet = game.bets[0] || (game.turn < 0 ? spots().map(() => 0) : draft());
     bassMachine.update(bet, previousBet(), limit(), guess);
+    if (guess && (game.guess || game.guesses?.[0])?.number) celebrate();
   }
   function panel() {
     if (game.id === 'bass') return refreshBass();
@@ -304,7 +305,7 @@ const diceTable = (() => {
           )
           .join('')
       : '';
-    if (id === 'bass') return bassMachine.mount(players, rolling, refreshBass);
+    if (id === 'bass') return bassMachine.mount(players, rolling, refreshBass, celebrate);
     const display =
       id === 'duangua'
         ? arcade.track()
@@ -338,7 +339,10 @@ const diceTable = (() => {
       arena.classList.add('dice-revealed');
       if (id === 'taixiu' || id === 'baucua') sound('table-tick');
       sound(id === 'duangua' ? (game.delta > 0 ? 'horse-win' : game.delta < 0 ? 'horse-loss' : 'horse-even') : (game.delta > 0 ? 'win' : game.delta < 0 ? 'lose' : 'tap'));
-      if(game.delta>0)sound('collect');
+      if (game.delta > 0) {
+        sound('collect');
+        celebrate();
+      }
     }
     if (rolling) {
       const wallet = header.querySelector('.balance b');

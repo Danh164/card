@@ -25,6 +25,7 @@ const tableFX = (() => {
   }
 
   function stop() {
+    clearVictory();
     for (const anim of animations) anim.cancel();
     animations.clear();
     for (const timer of sounds) clearTimeout(timer);
@@ -404,10 +405,7 @@ const tableFX = (() => {
       chips(now.bank, seat, delay, winner === 0 ? 7 : 4);
       animate(seat.el, [{ scale: 1 }, { scale: 1.08, offset: 0.45 }, { scale: 1 }], 435, delay + 280);
     }
-    if (won) {
-      const burst = celebrate(delay * rate);
-      if (burst) layer.append(burst);
-    }
+    if (won) celebrate(delay * rate);
     for (const el of main.querySelectorAll('.winner')) {
       animate(
         el,
@@ -479,31 +477,120 @@ const tableFX = (() => {
   };
 })();
 
-function celebrate(delay) {
-  if (!profile.motion || document.hidden) return;
-  const colors = ['#ffe79f', '#d48c2a', '#ffe75b', '#fff6d2', '#ffaa29', '#f8b63c'];
-  const burst = document.createElement('div');
-  burst.className = 'confetti';
-  burst.setAttribute('aria-hidden', 'true');
+// Keep the celebration outside the felt so its edges never clip the fireworks.
+let victory;
+function clearVictory() {
+  if (!victory) return;
+  clearTimeout(victory.timer);
+  if (victory.frame) cancelAnimationFrame(victory.frame);
+  victory.node.remove();
+  victory = null;
+}
 
-  for (let i = 0; i < 68; i++) {
-    const bit = document.createElement('i');
-    const dir = i % 2 ? 1 : -1;
-    const dx = dir * (5 + Math.random() * 45);
-    const height = 15 + Math.random() * 65;
-    bit.style.cssText = `background:${colors[i % colors.length]};left:${dir > 0 ? 8 : 92}%;bottom:10%`;
-    burst.append(bit);
-    bit.animate(
-      Array.from({ length: 26 }, (_, frame) => {
-        const t = frame / 25;
-        return {
-          opacity: Math.min(1, t * 16, (1 - t) * 5),
-          transform: `translate(${dx * t}vw,${height * 4 * t * (t - 1) + t * 18}vh) rotateX(${t * 980}deg) rotateZ(${dir * t * 760}deg)`,
-        };
-      }),
-      { duration: 1300 + Math.random() * 700, delay: delay + Math.random() * 220, fill: 'both' }
-    );
+function celebrate(delay = 0) {
+  clearVictory();
+  if (!profile.motion || document.hidden || !(game.delta > 0)) return;
+  const amount = signed(game.delta) + ' ' + (online ? roomUnit(game.id) : 'xu');
+  const big = game.delta >= 5 * game.stake;
+  const speed = profile.fast ? .6 : 1;
+  const duration = big ? 3000 : 2350;
+  const node = document.createElement('div');
+  node.className = 'victory' + (big ? ' grand' : '');
+  node.setAttribute('aria-hidden', 'true');
+  node.style.setProperty('--show', duration * speed + 'ms');
+  node.innerHTML = `<canvas></canvas><div class="victory-badge">
+    <svg viewBox="0 0 120 60" fill="currentColor">
+      <path d="M15 47 6 12l29 19L60 5l25 26 29-19-9 35zM16 51h88v6H16z"/>
+      <circle cx="6" cy="11" r="5"/><circle cx="114" cy="11" r="5"/>
+      <path fill="#bc4b20" d="m60 19 9 13-9 10-9-10z"/>
+    </svg>
+    <strong>${big ? 'Thắng lớn!' : 'Chiến thắng!'}</strong>
+    <b>${amount}</b></div>`;
+  const effect = victory = { node };
+  effect.timer = setTimeout(() => {
+    if (document.hidden || !profile.motion) return clearVictory();
+    document.body.append(node);
+    effect.timer = setTimeout(clearVictory, duration * speed + 50);
+    victoryParticles(effect, big, speed, duration);
+  }, delay);
+}
+
+function victoryParticles(effect, big, speed, duration) {
+  const canvas = effect.node.querySelector('canvas');
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  const w = innerWidth, h = innerHeight;
+  const scale = Math.min(1.5, devicePixelRatio, 1600 / Math.max(w, h));
+  canvas.width = w * scale;
+  canvas.height = h * scale;
+  ctx.scale(scale, scale);
+  const size = Math.min(w, h);
+  const colors = ['#ffcb49', '#fff1ac', '#73ffdc', '#ff88ad', '#b39dff'];
+  const particles = [];
+  const tau = 2 * Math.PI;
+  // Each firework fans out from a single origin, slows and falls under gravity.
+  const bursts = [[.19,.28,0], [.81,.22,190], [.5,.14,510]];
+  if (big) bursts.push([.13,.53,880], [.89,.49,1120]);
+  for (const [x,y,start] of bursts) {
+    for (let i = 0; i < 48; i++) {
+      const angle = tau * i / 48;
+      const radius = size * (.13 + Math.random() * .22);
+      particles.push({ x: x*w, y: y*h, start, life: 820 + Math.random()*500,
+        vx: Math.cos(angle)*radius, vy: Math.sin(angle)*radius,
+        color: colors[i % 3 ? Math.floor(start/180) % colors.length : 1] });
+    }
   }
-  setTimeout(() => burst.remove(), 2300 + delay);
-  return burst;
+  const count = (w < 600 ? 46 : 78) * (big ? 1.5 : 1);
+  for (let i = 0; i < count; i++) {
+    const side = i % 2;
+    particles.push({ x: side ? w : 0, y: h * .84, start: Math.random() * (big ? 950 : 450),
+      life: 1300 + 570 * Math.random(), vx: (side ? -1 : 1) * w * (.12 + Math.random() * .87),
+      vy: -h * (1.55 + Math.random()*2.4), spin: Math.random()*tau,
+      color: colors[i % colors.length], coin: i % 3 === 0, radius: 5 + Math.random()*6 });
+  }
+  const start = performance.now();
+  function draw(now) {
+    const elapsed = (now - start) / speed;
+    if (elapsed >= duration) return clearVictory();
+    ctx.clearRect(0, 0, w, h);
+    for (const p of particles) {
+      const t = (elapsed - p.start) / p.life;
+      if (t < 0 || t >= 1) continue;
+      ctx.globalAlpha = Math.min(1, (1-t)*4, (duration-elapsed)/220);
+      if (p.spin === undefined) {
+        const r = 1 - (1-t)**3;
+        const x = p.x + r*p.vx, y = p.y + r*p.vy + size*.17*t*t;
+        ctx.beginPath();
+        ctx.moveTo(x - p.vx*.16*(1-t), y - p.vy*.16*(1-t) - size*.012*t);
+        ctx.lineTo(x, y);
+        ctx.strokeStyle = p.color;
+        ctx.lineWidth = 2.5 - t*2;
+        ctx.stroke();
+        ctx.fillStyle = '#fffde3';
+        ctx.fillRect(x-1, y-1, 2, 2);
+        continue;
+      }
+      ctx.save();
+      ctx.translate(p.x + t*p.vx, p.y + p.vy*t*(1-t) + h*.25*t*t);
+      ctx.rotate(p.spin + t*9);
+      ctx.scale(.15 + .85*Math.abs(Math.cos(p.spin + t*14)), 1);
+      if (p.coin) {
+        ctx.beginPath();
+        ctx.arc(0,0,p.radius,0,tau);
+        ctx.fillStyle = '#ffb71d';
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#fff3a3';
+        ctx.stroke();
+        ctx.fillStyle = '#c8730b';
+        ctx.fillRect(-1.6,-p.radius/2,3.2,p.radius);
+      } else {
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-3,-6,6,12);
+      }
+      ctx.restore();
+    }
+    effect.frame = requestAnimationFrame(draw);
+  }
+  effect.frame = requestAnimationFrame(draw);
 }

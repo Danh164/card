@@ -250,7 +250,7 @@ const bassMachine = (() => {
       actions.innerHTML += `<button class="replay" data-do="dice-repeat">Chơi lại ${money(spent)}</button>`;
   }
 
-  function mount(players, rolling, refresh) {
+  function mount(players, rolling, refresh, onWin) {
     const done = game.turn === -1;
     main.classList.add('dice-table');
     main.classList.toggle('rolling', rolling);
@@ -277,6 +277,7 @@ const bassMachine = (() => {
       if (wallet?.isConnected) wallet.textContent = money(profile.coins);
       refresh();
       sound(game.delta > 0 ? 'bass-win' : game.delta < 0 ? 'bass-loss' : 'bass-even');
+      if (game.delta > 0) onWin?.();
     }
     if (!rolling) return reveal();
     sound('bass-start');
