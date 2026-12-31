@@ -78,7 +78,7 @@ const classicTable = (() => {
       if(current!==owner||online||current.turn<=0||dialog.open||document.hidden)return;
       if(!current.bot())return;
       syncSolo();
-    },Math.max(profile.fast?210:650,tableFX.remaining()+90));
+    },Math.max(profile.fast?210:current.id==='catte'&&current.round>=5?1250:650,tableFX.remaining()+90));
   }
   function nextSolo(id){
     const minimum=ClassicRoom.soloMinimum(id,profile.stake);
@@ -156,6 +156,41 @@ const classicTable = (() => {
       return `<div class="binh-row ${opened?'opened':'sealed'} ${now?'current-chi':''}" data-chi="${k}"><div class="binh-line"><span>${chiNames[k]}</span>${opened?chip(delta):'<small>Úp</small>'}</div>${faces(opened?cs:cs.map(()=>null),'binh'+i+'-'+k)}${opened?`<small class="binh-type">${Cards.pokerLabel(cs)}${i&&now?` <span class="${duel>0?'plus':duel<0?'minus':''}">· ${duel>0?'Bạn thắng':duel<0?'Bạn thua':'Hòa'}</span>`:''}</small>`:''}</div>`;
     }).join('')}</div>`;
   }
+  function catteStatus(g,i) {
+    const out=!g.active.includes(i);
+    const count=g.history.filter(r=>r.round<=4&&r.winner===i).length;
+    const text=out?'Gục':count?count+' tùng':'Chưa có tùng';
+    return `<span class="catte-state ${out?'out':count?'qualified':'waiting-tung'}">${text}</span>`;
+  }
+  function catteFinal(g,who) {
+    const last=g.history.at(-1);
+    const done=g.turn===-1;
+    const title=done?who(g.winners[0])+' thắng ván'
+      :g.best?who(g.best.i)+' đang dẫn · '+Cards.ranks[Cards.rank(g.best.c)]+Cards.suits[g.best.c%4]
+      :who(g.turn)+' ra lá đầu';
+    const seats=g.active.slice().sort((a,b)=>a-b);
+    const columns=seats.map(i=>{
+      const plays=[5,6].map(round=>{
+        const result=g.history.find(r=>r.round===round);
+        const current=!result&&g.round===round;
+        const entry=(result?.plays||(current?g.trick:[])).find(p=>p.i===i);
+        const winner=result?.winner===i;
+        const leading=current&&g.best?.i===i;
+        const turn=current&&g.turn===i;
+        const value=entry?.c??entry?.shown??null;
+        const label=winner?(round===6?'Thắng ván':'Thắng V5'):leading?'Đang dẫn':
+          !entry?(turn?'Đến lượt':'Chờ'):entry.c===null?'Bỏ':'Bị chặn';
+        return `<div class="duel-play ${winner?'won-trick':leading?'leading':turn?'next-play':''}">
+          <small>Vòng ${round}</small>
+          <div data-fx-zone="duel-${i}-${round}">${card(value,false,{compact:true})}</div>
+          <b>${label}</b></div>`;
+      }).join('');
+      return `<div class="duel-seat"><strong>${who(i)}</strong>${plays}</div>`;
+    }).join('');
+    return `<div class="catte-round-status" aria-live="polite"><small>${done?'Kết quả':'Vòng '+g.round+' · '+(g.round===5?'Trưng bài':'Lá quyết định')}</small><b>${title}</b></div>
+      <div class="catte-duel">${columns}</div>
+      ${last?.round===5?`<small class="classic-caption">${who(last.winner)} thắng vòng 5, dẫn vòng 6</small>`:''}`;
+  }
   function catteTrail(g,i){
     return `<div class="catte-trail" aria-label="Sáu vòng đã đánh">${Array.from({length:6},(_,j)=>{
       const r=j+1,done=g.history.find(x=>x.round===r),entry=(done?.plays||(r===g.round?g.trick:[])).find(x=>x.i===i);
@@ -207,11 +242,12 @@ const classicTable = (() => {
     const reviewSubtotal=review?g.chiDeltas.slice(0,Math.min(reviewStage+1,3)).reduce((v,x)=>v+x[0],0):0;
     const title=g.id==='sam'&&g.samPhase==='declare'?'Báo Sâm':showing?'So '+chiNames[reviewStage].toLowerCase():done?'Kết thúc':active?'Lượt bạn':'Lượt '+who(g.turn);
     let context='', own='', actions='', showdown='', message=done?'':active?config[g.id].hint:'Chờ '+who(g.turn)+'…';
+    const finalCatte=g.id==='catte'&&g.round>=5;
     const roster=g.hands.slice(1).map((h,i)=>{
-      const seat=i+1,m=member(seat),info=g.id==='bala'&&g.revealed[seat]?score(g.scores[seat]):g.id==='maubinh'?(g.submitted[seat]?'Đã xếp':'Đang xếp'):g.id==='catte'&&!g.active.includes(seat)?'Đã bị loại':g.id==='catte'?h.length+' lá · '+g.taken[seat]+' tùng':g.id==='sam'&&g.reporter===seat?'Báo Sâm':g.id==='sam'&&g.den===seat?'Đền làng':g.id==='sam'&&g.passed.includes(seat)?'Bỏ lượt':g.id==='sam'&&h.length===1?'Báo 1 lá':g.id==='phom'&&done?(g.results[seat].groups.length?g.results[seat].points+' điểm':'Móm') : h.length+' lá';
+      const seat=i+1,m=member(seat),info=g.id==='bala'&&g.revealed[seat]?score(g.scores[seat]):g.id==='maubinh'?(g.submitted[seat]?'Đã xếp':'Đang xếp'):g.id==='catte'?catteStatus(g,seat):g.id==='sam'&&g.reporter===seat?'Báo Sâm':g.id==='sam'&&g.den===seat?'Đền làng':g.id==='sam'&&g.passed.includes(seat)?'Bỏ lượt':g.id==='sam'&&h.length===1?'Báo 1 lá':g.id==='phom'&&done?(g.results[seat].groups.length?g.results[seat].points+' điểm':'Móm') : h.length+' lá';
       const display=done||g.id==='bala'&&g.revealed[seat]?h:h.slice(0,g.id==='bala'?3:5);
-      const cards=review?binhRows(g,seat):faces(display,String(seat));
-      const trail=g.id==='catte'?catteTrail(g,seat):g.id==='phom'?phomTrail(g,seat)+((done?g.results[seat].groups:g.melds[seat]).length?`<div class="phom-public-melds">${(done?g.results[seat].groups:g.melds[seat]).map(cs=>faces(cs)).join('')}</div>`:''):'';
+      const cards=finalCatte?'':review?binhRows(g,seat):faces(display,String(seat));
+      const trail=g.id==='catte'?(finalCatte?'':catteTrail(g,seat)):g.id==='phom'?phomTrail(g,seat)+((done?g.results[seat].groups:g.melds[seat]).length?`<div class="phom-public-melds">${(done?g.results[seat].groups:g.melds[seat]).map(cs=>faces(cs)).join('')}</div>`:''):'';
       const delta=review?g.chiDeltas.slice(0,Math.min(reviewStage+1,3)).reduce((v,x)=>v+x[seat],0):g.deltas[seat];
       return `<section class="classic-seat ${g.turn===seat?'current':''}" data-pos="${seat}"><div class="seat ${g.turn===seat?'current':''}" data-seat="${seat}">${mascot(Number(m.avatar))}<span><b class="seat-name">${who(seat)}</b><small>${info}</small></span></div>${cards}${trail}${done?chip(delta):live?`<small class="classic-running">${signed(m.score)} xu phòng</small>`:''}</section>`;
     }).join('');
@@ -243,11 +279,16 @@ const classicTable = (() => {
       actions=act('reveal','Lật bài','gold',!active);
     }else if(g.id==='catte'){
       const last=g.history.at(-1);
-      context=`<div class="classic-meters">${pill('Vòng',g.round+'/6')}${pill('Còn lại',g.active.length+' ghế')}</div><div class="catte-round-status">${g.best?`<small>Đang giữ tùng</small><b>${who(g.best.i)} · ${Cards.ranks[Cards.rank(g.best.c)]}${Cards.suits[g.best.c%4]}</b>`:last?`<small>Vòng ${last.round} đã xong</small><b>${who(last.winner)} thắng tùng</b>`:'<b>Ra lá đầu tiên</b>'}</div><small class="classic-caption">✓ Tùng · Lá lật: đánh ngửa · Lá úp: bỏ lượt</small>`;
-      own=catteTrail(g,0)+hand(g.hands[0],active);
+      context=finalCatte?catteFinal(g,who):`<div class="classic-meters">${pill('Vòng',g.round+'/6')}${pill('Còn lại',g.active.length+' ghế')}</div><div class="catte-round-status">${g.best?`<small>Đang dẫn vòng</small><b>${who(g.best.i)} · ${Cards.ranks[Cards.rank(g.best.c)]}${Cards.suits[g.best.c%4]}</b>`:last?`<small>Vòng ${last.round} đã xong</small><b>${who(last.winner)} thắng tùng</b>`:'<b>Ra lá đầu tiên</b>'}</div><small class="classic-caption">✓ Thắng vòng được 1 tùng · Không có tùng sau vòng 4 sẽ gục</small>`;
+      if(finalCatte&&active&&g.hands[0].length===1)selected=g.hands[0].slice();
+      own=(finalCatte?'':catteTrail(g,0))+(g.active.includes(0)?hand(g.hands[0],active):'');
+      if(finalCatte&&active)message=g.lead?'Chặn bằng lá cao hơn cùng chất hoặc bỏ lá':'Chọn lá để trưng';
+      if(!g.active.includes(0))message='Bạn đã gục · Đang xem so bài';
       const c=selected[0],beats=selected.length===1&&(!g.lead||(c%4===g.lead.c%4&&Cards.value(c)>Cards.value(g.best.c)));
-      if(active&&selected.length)message=beats?'Có thể đánh ngửa':'Không chặn được · Có thể úp lá này';
-      actions=act('sort','Xếp bài')+act('discard','Úp bài','secondary',!active||!g.lead||selected.length!==1)+act('play','Đánh ngửa','gold',!active||!beats);
+      if(active&&selected.length)message=beats?'Có thể đánh ngửa':finalCatte?'Không chặn được · Bỏ lá này':'Không chặn được · Có thể úp lá này';
+      actions=!g.active.includes(0)?'':(finalCatte?'':act('sort','Xếp bài'))+
+        act('discard',finalCatte?'Bỏ lá':'Úp bài','secondary',!active||!g.lead||selected.length!==1)+
+        act('play',finalCatte?'Trưng bài':'Đánh ngửa','gold',!active||!beats);
     }else if(g.id==='maubinh'){
       if(review){
         const stage=Math.min(reviewStage,2),delta=g.chiDeltas[stage][0],total=g.chiDeltas.slice(0,stage+1).reduce((v,x)=>v+x[0],0);
@@ -273,13 +314,17 @@ const classicTable = (() => {
     }
     if(done){
       message=(g.deltas[0]>0?'Bạn thắng':g.deltas[0]<0?'Bạn thua':'Hòa')+' · '+g.notice;
+      if(g.id==='catte'){
+        const winner=g.winners[0];
+        message=winner===0?'Bạn thắng ván':(g.active.includes(0)?'Bạn thua':'Bạn gục')+' · '+member(winner).name+' thắng';
+      }
       actions=(review?act('review-replay','Xem lại 3 chi'):'')+(live?rematchActions():act('new','Ván mới','gold')+button('home','Về sảnh','secondary'));
       if(showing){message='So '+chiNames[reviewStage].toLowerCase()+' của tất cả người chơi';actions=act('review-prev','Chi trước','secondary',reviewStage===0)+act('review-toggle',reviewAuto?'Tạm dừng':'Tự động')+act('review-next',reviewStage===2?'Tổng kết':'Chi tiếp','gold')+act('review-skip','Xem kết quả');}
     }
-    main.className='room classic-room classic-around '+(live?'classic-online':'classic-bots')+' '+g.id+(review?' binh-show':g.id==='maubinh'?' binh-edit':'');
+    main.className='room classic-room classic-around '+(live?'classic-online':'classic-bots')+' '+g.id+(finalCatte?' catte-final':review?' binh-show':g.id==='maubinh'?' binh-edit':'');
     main.innerHTML=`<header class="classic-table-head"><div><h1>${name}</h1><small>${live?'Phòng '+online.code:'Chơi với máy · '+(g.hands.length-1)+' AI'} · Ván ${currentRound}</small></div><span class="stake" data-amount="${g.stake}">Mức chơi <b>${money(g.stake)} xu</b></span><div class="classic-status ${active?'active':''}">${title}${done||!live?'':' <time class="clock"></time>'}</div></header>
     <section class="felt classic-felt" data-seats="${g.hands.length}" aria-label="Bàn ${name}">
-    ${roster}<div class="classic-center classic-middle">${context}</div><div class="classic-self classic-player"><div class="classic-player-hand">${own}</div><div class="seat ${active?'current':''}" data-seat="0">${mascot(Number(member(0).avatar))}<span><b class="seat-name">Bạn</b><small>${review?'13 lá':g.hands[0].length+' lá'} · ${live?signed(member(0).score-(showing?g.delta-reviewSubtotal:0)):money(profile.coins-(showing&&!reviewPaid?g.delta-reviewSubtotal:0))} xu</small></span></div></div>
+    ${roster}<div class="classic-center classic-middle">${context}</div><div class="classic-self classic-player"><div class="classic-player-hand">${own}</div><div class="seat ${active?'current':''}" data-seat="0">${mascot(Number(member(0).avatar))}<span><b class="seat-name">Bạn</b><small>${g.id==='catte'?catteStatus(g,0):review?'13 lá':g.hands[0].length+' lá'} · ${live?signed(member(0).score-(showing?g.delta-reviewSubtotal:0)):money(profile.coins-(showing&&!reviewPaid?g.delta-reviewSubtotal:0))} xu</small></span></div></div>
     ${tableFX.decor()}</section>
     <div class="bottom-panel classic-panel"><div class="message" aria-live="polite">${done&&!showing?`<div class="result ${g.deltas[0]>0?'won':''}"><strong>${safe(message)}</strong><span class="${g.deltas[0]<0?'minus':'plus'}">${signed(g.deltas[0])} xu</span></div>`:safe(message)}</div><div class="classic-actions actions">${actions}</div></div>
     ${showdown}`;

@@ -479,3 +479,72 @@
   .binh-edit .classic-panel .btn { min-height: 38px }
   .binh-edit .felt.classic-felt { padding-block: 3px }
 }
+
+/* Cát tê: keep qualification separate from the two final tricks. */
+.catte .seat .catte-state { display: inline; font-weight: 900; font-size: 12px }
+.catte-state.qualified { color: #7affe0 }
+.catte-state.out { color: #ff9fae }
+.catte-state.waiting-tung { color: #dce4f7 }
+.catte .seat:has(.qualified) { border-color: #50e9bd; background: #063e39 }
+.catte .seat:has(.out) { border-color: #f27d91; background: #501e32 }
+.catte .seat:has(.out) .avatar { filter: grayscale(1) }
+.catte .seat.current { box-shadow: 0 0 0 2px #ffe483,0 0 12px #ffd36a66 }
+.room.classic-around.catte-final .felt.classic-felt {
+  display: flex;
+  flex-flow: row wrap;
+  justify-content: center;
+  align-content: center;
+  padding: 15px 8px;
+  gap: 8px;
+  min-height: 0;
+  border-radius: 32px;
+}
+.catte-final .classic-felt .classic-seat { width: auto; max-width: 30%; min-width: 0; gap: 2px }
+.catte-final .classic-seat .classic-running { display:none }
+.catte-final .classic-felt .classic-middle { width: 100%; min-height: 0; gap: 6px }
+.catte-duel { display:flex; width:100%; justify-content:center; gap:clamp(4px,1vw,14px) }
+.duel-seat {
+  --cw: clamp(36px,min(13.5vw,9svh),88px);
+  min-width:0;
+  width: min(24%,144px);
+  display:grid;
+  gap:5px;
+  text-align:center;
+}
+.duel-seat strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:clamp(12px,2.8vw,16px) }
+.duel-play {
+  display:grid;
+  gap:4px;
+  place-items:center;
+  padding:4px 1px;
+  background:#130f29a8;
+  border:1px solid #ffffff25;
+  border-radius:10px;
+  font-size:clamp(10px,2.4vw,14px);
+}
+.duel-play small { font-size:.92em; color:#e4dbee }
+.duel-play .card.back { opacity:.42 }
+.duel-play.leading { border-color:#77f4d0; color:#85ffda; background:#084039 }
+.duel-play.next-play { border:1px dashed #fff0b9 }
+.duel-play.won-trick { color:#ffe07d; border-color:#ffcf53; background:#69411b; box-shadow:0 0 10px #ffcf5333 }
+.duel-play.won-trick b::before { content:'✓ ' }
+.catte-final .classic-player .classic-hand { padding:19px 0 4px; --cw:clamp(42px,9svh,82px) }
+@media (max-width:760px) {
+  .catte .seat .catte-state { font-size:10px }
+  .catte .classic-seat .seat { padding:4px 5px; gap:3px }
+  .catte .classic-seat .seat .avatar { width:20px;height:20px }
+  .catte .classic-seat .seat small { overflow:visible; white-space:normal }
+  .catte-final .classic-seat .seat .avatar { display:none }
+  .catte-final .classic-felt .classic-seat { width:29% }
+  .catte-final .classic-seat .seat { justify-content:center;text-align:center;width:100% }
+}
+@media (max-width:760px) {
+  .room.catte-final { padding-block:5px; gap:6px }
+  .room.catte-final .classic-table-head { padding-bottom:0 }
+  .room.catte-final .classic-panel { margin-top:5px }
+  .catte-final .classic-player .classic-hand { --cw:clamp(38px,7svh,62px) }
+  .catte-final .classic-player .classic-player-hand:empty {display:none}
+  .catte-final .duel-play { gap:2px; padding-block:3px }
+  .catte-final .duel-seat { --cw:clamp(34px,min(13.5vw,6.5svh),60px) }
+  .catte-final .catte-round-status { padding:4px 10px }
+}

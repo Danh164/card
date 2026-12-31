@@ -153,3 +153,37 @@ test('Mậu binh starts with 3/5/5 cards and supports individual and whole-row s
   m.api.click('submit');
   assert.deepEqual(m.ctx.game.groups[0].flat(),original.flat());
 });
+
+test('Cát tê separates gục from waiting, then reveals one card per play and keeps both final tricks',()=>{
+  const m=setup(),g=new ClassicRoom.Table('catte',100,3);
+  Object.assign(m.ctx,{online:{code:'ABCDEF',round:1,remaining:30000,revision:1},
+    memberAt:i=>({name:'P'+i,avatar:i,score:0}),Rooms:{turnTime:30000},startClock(){},rematchActions:()=>''});
+  g.hands=[[0,4,8,12,16,24],[1,5,20,9,13,2],[3,7,11,15,19,23]];
+  const draw=()=>{
+    m.ctx.game=g.view(0);
+    assert.ok(ClassicRoom.valid(m.ctx.game,3));
+    m.api.renderOnline(true);
+    return m.main.innerHTML;
+  };
+  const play=(c,action='play')=>assert.ok(g.move(g.turn,{action,c}));
+  const drop=c=>play(c,'discard');
+  assert.match(draw(),/Chưa có tùng/);
+  play(0);drop(1);drop(3);
+  play(4);drop(5);drop(7);
+  play(8);play(20);drop(11);
+  assert.doesNotMatch(draw(),/>Gục</);
+  play(9);drop(15);drop(12);
+  assert.deepEqual(g.active,[0,1]);
+  assert.match(draw(),/>Gục</);
+  assert.equal((draw().match(/class="duel-seat"/g)||[]).length,2);
+  play(13);
+  assert.match(draw(),/Đang dẫn/);
+  assert.deepEqual(g.view(0).hands[1],[null]);
+  drop(16);
+  assert.equal(g.view(1).history[4].plays[1].shown,16);
+  assert.match(draw(),/Thắng V5/);
+  play(2);drop(24);
+  assert.match(draw(),/P1 thắng ván/);
+  assert.equal((draw().match(/won-trick/g)||[]).length,2);
+  assert.deepEqual(g.deltas,[-100,200,-100]);
+});

@@ -154,7 +154,7 @@ Các bàn có nhạc nền nguyên bản riêng. Bản web chỉ tải MP3 phù 
 ### Bàn chơi và UX
 
 - Mậu binh: sau khi mọi ghế nộp bài, mở chi đầu, giữa, cuối lần lượt ngay quanh bàn (3–5–5). Mỗi chi hiện loại bài, điểm từng ghế, thắng/thua so với bạn và điểm tích lũy. Có tự động, tạm dừng, chuyển chi, bỏ qua và xem lại. Điểm thực tế chỉ chốt một lần, theo cùng bộ tính điểm cũ.
-- Cát tê: sáu ô vòng chơi trên từng ghế, lá ngửa có mặt bài, lá úp vẫn giữ kín, vòng có tùng được đánh dấu. Máy dùng lá nhỏ nhất đủ chặn để giữ bài mạnh.
+- Cát tê: bốn vòng đầu giữ kín lá úp và ghi số tùng từng ghế. Sau vòng 4, ghế không có tùng được đánh dấu **Gục**. Hai vòng cuối trưng từng lá theo lượt, kể cả lá bỏ (không tính chặn). Bàn giữ kết quả vòng 5 khi so vòng 6. Máy dùng lá nhỏ nhất đủ chặn để giữ bài mạnh.
 - Ba lá: mỗi ghế lật bài và hiện nút ngay khi đến lượt; Phỏm lưu bài rác từng ghế và đánh dấu lá đã bị ăn; Sâm hiện ghế bỏ lượt và gợi ý theo vòng chọn. Có xếp bài theo hạng/chất trên các bàn cần chọn lá.
 - Poker nhập số cược chính xác bên cạnh thanh trượt; Tiến lên có danh sách lá còn lại trong chi tiết kết quả. Các bàn Tài xỉu, Bầu cua, Bass, Đua ngựa xem toàn bộ phiếu đã chọn trước khi chốt. Luật trả xu ảo hiện hành giữ nguyên.
 

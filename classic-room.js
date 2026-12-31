@@ -136,7 +136,10 @@ const ClassicRoom = ((C,R)=>{
       if(!this.lead&&action!=='play')return false;
       if(this.lead&&action==='play'&&(c%4!==this.lead.c%4||C.value(c)<=C.value(this.best.c)))return false;
       this.hands[i]=remove(this.hands[i],[c]);
-      this.trick.push({i,c:action==='discard'?null:c});
+      // A final-round discard is shown, but cannot beat the leading card.
+      const play={i,c:action==='discard'?null:c};
+      if(action==='discard'&&this.round>=5)play.shown=c;
+      this.trick.push(play);
       if(action==='play'){if(!this.lead)this.lead={i,c};this.best={i,c};}
       if(this.trick.length<this.active.length){this.turn=this.next(i);return true;}
       const w=this.best.i;this.taken[w]++;this.last=this.trick;this.catteHistory.push({round:this.round,winner:w,plays:this.trick.slice()});this.trick=[];this.lead=null;this.best=null;
@@ -249,7 +252,7 @@ const ClassicRoom = ((C,R)=>{
     view(seat,delta){
       const rotate=a=>a.slice(seat).concat(a.slice(0,seat));
       const rel=i=>i==null||i<0?i:(i-seat+this.count)%this.count;
-      const trick=a=>a.map(x=>({i:rel(x.i),c:x.c}));
+      const trick=a=>a.map(x=>({...x,i:rel(x.i)}));
       const done=this.turn<0;
       const s={id:this.id,stake:this.stake,turn:rel(this.turn),delta,deltas:rotate(this.deltas),
         hands:rotate(this.hands).map((h,i)=>i===0||done||(this.id==='bala'&&this.revealed[(seat+i)%this.count])?h.slice():h.map(()=>null)),
@@ -315,7 +318,9 @@ const ClassicRoom = ((C,R)=>{
       return g.samRots.every(e=>e.to===winner&&g.hands[e.from].includes(e.c))&&JSON.stringify(expected)===JSON.stringify(g.samRots.map(e=>e.from+':'+e.c).sort());
     }
     if(g.id==='bala')return arr(g.revealed,n,x=>typeof x==='boolean')&&arr(g.scores,n,x=>x===null||int(x)&&x>=0&&x<=10)&&g.revealed.every((r,i)=>r?g.hands[i].every(card)&&g.scores[i]===R.baScore(g.hands[i]):g.scores[i]===null)&&(!done||g.revealed.every(Boolean));
-    if(g.id==='catte')return int(g.round)&&g.round>=1&&g.round<=6&&arr(g.taken,n,int)&&list(g.active,n,seat)&&(!g.lead||entry(g.lead))&&(!g.best||entry(g.best))&&list(g.trick,n,entry)&&list(g.history,6,x=>x&&int(x.round)&&x.round>=1&&x.round<=6&&seat(x.winner)&&list(x.plays,n,entry)&&new Set(x.plays.map(p=>p.i)).size===x.plays.length&&x.plays.some(p=>p.i===x.winner&&card(p.c)))&&g.history.every((x,i)=>x.round===i+1)&&g.taken.every((x,i)=>x===g.history.filter(r=>r.winner===i).length);
+    const cattePlay=round=>x=>entry(x)&&(x.shown===undefined||
+      (round>=5&&x.c===null&&card(x.shown)));
+    if(g.id==='catte')return int(g.round)&&g.round>=1&&g.round<=6&&arr(g.taken,n,int)&&list(g.active,n,seat)&&(!g.lead||entry(g.lead))&&(!g.best||entry(g.best))&&list(g.trick,n,cattePlay(g.round))&&list(g.history,6,x=>x&&int(x.round)&&x.round>=1&&x.round<=6&&seat(x.winner)&&list(x.plays,n,cattePlay(x.round))&&new Set(x.plays.map(p=>p.i)).size===x.plays.length&&x.plays.some(p=>p.i===x.winner&&card(p.c)))&&g.history.every((x,i)=>x.round===i+1)&&g.taken.every((x,i)=>x===g.history.filter(r=>r.winner===i).length);
     if(g.id==='maubinh')return arr(g.submitted,n,x=>typeof x==='boolean')&&arr(g.groups,n,x=>x===null||groups(x))&&(!done?g.groups.slice(1).every(x=>x===null)&&g.chiDeltas===null:g.groups.every((x,i)=>groups(x)&&R.binhValid(x)&&x.flat().every(c=>g.hands[i].includes(c)))&&arr(g.chiDeltas,3,x=>arr(x,n,int))&&JSON.stringify(g.chiDeltas)===JSON.stringify(binhChiScores(g.groups,g.stake))&&g.deltas.every((d,i)=>d===g.chiDeltas.reduce((v,x)=>v+x[i],0)));
     const meld=a=>list(a,13,h=>list(h,13,card));
     return ['draw','discard'].includes(g.phase)&&arr(g.throws,n,int)&&arr(g.discardHistory,n,h=>list(h,4,e=>e&&card(e.c)&&(e.eaten===null||seat(e.eaten))))&&g.discardHistory.every((h,i)=>h.length===g.throws[i])&&(g.discard===null?g.discardOwner===null:card(g.discard)&&seat(g.discardOwner))&&int(g.deckCount)&&g.deckCount>=0&&g.deckCount<=52&&arr(g.melds,n,meld)&&typeof g.canEat==='boolean'&&(!done||arr(g.results,n,x=>x&&int(x.points)&&meld(x.groups)&&list(x.deadwood,13,card)));
