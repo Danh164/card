@@ -17,15 +17,18 @@ function onlineCaption(id) {
     baucua: 'Sáu cửa',
     bass: 'Trái cây',
     duangua: 'Đường đua',
+    sam: 'Đếm lá', bala: 'So nút', catte: 'Sáu vòng', maubinh: 'Ba chi', phom: 'Hạ phỏm',
   };
   return label[id] + ' · 2–' + Rooms.capacity(id) + ' người';
 }
+function roomUnit(id){return ClassicRules.has(id)?'xu phòng':'điểm';}
 function onlineRules(id) {
-  const amount = online ? money(online.stake) + ' điểm' : 'mức cược phòng';
+  const amount = online ? money(online.stake) + ' ' + roomUnit(id) : 'mức cược phòng';
   const common = [
     'Chơi online',
-    'Chủ phòng chọn mức cược khi tạo phòng và bắt đầu khi có ít nhất hai người. Mỗi lượt có 30 giây. Điểm chỉ tính trong phòng, không ảnh hưởng đến ví xu.',
+    'Chủ phòng chọn mức cược khi tạo phòng và bắt đầu khi có ít nhất hai người. Mỗi lượt có 30 giây. Lãi/lỗ ảo chỉ tính trong phòng, không ảnh hưởng đến ví xu tài khoản.',
   ];
+  if (ClassicRules.has(id)) return [common, ['Luật phòng', {sam:'Mỗi người 10 lá, người hết bài nhận '+amount+' mỗi lá còn lại. Báo Sâm trước ván: thắng/thua 20 mức mỗi đối thủ. Đền làng trả thay tiền lá; chặt và thối heo 5 mức/lá, tính riêng.',bala:'Mỗi người 3 lá, lần lượt lật bài; nút cao nhất thắng, Ba tây cao hơn 9. Người thua trả '+amount+', chia đều nếu đồng hạng.',catte:'Mỗi người 6 lá, chặn cùng chất cao hơn hoặc úp bỏ. Sau 4 vòng loại ghế không có tùng; người thắng vòng 6 hoặc người còn lại thắng, mỗi người thua trả '+amount+'.',maubinh:'Xếp 3–5–5, lần lượt nộp bài hợp lệ. So từng chi với từng đối thủ, mỗi chi thắng/thua '+amount+', hòa không đổi.',phom:'Mỗi người 9 lá, người đầu 10. Ăn lá trước hoặc bốc nọc rồi đánh. Ù hoặc so bài rác sau 4 lượt; móm thua có phỏm. Người thua trả '+amount+', chia nếu đồng hạng.'}[id]], ['Hết giờ','Máy tự thực hiện một nước hợp lệ. Sâm có báo Sâm, đền làng, chặt/thối heo. Các biến thể khác chỉ áp dụng luật đã nêu.']];
   if (Cards.isBetting(id))
     return [
       common,
@@ -78,9 +81,10 @@ function onlineRules(id) {
       'Ván đầu đánh bộ có 3 bích. Ván sau người thắng đi trước. Chặn bằng cùng loại, cùng số lá và lá cao nhất lớn hơn. Bỏ lượt thì đợi vòng mới. Khi tất cả đối thủ bỏ lượt, người đánh cuối mở vòng mới.',
     ],
     ...rules.tienlen.slice(3, -1),
+    rules.tienlen.at(-1),
     [
       'Hết giờ và tính điểm',
-      `Không có bài chặn thì tự bỏ lượt ngay. Hết giờ, máy bỏ lượt hoặc đánh lá thấp nhất nếu mở vòng. Mỗi người thua trả ${amount} cho cả ván hoặc cho từng lá còn lại nếu chọn Đếm lá. Người về nhất nhận toàn bộ và được ghi 1 ván thắng.`,
+      `Không có bài chặn thì tự bỏ lượt ngay. Hết giờ, máy bỏ lượt hoặc đánh lá thấp nhất nếu mở vòng. Mức tính phòng là ${amount}; người về nhất được ghi 1 ván thắng. Điểm ván, chặt, thối và tới trắng cộng riêng vào điểm phòng.`,
     ],
   ];
 }
@@ -101,7 +105,7 @@ function roomForm(id, code = '', anchor, options = {}) {
           ? `<input type="hidden" name="name" value="${safe(profile.name)}">`
           : `<label class="field">Tên hiển thị<input required name="name" maxlength="18" autocomplete="off" value="${safe(profile.name)}"></label>`
       }
-      <p class="note">Điểm phòng tách biệt với ví xu. ${document.querySelector('meta[name=bai-vui-socket]') ? '' : 'Chỉ chia sẻ mã với bạn bè.'}</p>
+      <p class="note">Xu/điểm phòng tách biệt với ví xu tài khoản. ${document.querySelector('meta[name=bai-vui-socket]') ? '' : 'Chỉ chia sẻ mã với bạn bè.'}</p>
       <p class="form-error" role="alert"></p>
       <button class="btn gold" type="submit">${invite ? 'Tạo và mời @' + safe(invite) : id ? icon('plus') + 'Tạo phòng' : icon('people') + 'Vào phòng'}</button>
       ${social.enabled && !social.me ? '<button class="sign-link" type="button" data-social="room-login">Đăng nhập để mời bạn vào phòng</button>' : ''}
@@ -228,6 +232,7 @@ function receiveRoom(packet) {
       if (!main.classList.contains('rolling')) diceTable.refreshBass(!before && !!game.guess);
       return;
     }
+    if (ClassicRules.has(game.id)) {game=Rooms.restore(packet.game);classicTable.renderOnline(false);return;}
     main.querySelector('.actions').innerHTML = rematchActions();
     return;
   }
@@ -245,6 +250,7 @@ function receiveRoom(packet) {
   if (initial || previous?.game?.turn === 0 || game.turn === -1) selection = [];
   if (initial) window.scrollTo(0, 0);
   main.className = 'room live ' + online.id;
+  if (ClassicRules.has(game.id)) return classicTable.renderOnline(true);
   renderGame(initial);
 }
 
@@ -257,18 +263,19 @@ function playersList(showFree = false) {
     const seat = (i - online.me + online.members.length) % online.members.length;
     const done = game?.turn === -1;
     let detail = i === 0 ? 'Chủ phòng' : 'Người chơi ' + (i + 1);
+    if(game?.id==='tienlen')detail=tienBreakdown(seat);
     if (done) {
-      if (game.id === 'tienlen') detail = tienBreakdown(seat);
       if (game.id === 'xidach')
         detail = (seat === game.banker ? 'Cái · ' : '') + Cards.points(game.hands[seat]).label;
       if (game.id === 'poker')
         detail = game.out[seat] ? 'Bỏ bài' : game.winners.includes(seat) ? 'Thắng' : 'So bài';
+      if (ClassicRules.has(game.id)) detail = game.deltas[seat]>0?'Thắng':game.deltas[seat]<0?'Thua':'Hòa';
       if (Cards.isBetting(game.id)) detail = diceTable.summary(seat);
     }
     return `<div class="member" data-seat="${seat}">${mascot(Number(m.avatar))}
       <div><b>${safe(m.name)}${online.me === i ? ' (Bạn)' : ''}</b>
       <small>${detail}</small></div>
-      <strong>${done ? signed(game.deltas[seat]) : signed(m.score)} điểm
+      <strong>${done ? signed(game.deltas[seat]) : signed(m.score)} ${roomUnit(online.id)}
       ${showFree ? '' : `<small>${done ? 'Tổng ' + signed(m.score) + ' · ' : ''}${m.wins} thắng</small>`}</strong></div>`;
   });
   if (showFree)
@@ -295,7 +302,7 @@ function renderWaitingRoom() {
   main.className = 'waiting ' + id;
   main.innerHTML = `<section class="party">
     <div class="game-summary"><img src="${covers[id]}" alt=""><div><h2>${games[id][0]}</h2>
-      <small>${onlineCaption(id)} · 30 giây/lượt</small><small class="room-stake">Mức cược · ${money(online.stake)} điểm</small></div></div>
+      <small>${onlineCaption(id)} · 30 giây/lượt</small><small class="room-stake">Mức cược · ${money(online.stake)} ${roomUnit(id)}</small></div></div>
     <div class="invitation">
       <div><small>Mã phòng</small><b>${code}</b></div>
       <button data-do="copy">${icon('copy')}${location.protocol === 'file:' ? 'Sao chép mã' : 'Sao chép link'}</button>
@@ -333,8 +340,8 @@ async function copyInvite() {
 function showScores(anchor) {
   popup(
     'Phòng ' + online.code,
-    `<p class="note">Ván ${Number(online.round)}${online.id === 'tienlen' ? (online.mode === 'count' ? ' · Đếm lá' : ' · Theo ván') : ''} · Mức cược ${money(online.stake)} điểm</p>
-    ${playersList()}`,
+    `<p class="note">Ván ${Number(online.round)}${online.id === 'tienlen' ? (online.mode === 'count' ? ' · Đếm lá' : ' · Theo ván') : ''} · Mức cược ${money(online.stake)} ${roomUnit(online.id)}</p>
+    ${playersList()}${game?.id==='tienlen'?tienChopLog():''}`,
     '',
     anchor
   );

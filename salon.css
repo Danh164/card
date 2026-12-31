@@ -214,7 +214,7 @@ body.in-game:before {
     0 1px 4px #000,
     0 0 9px #0009;
 }
-.room .card:not(.empty) {
+:is(.room,.classic-room) .card:not(.empty) {
   --paper-shadow:
     0 0.014em 0.004em #cac4b8, 0 0.028em 0.005em #86847f, 0 0.045em 0.055em #08031355,
     0 0.075em 0.16em #08031247;
@@ -222,7 +222,7 @@ body.in-game:before {
     inset 0 0 0 1px #fff7,
     var(--paper-shadow);
 }
-.room .card:not(.back, .empty) {
+:is(.room,.classic-room) .card:not(.back, .empty) {
   background: radial-gradient(
     ellipse farthest-corner at 28% 4%,
     #fff 5%,
@@ -232,10 +232,10 @@ body.in-game:before {
   );
   color: #141c2a;
 }
-.room .card.red {
+:is(.room,.classic-room) .card.red {
   color: #c91532;
 }
-.room .card.empty {
+:is(.room,.classic-room) .card.empty {
   background: #10091936;
   box-shadow:
     inset 0 2px 6px #0b031a6b,
@@ -261,7 +261,7 @@ body.in-game:before {
 .card .royal {
   background-size: 300% 100%;
 }
-.room .back,
+:is(.room,.classic-room) .back,
 .shoe i {
   background:
     linear-gradient(145deg, #fff8 0%, #fff1 16%, transparent 32%, #16071015 92%, #170d1f39),
@@ -285,7 +285,7 @@ body.in-game:before {
   rotate: 7deg;
   translate: 0 5%;
 }
-.room .own .card[aria-pressed='true'] {
+:is(.room,.classic-room) .own .card[aria-pressed='true'] {
   box-shadow:
     0 0 0 2.5px #ffdf67,
     0 -3px 15px #ffcf337a,

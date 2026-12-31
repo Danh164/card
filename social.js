@@ -269,6 +269,7 @@ const social = (() => {
     const player = data.others.find((p) => p.username === username);
     if (!player || player.status !== 'online') return showError('Người chơi không còn ở sảnh.');
     const options = Object.keys(games)
+      .filter(id=>Rooms.validGame(id))
       .map(
         (id) => `<button data-social="create-invite" data-id="${id}"
       data-target="${safe(username)}" class="choose-table">

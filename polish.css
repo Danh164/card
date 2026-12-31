@@ -1,0 +1,161 @@
+/* Game-specific table finish. Existing seats, card dimensions and mobile grid
+   geometry stay intact; these layers only apply to these five games. */
+.room.xidach { --table: #155c51; --edge: #082d30; --accent: #77e6c5; --trim: #b8dfbb; }
+.room.poker { --table: #243c56; --edge: #0b1736; --accent: #91b7ff; --trim: #b3c9ef; }
+.room.tienlen { --table: #723047; --edge: #350f2b; --accent: #ffd18b; --trim: #e5b582; }
+.room.taixiu { --table: #153363; --edge: #08152b; --accent: #8ed5ff; --trim: #9fbbec; }
+.room.baucua { --table: #8e2530; --edge: #401220; --accent: #ffd680; --trim: #f0bf70; }
+.room:is(.xidach,.poker,.tienlen,.taixiu,.baucua) .felt {
+  border: 2px solid var(--trim);
+  background:
+    radial-gradient(ellipse at 50% 35%, #ffffff0e, transparent 50%),
+    radial-gradient(ellipse at center,var(--table),var(--edge));
+  box-shadow: 0 0 0 5px #1b1b28,0 0 0 7px #8376638a,0 9px 0 7px #100d1f,0 21px 38px #0008,inset 0 0 30px #0004;
+}
+.room:is(.xidach,.poker,.tienlen,.taixiu,.baucua) .felt:after {
+  border-color: color-mix(in srgb,var(--trim) 30%,transparent);
+}
+.room:is(.xidach,.poker,.tienlen) .seat {
+  background: linear-gradient(155deg,#1c233a,#0d1827);
+  border-color: #ffffff30;
+}
+.room:is(.xidach,.poker,.tienlen) .seat.current {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb,var(--accent) 35%,transparent),0 0 17px color-mix(in srgb,var(--accent) 40%,transparent);
+}
+.room:is(.xidach,.poker,.tienlen) .seat.current b { color: var(--accent); }
+.room:is(.xidach,.poker,.tienlen) .seat.current .seat-name:before {
+  content: ''; display: inline-block; margin-right: 5px; width: 6px; height: 6px;
+  border-radius: 50%; background: var(--accent); vertical-align: middle;
+}
+.room:is(.xidach,.poker,.tienlen) .middle { gap: clamp(4px,0.9svh,10px); }
+.room:is(.xidach,.poker,.tienlen) .stake { background: #101927cc; border-color: #ffffff32; color: #f1e5d1; }
+.room:is(.xidach,.poker,.tienlen,.taixiu,.baucua) .bottom-panel {
+  max-width: min(94vw,1000px); margin-inline: auto;
+}
+.room:is(.xidach,.poker,.tienlen,.taixiu,.baucua) .message {
+  color: #eef3fc; font-weight: 750; font-size: clamp(12px,1.7svh,17px);
+}
+.room:is(.xidach,.poker,.tienlen,.taixiu,.baucua) .actions { gap: clamp(5px,1.3vw,14px); }
+.room:is(.xidach,.poker,.tienlen,.taixiu,.baucua) .actions .btn {
+  border-radius: 12px; padding-inline: clamp(9px,2.4vw,24px);
+  white-space: nowrap; min-width: 0;
+}
+.room:is(.xidach,.poker,.tienlen,.taixiu,.baucua) button:focus-visible {
+  outline: 2px solid var(--accent); outline-offset: 3px;
+}
+.room:is(.xidach,.poker,.tienlen,.taixiu,.baucua) .result {
+  border-radius: 9px; padding: 4px 10px;
+  background: #0f182acc; border: 1px solid #ffffff32;
+}
+.room:is(.xidach,.poker,.tienlen,.taixiu,.baucua) .result.won { border-color: #88e4b5; }
+.xi-score {
+  display: grid; grid-template-columns: 1fr auto; align-items: center;
+  gap: 3px 9px; min-width: clamp(100px,24vw,170px);
+  background: #071c24db; color: #d2e6e0;
+  border: 1px solid #84d0b68c; border-radius: 8px; padding: 5px 8px;
+  font-size: clamp(10px,1.5svh,14px); font-weight: 850; line-height: 1;
+}
+.xi-score b { color: #c8ffe4; font-size: clamp(16px,2.8svh,25px); font-variant-numeric: tabular-nums; }
+.xi-score b small { font-size: .53em; color: #adc6c4; }
+.xi-score.over b { color: #ffaf99; }
+.xi-score.special b { color: #ffdf80; }
+.xi-meter,.mini-meter { grid-column: 1/-1; position: relative; height: 5px; border-radius: 4px; background: #ffffff1d; overflow: hidden; }
+.xi-meter i,.mini-meter i { display: block; width: 100%; height: 100%; transform-origin: left center; background: #76d7b8; transform: scaleX(var(--score,0)); }
+.xi-meter em { position: absolute; height: 100%; width: 1px; left: 76.2%; background: #fff8; }
+.xi-score.over .xi-meter i { background: #ff826e; }
+.xi-score.special .xi-meter i { background: #ffd776; }
+.poker-streets {
+  display: flex; align-items: center; justify-content: center; gap: 3px;
+  max-width: 100%; padding: 3px; border: 1px solid #a8bbdf5c;
+  border-radius: 7px; background: #0c1528cf; font-size: clamp(9px,1.6svh,14px);
+  font-weight: 900; line-height: 1.15;
+}
+.poker-streets span { white-space: nowrap; color: #9baac1; padding: 4px 7px; border-radius: 4px; }
+.poker-streets .past { color: #b9d8ff; }
+.poker-streets .active { color: #14233b; background: #c8ddff; box-shadow: 0 0 8px #8ac2ff66; }
+.room.poker .pot { gap: 4px; }
+.tien-progress { display: flex; flex-direction: column; justify-content: center; gap: 4px; min-width: 64px; font-size: clamp(9px,1.4svh,12px); font-weight: 850; color: #ffe5b4; }
+.tien-progress .mini-meter { background: #140b1c88; }
+.tien-progress .mini-meter i { background: #ffd08b; transform: scaleX(var(--played,0)); }
+.room.tienlen .card[aria-pressed="true"] { outline: 2px solid #ffd08b; outline-offset: -2px; }
+.room.tienlen .card.playable:not([aria-pressed="true"]) { box-shadow: 0 0 0 1px #ffde8a,var(--paper-shadow); }
+.room.tienlen .own-info { gap: clamp(4px,1vw,12px); }
+.room:is(.taixiu,.baucua) .dice-tray:before {
+  background: radial-gradient(ellipse at 50% 30%,#35455a,#171b2c 68%);
+  border-color: var(--trim);
+  box-shadow: 0 4px 0 #392330,0 7px 0 var(--trim),0 10px 0 #3c283b,0 14px 14px #0008,inset 0 0 20px #060a17;
+}
+.room.baucua .dice-tray:before { background: radial-gradient(ellipse at 50% 30%,#774029,#38201b 75%); }
+.room:is(.taixiu,.baucua) .roll-label {
+  color: #f3e7c9; background: #101726d9; border-radius: 6px;
+  border-color: var(--trim); font-variant-numeric: tabular-nums;
+  max-width: 98%; text-overflow: ellipsis; overflow: hidden; white-space: nowrap;
+}
+.room:is(.taixiu,.baucua) .dice-revealed .roll-label {
+  border-color: var(--accent); box-shadow: 0 0 14px color-mix(in srgb,var(--accent) 28%,transparent);
+}
+.dice-meta {
+  width: 100%; display: grid; grid-template-columns: 1fr auto auto; align-items: center;
+  gap: 5px 10px; padding: 5px 9px; min-height: 23px;
+  border: 1px solid #ffffff35; border-radius: 6px; background: #111928dd;
+  font-size: clamp(10px,1.5svh,13px); line-height: 1.1; color: #b9c6d9;
+}
+.dice-meta b,.dice-meta strong { color: #fff0bf; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dice-count { color: #e6eefb; white-space: nowrap; }
+.room.baucua .bet-deck { display: flex; flex-direction: column; align-items: center; gap: 5px; width: min(100%,720px); }
+.room.baucua .bet-groups { display: none; }
+.room.baucua .bet-grid { width: 100%; }
+.room:is(.taixiu,.baucua) .bet-tile { border-radius: 9px; }
+.room:is(.taixiu,.baucua) .bet-tile:active:not(:disabled) { transform: translateY(2px); }
+.room.baucua .bet-tile { background: linear-gradient(152deg,#fff6d8,#efc27e); border-color: #ffe5a6; }
+.room.baucua .bet-tile.placed { background: linear-gradient(152deg,#fff7ce,#ffd177); }
+.room.taixiu .bet-groups { border-radius: 8px; background: #0c182d; }
+.room.taixiu .bet-groups button { border-radius: 6px; }
+.room.taixiu .bet-deck { gap: clamp(3px,.8cqh,6px); }
+.room.taixiu .bet-grid[data-group="0"] .bet-tile[data-i="0"] { background: linear-gradient(150deg,#b6464d,#7e1731); border-color: #ffd5a1; }
+.room.taixiu .bet-grid[data-group="0"] .bet-tile[data-i="1"] { background: linear-gradient(150deg,#245bb1,#153368); border-color: #b4d8ff; }
+@media (max-width: 540px) {
+  .room:is(.xidach,.poker,.tienlen,.taixiu,.baucua) .felt { border-width: 1px; }
+  .room:is(.xidach,.poker,.tienlen,.taixiu,.baucua) .actions .btn { padding-inline: 9px; font-size: clamp(11px,3.4vw,14px); }
+  .room:is(.xidach,.poker,.tienlen,.taixiu,.baucua) .actions .ico { max-width: 16px; }
+  .poker-streets { gap: 2px; padding: 2px; }
+  .poker-streets span { padding: 3px 5px; }
+  .xi-score { padding: 4px 6px; }
+  .tien-progress { min-width: 44px; font-size: 10px; }
+  .room.baucua .bet-tile .animal { height: min(60%,17vw); }
+  .dice-meta { padding: 4px 6px; gap: 5px; font-size: 10px; }
+  .room.taixiu .bet-groups button { font-size: clamp(10px,3vw,13px); }
+}
+@media (max-width: 360px) {
+  .tien-progress { display: none; }
+  .room:is(.xidach,.poker,.tienlen,.taixiu,.baucua) .actions .btn { padding-inline: 7px; }
+}
+@media (max-height: 680px) {
+  .room.baucua .bet-tile { height: 11.4svh; min-height: 44px; }
+  .xi-score { gap: 2px 5px; padding: 3px 6px; }
+  .poker-streets span { padding-block: 3px; }
+}
+@media (min-width: 541px) and (max-height: 540px) {
+  .room.baucua .bet-deck { grid-area: 1/2/4/3; height: 100%; width: 100%; justify-content: center; }
+  .room.baucua .bet-grid { grid-area: auto; width: 100%; }
+  .room.baucua .bet-tile { height: min(18svh,75px); }
+  .room.taixiu .bet-deck { height: 92cqh; }
+  .dice-meta { font-size: 10px; min-height: 18px; padding: 3px 5px; }
+  .poker-streets { font-size: 9px; }
+  .poker-streets span { padding: 2px 4px; }
+  .xi-score { min-width: 95px; }
+}
+
+/* Exact Poker amount remains usable without dragging a slider on touch screens. */
+.raise-entry{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 0}
+.raise-entry label{font-size:12px;color:#ced9eb;font-weight:700}
+.raise-entry input{width:min(45%,145px);padding:9px;border:1px solid #ffffff40;border-radius:9px;background:#112038;color:#fff;font:inherit;text-align:right;font-variant-numeric:tabular-nums}
+.raise-range{display:flex;justify-content:space-between;color:#c0cce0;font-size:11px}
+
+.tien-remaining{display:grid;gap:7px;margin-top:12px}
+.tien-remaining h3{margin:0;font-size:15px;color:#ffe19a}
+.tien-remaining>div{display:grid;grid-template-columns:minmax(72px,1fr) 3fr;align-items:center;gap:6px;padding:7px;border-radius:8px;background:#ffffff08;font-size:12px}
+.tien-remaining>div>span{display:flex;flex-wrap:wrap;gap:3px;color:#d7e5f6}
+.tien-remaining i{display:inline-block;padding:2px 4px;background:#fff4dd;color:#142439;border-radius:3px;font-style:normal;font-weight:900}
+.tien-remaining i.red{color:#b62d36}

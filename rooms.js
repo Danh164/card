@@ -2,20 +2,20 @@
 
 // The same referee runs on the WebSocket server or in the private room owner's
 // browser on static hosts. Clients submit intentions, never hands or scores.
-const Rooms = ((cards) => {
+const Rooms = ((cards, classic, classicRules) => {
   const turnTime = 30000;
   const passTime = 550;
   const stakes = Object.freeze([50, 100, 200, 500]);
   const reactions = ['👏', '😎', '😂', '😮', '🔥', '❤️'];
   const validCode = (code) => typeof code === 'string' && /^[A-Z2-9]{6}$/.test(code);
-  const capacity = (id) => (id === 'tienlen' ? 4 : 6);
+  const capacity = (id) => classicRules.has(id) ? classic.capacity(id) : (id === 'tienlen' ? 4 : 6);
   const validMode = (mode) => mode === 'count' || mode === 'round';
   function code() {
     const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
     return [...crypto.getRandomValues(new Uint8Array(6))].map((x) => alphabet[x % 32]).join('');
   }
   function validGame(id) {
-    return cards.isBetting(id) || ['tienlen', 'poker', 'xidach'].includes(id);
+    return classicRules.has(id) || cards.isBetting(id) || ['tienlen', 'poker', 'xidach'].includes(id);
   }
   // In direct rooms the owner is another browser. Only accept the shapes and
   // bounded values used by the public table before passing them to the UI.
@@ -48,6 +48,7 @@ const Rooms = ((cards) => {
       g.turn === -1 ? !Number.isInteger(g.delta) || !perSeat(g.deltas, Number.isSafeInteger) : !seat(g.turn)
     )
       return false;
+    if (classicRules.has(id)) return classic.valid(g,members.length);
     if (cards.isBetting(id)) {
       if (id === 'bass' && g.guess != null && (g.turn !== -1 || !cards.bass.validGuess(g.guess)))
         return false;
@@ -78,22 +79,51 @@ const Rooms = ((cards) => {
         perSeat(g.last, (s) => typeof s === 'string' && s.length < 32)
       );
     }
-    if (id === 'tienlen')
-      return (
-        g.mode === mode &&
-        list(g.passed, 4, seat) &&
-        (!g.table || (seat(g.owner) && list(g.table.cards, 13, card) && typeof g.table.name === 'string'))
-      );
+    if (id === 'tienlen') {
+      const done=g.turn===-1, exists=!!g.white;
+      const balanced=v=>perSeat(v,Number.isSafeInteger)&&v.reduce((a,b)=>a+b,0)===0;
+      const event=c=>c&&seat(c.from)&&seat(c.to)&&c.from!==c.to&&Number.isSafeInteger(c.amount)&&c.amount>0&&c.amount<=stake*3;
+      const ledger=(d,events)=>d.every((n,i)=>n===events.reduce((v,c)=>v+(c.to===i?c.amount:c.from===i?-c.amount:0),0));
+      if(!(g.mode===mode&&list(g.passed,4,seat)&&balanced(g.chopDeltas)&&balanced(g.rotDeltas)&&balanced(g.whiteDeltas)&&
+        list(g.chops,52,c=>event(c)&&['Heo đen','Heo đỏ','Đôi heo','Ba đôi thông','Tứ quý','Bốn đôi thông'].includes(c.label))&&
+        list(g.rots,52,c=>event(c)&&c.to===g.owner&&cards.penaltyLabels.includes(c.label)&&list(c.cards,8,card)&&
+          c.cards.length>0&&new Set(c.cards).size===c.cards.length&&cards.tienRot(c.cards,stake).some(x=>x.label===c.label&&x.amount===c.amount&&x.cards.length===c.cards.length))&&
+        ledger(g.chopDeltas,g.chops)&&ledger(g.rotDeltas,g.rots)&&
+        (!g.table||(seat(g.owner)&&list(g.table.cards,13,card)&&typeof g.table.name==='string'))))return false;
+      if(!done)return !exists&&!g.rots.length&&g.rotDeltas.every(n=>n===0)&&g.whiteDeltas.every(n=>n===0)&&g.baseDeltas===null;
+      if(!seat(g.owner)||g.hands[g.owner].length!==0||!balanced(g.baseDeltas)||!g.deltas.every((d,i)=>d===g.baseDeltas[i]+g.chopDeltas[i]+g.rotDeltas[i]+g.whiteDeltas[i])||g.delta!==g.deltas[0])return false;
+      if(exists){
+        return typeof g.white.opening==='boolean'&&cards.whiteLabels.includes(g.white.label)&&list(g.white.cards,13,card)&&cards.tienWhite(g.white.cards,g.white.opening)===g.white.label&&
+          g.hands.every((h,i)=>i===g.owner||h.length===13&&h.every(card))&&new Set([...g.white.cards,...g.hands.flat()]).size===13*members.length&&
+          !g.table&&!g.chops.length&&!g.rots.length&&g.baseDeltas.every(n=>n===0)&&
+          g.whiteDeltas.every((n,i)=>n===stake*cards.whiteRate*(i===g.owner?members.length-1:-1));
+      }
+      if(g.whiteDeltas.some(n=>n!==0))return false;
+      // At settlement all remaining cards are visible so the penalty ledger is auditable.
+      if(g.hands.some(h=>h.some(c=>!card(c))))return false;
+      const paidCards=new Set();
+      for(const e of g.rots)for(const c of e.cards){
+        if(!g.hands[e.from].includes(c)||paidCards.has(c))return false;
+        paidCards.add(c);
+      }
+      for(let i=0;i<g.hands.length;i++)if(i!==g.owner){
+        if(g.baseDeltas[i]!==-stake*(mode==='count'?g.hands[i].length:1))return false;
+        const expected=cards.tienRot(g.hands[i],stake).reduce((n,x)=>n+x.amount,0);
+        if(g.rotDeltas[i]!==-expected)return false;
+      }
+      return true;
+    }
     return g.banker === null || seat(g.banker);
   }
 
   // Rotate the public table so each recipient always plays from seat zero.
   // Explicitly list visible fields. Never serialize the deck or other players' hole cards.
   function view(g, seat, delta) {
+    if (classicRules.has(g.id)) return g.view(seat,delta);
     const count = g.hands?.length ?? g.bets.length;
     const relative = (i) => (i == null || i < 0 ? i : (i - seat + count) % count);
     const rotate = (list) => list.slice(seat).concat(list.slice(0, seat));
-    const showdown = g.turn < 0 && g.folded === undefined && g.id !== 'tienlen';
+    const showdown = g.turn < 0 && g.folded === undefined;
     const state = {
       id: g.id,
       stake: g.stake,
@@ -136,6 +166,13 @@ const Rooms = ((cards) => {
         opening: g.opening,
         owner: relative(g.owner),
         passed: [...g.passed].map(relative),
+        chopDeltas: rotate(g.chopDeltas),
+        baseDeltas: g.baseDeltas&&rotate(g.baseDeltas),
+        chops:g.chops.map(c=>({...c,from:relative(c.from),to:relative(c.to)})),
+        rotDeltas:rotate(g.rotDeltas),
+        whiteDeltas:rotate(g.whiteDeltas),
+        rots:g.rots.map(c=>({...c,from:relative(c.from),to:relative(c.to)})),
+        white:g.white,
       });
     } else Object.assign(state, { hidden: g.hidden, banker: relative(g.banker) });
     return state;
@@ -144,6 +181,7 @@ const Rooms = ((cards) => {
   // Only the methods that read the visible table (labels, legal moves and hints)
   // are used on the client. No constructor runs, so no new cards are dealt.
   function restore(data) {
+    if (classicRules.has(data.id)) return data;
     const model = cards.isBetting(data.id)
       ? cards.BettingGame
       : { poker: cards.Poker, xidach: cards.XiDach, tienlen: cards.TienLen }[data.id];
@@ -227,6 +265,7 @@ const Rooms = ((cards) => {
       const stake = this.stake;
       const previous = this.game;
       const count = this.members.length;
+      if (classicRules.has(this.id)) this.game = new classic.Table(this.id,stake,count,this.round % count);
       if (this.id === 'poker')
         this.game = new cards.Poker(stake, stake * 20, this.round % count, undefined, count);
       if (this.id === 'xidach') this.game = new cards.Duel(stake, this.round % count, undefined, count);
@@ -290,6 +329,10 @@ const Rooms = ((cards) => {
       }
       if (g.turn !== i) return fail();
       const { action, amount, hand } = msg;
+      if (classicRules.has(g.id)) {
+        if (!g.move(i,msg)) return fail();
+        return this.advance();
+      }
       if (g.id === 'tienlen') {
         if (action === 'pass' && g.table) g.play([]);
         else if (
@@ -324,7 +367,8 @@ const Rooms = ((cards) => {
         g.finish();
         return this.advance();
       }
-      cards.expireTurn(g);
+      if (classicRules.has(g.id)) g.expire();
+      else cards.expireTurn(g);
       this.advance(this.fastPass ? '' : name + ' đã hết giờ.');
     }
     advance(note) {
@@ -335,12 +379,12 @@ const Rooms = ((cards) => {
       if (g.turn === -1) {
         this.members.forEach((m, i) => {
           m.delta = g.deltas[i];
-          if (m.delta > 0) m.wins++;
+          if (g.id==='tienlen'?g.owner===i:m.delta > 0) m.wins++;
           m.score += m.delta;
         });
       } else {
         this.fastPass = g.id === 'tienlen' && g.mustPass();
-        const delay = this.fastPass ? passTime : turnTime;
+        const delay = g.id==='sam'&&g.samPhase==='declare'?12000:this.fastPass ? passTime : turnTime;
         this.deadline = Date.now() + delay;
         this.timer = setTimeout(() => this.timeout(), delay);
       }
@@ -360,5 +404,5 @@ const Rooms = ((cards) => {
     reactions,
     stakes,
   };
-})(typeof module === 'undefined' ? Cards : require('./games.js'));
+})(typeof module === 'undefined' ? Cards : require('./games.js'), typeof module === 'undefined' ? ClassicRoom : require('./classic-room'), typeof module === 'undefined' ? ClassicRules : require('./classic-games'));
 if (typeof module !== 'undefined') module.exports = Rooms;

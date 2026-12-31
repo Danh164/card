@@ -12,12 +12,36 @@ const diceTable = (() => {
     [0, 180],
   ];
   let picks = [];
+  let pickCount = 0;
   let roomBet;
   let group = 0;
   const spots = () => Cards.spots[game.id];
   const symbol = (i) => `<i class="animal a-${i}" aria-hidden="true"></i>`;
-  const limit = () => (online ? 10 : Math.min(10, Math.floor(profile.coins / game.stake)));
-  const draft = () => spots().map((_, i) => picks.filter((n) => n === i).length);
+  const limit = () => {
+    const cap = Cards.BettingGame.chipLimit(game.id);
+    return online ? cap : Math.min(cap, Math.floor(profile.coins / game.stake));
+  };
+  // Store consecutive picks as runs. Repeating a large Bass ticket must not
+  // allocate an array with one entry per chip.
+  function draft() {
+    const bet = spots().map(() => 0);
+    for (const { i, n } of picks) bet[i] += n;
+    return bet;
+  }
+  function clearPicks() {
+    picks = [];
+    pickCount = 0;
+  }
+  function addPick(i, n = 1) {
+    if (picks.at(-1)?.i === i) picks.at(-1).n += n;
+    else picks.push({ i, n });
+    pickCount += n;
+  }
+  function undoPick() {
+    if (!pickCount) return;
+    if (--picks.at(-1).n === 0) picks.pop();
+    pickCount--;
+  }
   const amount = (n) => money(n * game.stake) + (online ? ' điểm' : ' xu');
 
   // Room bets stay local to this connection. Solo bets belong to the active profile.
@@ -65,8 +89,9 @@ const diceTable = (() => {
     if (!online && total(last) > profile.coins)
       return notify('Không đủ xu để cược lại ' + money(total(last)) + ' xu.');
     group = spots()[bet.findIndex(Boolean)].group || 0;
-    picks = bet.flatMap((n, i) => Array(n).fill(i));
-    sound('chips');
+    clearPicks();
+    bet.forEach((n, i) => { if (n) addPick(i, n); });
+    if (!['bass', 'duangua'].includes(game.id)) sound('chips');
     panel();
   }
 
@@ -116,6 +141,10 @@ const diceTable = (() => {
     return spots()
       .flatMap((s, i) => (bet[i] ? [spotName(s) + ' ' + money(bet[i] * game.stake)] : []))
       .join(' · ');
+  }
+  function preview(anchor) {
+    const bet=draft(),rows=bet.map((n,i)=>n?`<div class="bet-line"><div>${spotName(spots()[i])}<small>${money(n)} phỉnh</small></div><strong>${amount(n)}</strong></div>`:'').join('');
+    popup('Phiếu đã chọn',`<p class="note">Kiểm tra tất cả cửa trước khi xác nhận. Phiếu chưa được chốt.</p>${rows||'<p class="note">Chưa chọn cửa</p>'}<div class="bet-line">Tổng đã chọn <strong>${amount(pickCount)}</strong></div>`,'',anchor);
   }
   function slip(anchor) {
     const rates = Cards.betRates(game.id, game.dice);
@@ -176,7 +205,7 @@ const diceTable = (() => {
         const won = done && rates[i] > 0;
         const label =
           spotName(s) + (s.rate ? ' · Lãi ×' + s.rate : '') + (bet[i] ? ' · Đặt ' + amount(bet[i]) : '');
-        return `<button class="bet-tile ${won ? 'hit' : ''} ${bet[i] ? 'placed' : ''}" data-do="dice-pick" data-i="${i}" aria-label="${label}" title="${label}" ${done || locked ? 'disabled' : ''}>
+        return `<button class="bet-tile ${won ? 'hit' : ''} ${bet[i] ? 'placed' : ''}" data-do="dice-pick" data-i="${i}" aria-pressed="${!!bet[i]}" aria-label="${label}" title="${label}" ${done || locked ? 'disabled' : ''}>
         ${wager(s, i)}
         ${bet[i] ? `<span class="bet-chip">${money(bet[i] * game.stake)}</span>` : ''}
         ${won ? `<span class="multiplier">${s.rate ? '✓' : '×' + rates[i]}</span>` : ''}
@@ -195,6 +224,12 @@ const diceTable = (() => {
     const done = game.turn < 0;
     const locked = game.bets[0] !== null;
     choices();
+    const meta = main.querySelector('.dice-meta');
+    if (meta) {
+      const n = game.bets[0]?.reduce((sum, v) => sum + v, 0) ?? pickCount;
+      meta.querySelector('.dice-count').textContent = n + (done || locked ? '' : ' / ' + limit()) + ' phỉnh';
+      meta.querySelector('.dice-spent').textContent = amount(n);
+    }
     if (done) {
       const heading = !locked
         ? 'Không đặt'
@@ -206,7 +241,7 @@ const diceTable = (() => {
       status.innerHTML =
         `<div class="result ${game.delta > 0 ? 'won' : ''}"><strong>${heading}</strong>
         <span class="${game.delta < 0 ? 'minus' : 'plus'}">${online ? '' : coin}${signed(game.delta)} ${online ? 'điểm' : 'xu'}</span></div>` +
-        (locked && game.id !== 'baucua'
+        (locked
           ? '<button class="details" data-do="dice-slip">Phiếu cược</button>'
           : '') +
         detailButton();
@@ -225,22 +260,22 @@ const diceTable = (() => {
         true
       );
     } else {
-      status.textContent = picks.length
-        ? 'Đã đặt ' + amount(picks.length) + ' · ' + picks.length + '/' + limit() + ' phỉnh'
+      status.textContent = pickCount
+        ? 'Đã đặt ' + amount(pickCount) + ' · ' + pickCount + '/' + limit() + ' phỉnh'
         : 'Chạm vào cửa để đặt ' + amount(1) + ' mỗi lần';
-      if (picks.length > 1)
+      if (pickCount > 0)
         status.insertAdjacentHTML(
           'beforeend',
           '<button class="clear-chips" data-do="dice-clear">Xóa hết</button>'
         );
       controls.innerHTML =
-        button('dice-undo', 'Hoàn tác', 'secondary', !picks.length) +
-        repeatButton() +
+        button('dice-undo', 'Hoàn tác', 'secondary', !pickCount) +
+        (pickCount?button('dice-preview','Xem phiếu','secondary'):'') + repeatButton() +
         button(
           'dice-roll',
           online ? 'Chốt cược' : game.id === 'duangua' ? 'Đua ngay' : 'Lắc ngay',
           'gold',
-          !picks.length
+          !pickCount
         );
     }
   }
@@ -248,13 +283,13 @@ const diceTable = (() => {
     const id = game.id;
     if (initial) {
       tableFX.stop();
-      picks = [];
+      clearPicks();
       group = 0;
       if (game.turn >= 0) sound('turn');
     }
     const done = game.turn < 0;
     if (done) {
-      picks = [];
+      clearPicks();
       if (online) roomBet = game.bets[0] && { id, connection, stake: game.stake, bet: game.bets[0] };
     }
     const bet = game.bets[0];
@@ -282,24 +317,28 @@ const diceTable = (() => {
     const running = { duangua: 'Đang đua…' };
     main.classList.add('dice-table');
     main.classList.toggle('rolling', rolling);
+    const diceMeta = id === 'duangua' ? '' : `<div class="dice-meta"><span>Mỗi phỉnh <b>${amount(1)}</b></span><span class="dice-count">0 phỉnh</span><strong class="dice-spent">${amount(0)}</strong></div>`;
     main.innerHTML = `<section class="felt" aria-label="Bàn ${games[id][0]}">
       <div class="rail" aria-hidden="true"></div><div class="cloth" aria-hidden="true"></div>
       ${online ? `<div class="dice-players">${players}${done ? '' : '<time class="clock"></time>'}</div>` : ''}
       ${display}
       <div class="roll-label" aria-live="polite">${rolling ? running[id] || 'Đang lắc…' : done ? outcome() : ready[id]}</div>
-      <div class="bet-deck"><div class="bet-groups" role="group" aria-label="Nhóm cửa cược"></div><div class="bet-grid"></div></div>
+      <div class="bet-deck">${diceMeta}<div class="bet-groups" role="group" aria-label="Nhóm cửa cược"></div><div class="bet-grid"></div></div>
       </section>
       <div class="bottom-panel"><div class="message" aria-live="polite"></div><div class="actions"></div></div>`;
     panel();
     if (online) startClock();
     if (!done) return;
     const arena = main.querySelector('.felt');
-    const duration = rolling ? (id === 'duangua' ? 5600 : 1050) : 0;
+    const duration = rolling ? (id === 'duangua' ? 7600 : 1050) : 0;
     function reveal() {
       if (!arena.isConnected) return;
       main.classList.remove('rolling');
       main.querySelector('.roll-label').textContent = outcome();
-      sound(game.delta > 0 ? 'win' : game.delta < 0 ? 'lose' : 'tap');
+      arena.classList.add('dice-revealed');
+      if (id === 'taixiu' || id === 'baucua') sound('table-tick');
+      sound(id === 'duangua' ? (game.delta > 0 ? 'horse-win' : game.delta < 0 ? 'horse-loss' : 'horse-even') : (game.delta > 0 ? 'win' : game.delta < 0 ? 'lose' : 'tap'));
+      if(game.delta>0)sound('collect');
     }
     if (rolling) {
       const wallet = header.querySelector('.balance b');
@@ -322,38 +361,43 @@ const diceTable = (() => {
   }
   function click(action, i, anchor) {
     if (!game || !Cards.isBetting(game.id)) return;
+    if (main.classList.contains('rolling')) return;
     if (action === 'dice-group') {
       group = i;
       choices();
-      sound('tap');
+      sound(game.id === 'duangua' ? 'horse-key' : 'tap');
       return;
     }
-    if (main.classList.contains('rolling')) return;
     if (game.id === 'bass') {
+      sound('bass-key');
       if (action === 'dice-table') return bassMachine.paytable(anchor);
       if (action === 'dice-choice') return bassMachine.decide(anchor.dataset.side, refreshBass);
-      sound('key');
     }
+    if (game.id === 'duangua' && ['dice-pick', 'dice-roll', 'dice-clear', 'dice-undo', 'dice-repeat'].includes(action)) sound('horse-key');
     if (action === 'dice-slip') return slip(anchor);
+    if (action === 'dice-preview' && game.turn>=0&&!game.bets[0]) return preview(anchor);
     if (action === 'dice-repeat') return repeat();
     if (game.turn < 0 || game.bets[0]) return;
     if (action === 'dice-roll') {
-      if (!picks.length || picks.length > limit()) return;
+      if (!pickCount || pickCount > limit()) return;
       if (online) return roomAction('move', { action: 'bet', bet: draft() });
       if (game.place(0, draft())) updateGame();
       return;
     }
     if (action === 'dice-pick') {
       if (!spots()[i]) return;
-      if (picks.length >= limit()) return notify('Đã đạt mức tối đa ' + limit() + ' phỉnh');
-      picks.push(i);
-      if (game.id !== 'bass') sound('chips');
+      if (pickCount >= limit())
+        return notify(game.id === 'bass' && !online && (pickCount + 1) * game.stake > profile.coins
+          ? 'Không đủ xu để đặt thêm'
+          : 'Đã đạt mức tối đa ' + money(limit()) + ' phỉnh');
+      addPick(i);
+      if (!['bass', 'duangua'].includes(game.id)) sound('chips');
     } else if (action === 'dice-clear') {
-      picks = [];
-      sound('tap');
+      clearPicks();
+      if (!['bass', 'duangua'].includes(game.id)) sound('tap');
     } else if (action === 'dice-undo') {
-      picks.pop();
-      sound('tap');
+      undoPick();
+      if (!['bass', 'duangua'].includes(game.id)) sound('tap');
     }
     panel();
   }

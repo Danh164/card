@@ -79,9 +79,10 @@ const tableFX = (() => {
     const slots = new Map(),
       faces = new Map(),
       pile = [];
-    for (const hand of table.querySelectorAll('.hand, .mini')) {
+    const classic = table.classList.contains('classic-felt');
+    for (const hand of table.querySelectorAll(classic ? '[data-fx-zone]' : '.hand, .mini')) {
       if (!hand.offsetWidth) continue;
-      const seat = hand.closest('.spot, .bot, .own')?.querySelector('.seat').dataset.seat;
+      const seat = classic ? hand.dataset.fxZone : hand.closest('.spot, .bot, .own')?.querySelector('.seat')?.dataset.seat;
       const zone = seat ?? (hand.classList.contains('board') ? 'board' : 'pile');
       [...hand.children].forEach((el, i) => {
         if (el.classList.contains('empty')) return;
@@ -284,7 +285,7 @@ const tableFX = (() => {
     }
   }
   function opening(now) {
-    const long = game.id === 'tienlen';
+    const long = game.id === 'tienlen' || !!main.querySelector('.classic-felt');
     let duration = 0;
     for (const item of now.slots.values()) {
       const pos = Number(item.zone);
@@ -315,8 +316,8 @@ const tableFX = (() => {
     for (const item of now.slots.values()) {
       const slot = before.slots.get(item.key);
       const old = item.id === undefined ? slot : before.faces.get(item.id);
-      if (item.zone === 'pile' && old?.zone !== 'pile') {
-        const owner = String(game.owner);
+      if ((item.zone === 'pile' || item.zone.startsWith('trick')) && old?.zone !== item.zone) {
+        const owner = String(item.zone.startsWith('trick') ? Number(item.zone.slice(5).split('-')[0]) : game.owner ?? before.active);
         const source = old || before.slots.get(owner + '/2') || before.seats.get(owner);
         if (source) duration = Math.max(duration, toss(item, source));
         played = true;
@@ -441,6 +442,7 @@ const tableFX = (() => {
     if (document.hidden) return;
     if (!profile.motion || !Element.prototype.animate || (!initial && !before)) {
       sound(done ? result : initial ? 'deal' : game.id === 'poker' ? 'chips' : 'card');
+      if(done&&game.delta>0)sound('collect');
       return;
     }
     layer = main.querySelector('.motion-layer');
@@ -449,7 +451,7 @@ const tableFX = (() => {
     const length = initial ? opening(now) : transition(before, now);
     finishAt = performance.now() + length * rate;
     if (length > 0 && game.id !== 'tienlen' && (initial || now.faces.size !== before?.faces.size)) {
-      for (const el of main.querySelectorAll(game.id === 'poker' ? '.hand-label b' : '.seat small')) {
+      for (const el of main.querySelectorAll(game.id === 'poker' ? '.hand-label b' : '.seat small, .xi-score')) {
         coverUntil(el, Math.max(0, length - 120), 140);
       }
       if (done) {
@@ -459,6 +461,7 @@ const tableFX = (() => {
     if (done) {
       finish(now, length);
       cue(result, length + 30);
+      if(game.delta>0)cue('collect',length+280);
     } else if (game.turn === 0 && before?.active !== '0') cue('turn', length);
   }
   document.addEventListener('visibilitychange', () => {

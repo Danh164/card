@@ -14,6 +14,7 @@ const {
 } = require('./account-core');
 const Rooms = require('./rooms');
 const Cards = require('./games');
+const ClassicRules = require('./classic-games');
 
 function progressOf(input) {
   const whole = (n) => Number.isSafeInteger(n) && n >= 0;
@@ -41,7 +42,7 @@ function progressOf(input) {
   if (['rank', 'suit', 'descending', 'pairs', 'runs'].includes(input.handOrder))
     saved.handOrder = input.handOrder;
   if (typeof input.gift === 'string' && /^\d{4}-\d\d-\d\d$/.test(input.gift)) saved.gift = input.gift;
-  for (const id of ['xidach', 'poker', 'tienlen', ...Object.keys(Cards.spots)]) {
+  for (const id of ['xidach', 'poker', 'tienlen', ...Object.keys(Cards.spots), ...ClassicRules.ids]) {
     const count = input.wins?.[id] ?? 0;
     if (!whole(count) || count > input.played) invalid();
     saved.wins[id] = count;
@@ -64,6 +65,13 @@ function progressOf(input) {
       invalid();
     const entry = { id, at, delta };
     if (id === 'tienlen' && mode === 'count') entry.mode = mode;
+    if(id==='tienlen'&&[item.baseDelta,item.chopDelta,item.rotDelta??0,item.whiteDelta??0].every(Number.isSafeInteger)&&item.baseDelta+item.chopDelta+(item.rotDelta??0)+(item.whiteDelta??0)===delta){
+      entry.baseDelta=item.baseDelta;entry.chopDelta=item.chopDelta;entry.rotDelta=item.rotDelta??0;entry.whiteDelta=item.whiteDelta??0;
+      if(Cards.whiteLabels.includes(item.white))entry.white=item.white;
+    }
+    if(id==='sam'&&[item.baseDelta,item.reportDelta,item.denDelta,item.chopDelta,item.rotDelta].every(Number.isSafeInteger)&&item.baseDelta+item.reportDelta+item.denDelta+item.chopDelta+item.rotDelta===delta){
+      Object.assign(entry,{baseDelta:item.baseDelta,reportDelta:item.reportDelta,denDelta:item.denDelta,chopDelta:item.chopDelta,rotDelta:item.rotDelta});
+    }
     if (id === 'bass' && item.bassVersion !== Cards.bass.version) {
       if (
         Array.isArray(dice) &&

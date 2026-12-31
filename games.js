@@ -389,6 +389,58 @@ const Cards = (() => {
     return rank(table.high) === 12 && (table.n === 1 || (table.n === 2 && move.bomb >= 2));
   }
 
+  // Each successful chop is a distinct transfer, separate from the end-of-hand payout.
+  function chopAward(move, table, stake) {
+    if(!move?.bomb||!table||!beats(move,table))return null;
+    if(table.bomb)return {label:table.name,amount:stake*(table.bomb===3?3:2)};
+    if(rank(table.high)!==12||![1,2].includes(table.n))return null;
+    return {label:table.n===2?'Đôi heo':table.high%4>=2?'Heo đỏ':'Heo đen',amount:table.cards.reduce((v,c)=>v+stake*(c%4>=2?1:.5),0)};
+  }
+  // Tới trắng is checked before the first play. Priority follows this list;
+  // ties are decided clockwise starting at the original opening seat.
+  const whiteLabels=['Sảnh rồng','6 đôi','5 đôi thông','Tứ quý heo','12 lá đồng chất','4 sám','Tứ quý 3 đầu ván','3 đôi thông có 3 bích đầu ván'];
+  const whiteRate=5;
+  function tienWhite(hand,opening=false){
+    if(hand.length!==13||new Set(hand).size!==13||!hand.every(c=>Number.isInteger(c)&&c>=0&&c<52))return null;
+    const counts=Array(13).fill(0), suits=Array(4).fill(0);
+    for(const c of hand){counts[rank(c)]++;suits[c%4]++;}
+    const consecutive=(n)=>counts.slice(0,12).some((_,i)=>i+n<=12&&counts.slice(i,i+n).every(k=>k>=2));
+    const checks=[counts.slice(0,12).every(Boolean),counts.reduce((n,c)=>n+Math.floor(c/2),0)>=6,consecutive(5),counts[12]===4,suits.some(n=>n>=12),counts.filter(n=>n>=3).length>=4,opening&&counts[0]===4,opening&&hand.includes(0)&&counts.slice(0,3).every(n=>n>=2)];
+    return whiteLabels[checks.indexOf(true)]??null;
+  }
+  const penaltyLabels=['Heo đen','Heo đỏ','Ba đôi thông','Tứ quý','Bốn đôi thông'];
+  // Each remaining card is charged at most once. Find the highest-value
+  // partition of the remaining hand into punishable, disjoint combinations.
+  function tienRot(hand,stake){
+    const groups=Array.from({length:13},()=>[]);
+    for(const c of ordered(hand))groups[rank(c)].push(c);
+    const memo=new Map();
+    function solve(gs){
+      const key=gs.map(x=>x.join(',')).join('|');
+      if(memo.has(key))return memo.get(key);
+      let best=[];
+      const value=a=>a.reduce((n,x)=>n+x.amount,0);
+      function take(label,cs,units){
+        const used=new Set(cs), next=gs.map(x=>x.filter(c=>!used.has(c)));
+        const candidate=[{label,cards:cs,amount:stake*units},...solve(next)];
+        if(value(candidate)>value(best))best=candidate;
+      }
+      for(let r=0;r<13;r++){
+        if(gs[r].length===4)take('Tứ quý',gs[r],2);
+        if(r<12)for(const n of [4,3]){
+          if(r+n<=12&&gs.slice(r,r+n).every(x=>x.length>=2))take(n===4?'Bốn đôi thông':'Ba đôi thông',gs.slice(r,r+n).flatMap(x=>x.slice(0,2)),n===4?3:2);
+        }
+      }
+      memo.set(key,best);return best;
+    }
+    // Keep twos outside the rank-count memo (their value depends on suit).
+    const twos=groups[12];groups[12]=[];
+    return [...twos.map(c=>({label:c%4>=2?'Heo đỏ':'Heo đen',cards:[c],amount:stake*(c%4>=2?1:.5)})),...solve(groups)];
+  }
+  // At most 7 units of chops/rot are possible over a 13-card hand.
+  // Count mode must also cover all 13 remaining cards.
+  const tienMinimum=(stake,mode='round')=>stake*Math.max(whiteRate,mode==='count'?20:8);
+
   // Grow runs one rank at a time. A pair run takes two cards from each rank.
   function moves(hand) {
     const groups = Array.from({ length: 13 }, () => []);
@@ -525,6 +577,40 @@ const Cards = (() => {
       this.passed = new Set();
       this.table = null;
       this.owner = null;
+      this.chopDeltas=Array(count).fill(0);
+      this.chops=[];
+      this.baseDeltas=null;
+      this.rotDeltas=Array(count).fill(0);
+      this.whiteDeltas=Array(count).fill(0);
+      this.rots=[];
+      this.white=null;
+      const first=this.turn;
+      const candidates=this.hands.map((h,i)=>({i,label:tienWhite(h,this.opening)})).filter(x=>x.label);
+      candidates.sort((a,b)=>whiteLabels.indexOf(a.label)-whiteLabels.indexOf(b.label)||(a.i-first+count)%count-(b.i-first+count)%count);
+      if(candidates.length){
+        const {i,label}=candidates[0];
+        this.white={label,cards:this.hands[i].slice(),opening:this.opening};
+        this.hands[i]=[];
+        this.owner=i;
+        this.finish(i);
+      }
+    }
+    finish(i){
+      this.baseDeltas=this.hands.map((h,j)=>this.white||j===i?0:-this.stake*(this.mode==='count'?h.length:1));
+      this.baseDeltas[i]=-this.baseDeltas.reduce((a,b)=>a+b,0)||0;
+      if(this.white){
+        this.whiteDeltas=this.hands.map((_,j)=>j===i?this.stake*whiteRate*(this.hands.length-1):-this.stake*whiteRate);
+      }else{
+        for(let j=0;j<this.hands.length;j++)if(j!==i){
+          for(const event of tienRot(this.hands[j],this.stake)){
+            this.rotDeltas[j]-=event.amount;this.rotDeltas[i]+=event.amount;
+            this.rots.push({...event,from:j,to:i});
+          }
+        }
+      }
+      this.deltas=this.baseDeltas.map((n,j)=>n+this.chopDeltas[j]+this.rotDeltas[j]+this.whiteDeltas[j]);
+      this.delta=this.deltas[0];
+      this.turn=-1;
     }
     legal(m) {
       return (
@@ -558,16 +644,17 @@ const Cards = (() => {
       } else {
         const m = combination(cards);
         if (!this.legal(m)) return;
+        const chop=chopAward(m,this.table,this.stake);
+        if(chop&&this.owner!==null&&this.owner!==i){
+          this.chopDeltas[this.owner]-=chop.amount;this.chopDeltas[i]+=chop.amount;
+          this.chops.push({from:this.owner,to:i,label:chop.label,amount:chop.amount});
+        }
         this.opening = false;
         this.table = m;
         this.owner = i;
         this.hands[i] = this.hands[i].filter((c) => !cards.includes(c));
         if (!this.hands[i].length) {
-          this.deltas = this.hands.map((h) => -this.stake * (this.mode === 'count' ? h.length : 1));
-          this.deltas[i] = 0;
-          this.deltas[i] = -this.deltas.reduce((sum, n) => sum + n, 0);
-          this.delta = this.deltas[0];
-          this.turn = -1;
+          this.finish(i);
           return;
         }
       }
@@ -682,15 +769,23 @@ const Cards = (() => {
       if (id === 'bass') this.guesses = Array(count).fill(null);
       this.turn = 0;
     }
+    // Bass has no gameplay chip cap; keep calculations within safe integer
+    // range even for an online ticket, the largest stake and bonus + guess.
+    static chipLimit(id) {
+      if (id !== 'bass') return 10;
+      const maxPay = Math.max(...bass.ring.map((tile) => tile.pay || 0));
+      return Math.floor(Number.MAX_SAFE_INTEGER / (500 * (6 * maxPay + 1)));
+    }
     static validBet(id, bet) {
+      const cap = BettingGame.chipLimit(id);
       return (
         isBetting(id) &&
         Array.isArray(bet) &&
         // Two-slot Tài xỉu bets are still valid in existing profiles.
         (bet.length === spots[id].length || (id === 'taixiu' && bet.length === 2)) &&
-        Array.from(bet).every((n) => Number.isInteger(n) && n >= 0 && n <= 10) &&
+        Array.from(bet).every((n) => Number.isSafeInteger(n) && n >= 0 && n <= cap) &&
         bet.some(Boolean) &&
-        bet.reduce((a, b) => a + b, 0) <= 10
+        bet.reduce((a, b) => a + b, 0) <= cap
       );
     }
     place(i, bet) {
@@ -760,6 +855,13 @@ const Cards = (() => {
     guideSelection,
     matchingReplies,
     TienLen,
+    chopAward,
+    tienMinimum,
+    tienWhite,
+    tienRot,
+    whiteLabels,
+    whiteRate,
+    penaltyLabels,
   };
 })();
 if (typeof module !== 'undefined') module.exports = Cards;
