@@ -162,18 +162,12 @@ const ClassicRoom = ((C,R)=>{
       return true;
     }
     phomResult(i){const r=R.phomBest(this.hands[i]);return {...r,groups:[...this.melds[i],...r.groups]};}
-    eatOptions(i){
-      if(this.discard==null)return [];
-      const h=[...this.hands[i],this.discard],out=[];
-      for(let mask=1;mask<(1<<h.length);mask++){
-        const cs=h.filter((_,j)=>mask&(1<<j));
-        if(cs.includes(this.discard)&&R.isMeld(cs))out.push(cs);
-      }
-      return out.sort((a,b)=>b.length-a.length);
-    }
-    phom(i,action,c){
+    eatOptions(i){return R.phomOptions(this.hands[i],this.discard);}
+    phom(i,action,c,hand){
       if(this.phase==='draw'){
-        if(action==='eat'){const cs=this.eatOptions(i)[0];if(!cs)return false;
+        if(action==='eat'){
+          const cs=R.phomPick(this.eatOptions(i),hand);
+          if(!cs)return false;
           this.melds[i].push(cs);this.hands[i]=remove(this.hands[i],cs);
           if(this.discardOwner!==null&&this.phomHistory[this.discardOwner].length)this.phomHistory[this.discardOwner].at(-1).eaten=i;
           this.discard=null;this.discardOwner=null;this.notice='Ăn bài';
@@ -202,7 +196,7 @@ const ClassicRoom = ((C,R)=>{
       if(this.id==='bala')return this.bala(i,action);
       if(this.id==='catte')return this.catte(i,action,c);
       if(this.id==='maubinh')return this.binh(i,action,groups);
-      if(this.id==='phom')return this.phom(i,action,c);
+      if(this.id==='phom')return this.phom(i,action,c,hand);
       return false;
     }
     bot(){
@@ -223,9 +217,13 @@ const ClassicRoom = ((C,R)=>{
         return c==null?this.catte(i,'discard',[...h].sort((a,b)=>C.value(a)-C.value(b))[0]):this.catte(i,'play',c);
       }
       if(this.id==='phom'){
-        if(this.phase==='draw')return this.phom(i,this.eatOptions(i).length?'eat':'draw');
-        const c=[...h].sort((a,b)=>R.phomBest(remove(h,[a])).points-R.phomBest(remove(h,[b])).points||C.value(b)-C.value(a))[0];
-        return this.phom(i,'discard',c);
+        if(this.phase==='draw'){
+          const options=this.eatOptions(i);
+          if(!options.length)return this.phom(i,'draw');
+          const best=options.map(cs=>({cs,points:R.phomPreview(remove(h,cs)).points})).sort((a,b)=>a.points-b.points)[0];
+          return this.phom(i,'eat',undefined,best.cs);
+        }
+        return this.phom(i,'discard',R.phomPreview(h).discard);
       }
       return this.expire();
     }
@@ -245,8 +243,8 @@ const ClassicRoom = ((C,R)=>{
       }
       if(this.id==='maubinh')return this.binh(i,'submit',R.binhArrange(h));
       if(this.id==='phom'){
-        if(this.phase==='draw')this.phom(i,this.eatOptions(i).length?'eat':'draw');
-        if(this.turn===i)return this.phom(i,'discard',this.hands[i].at(-1));
+        if(this.phase==='draw'&&!this.bot())return false;
+        return this.turn!==i||this.bot();
       }
     }
     view(seat,delta){

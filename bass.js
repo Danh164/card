@@ -271,11 +271,12 @@ const bassMachine = (() => {
     function reveal() {
       if (revealed || !lights[0].isConnected) return;
       revealed = true;
-      stopCircuit();
+      if (!online?.resumed) stopCircuit();
       main.classList.remove('rolling');
       lights.forEach((el, i) => el.classList.toggle('lit', result.includes(i)));
       if (wallet?.isConnected) wallet.textContent = money(profile.coins);
       refresh();
+      if (online?.resumed) return;
       sound(game.delta > 0 ? 'bass-win' : game.delta < 0 ? 'bass-loss' : 'bass-even');
       if (game.delta > 0) onWin?.();
     }

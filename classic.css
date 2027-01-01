@@ -65,8 +65,6 @@
 .classic-group .btn { min-height:27px;padding-inline:8px;font-size:11px;border-radius:5px; }
 .classic-group small { color:var(--shine);font-size:12px; }
 .classic-compare { border-top:1px solid #fff3;padding-top:7px;display:grid;gap:5px;width:100%; }
-.classic-phom-center { display:grid;grid-template-columns:90px minmax(0,1fr);gap:12px;width:100%; }
-.classic-phom-center > div { display:flex;flex-direction:column;align-items:center;gap:6px; }
 .classic-melds { display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;--cw:clamp(31px,5vw,49px); }
 @media (max-width:640px) {
   .classic-room { --cw:clamp(34px,10vw,51px); }
@@ -77,7 +75,6 @@
   .classic-groups { grid-template-columns:1fr;gap:5px; }
   .classic-group { --cw:clamp(30px,9vw,43px); }
   .classic-group-head { font-size:12px; }
-  .classic-phom-center { grid-template-columns:70px minmax(0,1fr);gap:6px; }
 }
 @media (prefers-reduced-motion:reduce){.classic-select{transition:none;}}
 
@@ -547,4 +544,102 @@
   .catte-final .duel-play { gap:2px; padding-block:3px }
   .catte-final .duel-seat { --cw:clamp(34px,min(13.5vw,6.5svh),60px) }
   .catte-final .catte-round-status { padding:4px 10px }
+}
+
+/* Phỏm • the active seat compares possible melds on the felt, not in a dialog. */
+.phom.classic-around .classic-middle {gap:7px;text-align:center}
+.phom .classic-meters {flex-wrap:nowrap;gap:4px}
+.phom .classic-pill {min-width:0;flex:1 1 0;max-width:96px;padding:3px 5px;background:#1e13219e;border-color:#ffe0a12e}
+.phom .classic-pill small,.phom-route b {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.phom .classic-pill:first-child {background:#44291d;border-color:#ffd88d7a}
+.phom-route {--cw:clamp(32px,3.4vw,45px);display:grid;align-items:center;grid-template-columns:minmax(0,1fr) auto auto minmax(0,1fr);gap:10px;width:min(100%,410px);padding:5px 10px;border-radius:13px;background:linear-gradient(90deg,#2615282b,#281628bb,#2615282b)}
+.phom-route>span {display:grid;gap:2px;text-align:right}
+.phom-route>span:last-child {text-align:left;color:#adffe0}
+.phom-route>i {font:700 23px/1 Arial;color:#ffe099}
+.phom-route b {font-size:clamp(13px,1.4vw,16px)}
+.phom-route small,.phom-open small,.phom-preview small {font-size:12px;font-weight:700;color:#f7e6cd}
+.phom-route .card,.phom-trail .phom-source .card {outline:2px solid #ffd273;outline-offset:1px}
+.phom-choices {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(46%,164px),1fr));gap:6px;width:100%;overflow:auto;overscroll-behavior:contain;padding:3px;scroll-snap-type:y proximity;scrollbar-color:#f5d993 #211728}
+.phom-option {position:relative;border-radius:12px;border:1px solid #ffe3a15c;min-width:0;display:grid;place-items:center;gap:6px;background:linear-gradient(155deg,#352034fa,#150f23d4);color:#fff1d4;padding:10px 6px 6px}
+.phom-option {scroll-snap-align:start;scroll-margin:3px}
+.phom-option small {font-size:clamp(11px,1.15vw,14px);font-weight:750}
+.phom-option-cards {--cw:clamp(32px,3.5vw,44px);max-width:100%;display:grid;grid-template-columns:repeat(calc(var(--size) - 1),minmax(0,var(--cw))) var(--cw);gap:2px}
+.phom-option .card {pointer-events:none}
+.phom .phom-option .card.phom-incoming {transform:translateY(-4px);background:#ffedae;outline:2px solid #ffcf50;box-shadow:0 0 12px #ffd25cbd}
+.phom-option[aria-pressed="true"] {background:linear-gradient(145deg,#175347,#0b2e30);border-color:#96ffda;box-shadow:inset 0 0 0 1px #96ffda,0 0 9px #70ffc73d;color:#beffe6}
+.phom-option[aria-pressed="true"]::after {content:"✓";position:absolute;top:3px;right:3px;color:#0d2c26;background:#98ffd5;border-radius:100%;font:900 13px/18px Arial;width:18px}
+.phom-option:focus-visible {outline:2px solid #fff6ce;outline-offset:1px}
+@media(hover:hover){button.phom-option:hover {border-color:#ffdd93}}
+.phom-open,.phom-preview {display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 10px;max-width:100%;background:#231323ab;border:1px solid #fcd18b36;border-radius:12px;padding:6px 10px}
+.phom-preview b {color:#ffe69f;font-size:14px}
+.phom .classic-melds {--cw:clamp(25px,2.65vw,38px);gap:5px;max-width:100%}
+.phom .classic-melds .classic-cards {flex-wrap:nowrap;gap:0;background:#26685885;border:1px solid #8afbd185;padding:4px 6px;border-radius:7px}
+.phom .classic-melds .card+.card {margin-left:calc(var(--cw)*-.35)}
+.phom .phom-deadwood .classic-cards {background:#6120397a;border-color:#ff929875}
+@media(prefers-reduced-motion:no-preference){
+  .phom-option {transition:border-color .18s,box-shadow .18s}
+  .phom-route.arrived>i {animation:phom-pass .62s ease-out}
+  @keyframes phom-pass {from{opacity:0;transform:translateX(-12px)}65%{transform:translateX(4px)}}
+}
+.phom.classic-around .classic-panel .message {min-height:1.4em}
+.phom.classic-around .classic-hand.own {gap:0;flex-wrap:nowrap}
+.phom .classic-hand.own .card+.card {margin-left:min(4px,calc((100% - var(--cw)*var(--n))/max(1,var(--n) - 1)))}
+@media(min-width:761px){
+  .phom.classic-around .classic-felt {padding:clamp(20px,2.6svh,30px);gap:10px}
+  .phom.classic-around .classic-felt[data-seats="4"] [data-pos="2"],
+  .phom.classic-around .classic-felt[data-seats="2"] .classic-seat {grid-column:1/-1;display:flex;flex-direction:row;justify-content:center;flex-wrap:wrap;gap:12px}
+  .phom.classic-around .classic-player:has(.classic-hand) {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,4fr) minmax(0,1fr);justify-items:center}
+  .phom .classic-player:has(.classic-hand) .classic-player-hand {display:contents}
+  .phom .classic-player:has(.classic-hand) .phom-trail {grid-area:1/3;--cw:clamp(22px,3vw,40px)}
+  .phom .classic-player:has(.classic-hand) .seat {grid-area:1/1}
+  .phom .classic-hand.own {grid-area:1/2;width:100%;--cw:clamp(44px,min(8.2svh,5vw),72px)}
+  .phom .classic-seat .classic-hidden {--cw:clamp(24px,4.4svh,36px)}
+  .phom.classic-around .classic-panel {margin-top:14px}
+  .phom-choices {max-height:clamp(124px,21svh,225px)}
+}
+@media(max-width:760px){
+  .phom.classic-around .classic-felt[data-seats] .classic-seat {grid-row:1;grid-column:auto}
+  .phom.classic-around .classic-felt[data-seats="2"] .classic-seat {grid-column:2}
+  .phom.classic-around .classic-felt[data-seats="3"] .classic-seat:last-of-type {grid-column:3}
+  .phom.classic-around .classic-middle {grid-row:2;gap:4px}
+  .phom.classic-around .classic-player {grid-row:3}
+  .phom .classic-pill {padding:2px;gap:0}
+  .phom .classic-pill small {font-size:10px}
+  .phom .classic-pill b {font-size:12px}
+  .phom-choices {gap:5px}
+  .phom-option {padding:9px 3px 5px;gap:4px}
+  .phom-option-cards {--cw:clamp(28px,8vw,35px)}
+  .phom .classic-melds {--cw:clamp(21px,6vw,30px)}
+  .phom .classic-hand.own {--cw:clamp(37px,10.8vw,54px)}
+  .phom .phom-trail:has(>small) {display:none}
+  .phom.classic-around .classic-felt {grid-template-rows:auto auto auto}
+  .phom .classic-table-head {flex-wrap:nowrap}
+  .phom .classic-table-head .classic-status {min-width:0;overflow-wrap:anywhere}
+  .phom .phom-choices {max-height:clamp(90px,18svh,166px)}
+}
+@media(max-width:360px){
+  .phom .classic-table-head .stake {font-size:0;gap:0}
+  .phom .classic-table-head .stake b {font-size:11px}
+  .phom .classic-status .clock {width:22px;height:22px;margin-left:2px}
+  .phom .classic-table-head h1 {display:none}
+}
+@media(min-width:761px) and (max-height:855px){
+  .room.phom.classic-around {padding-block:5px 12px;gap:13px;--rail:12px}
+  .phom.classic-around .classic-felt {gap:7px;padding-block:16px}
+  .phom .classic-table-head h1 {font-size:22px}
+  .phom .classic-table-head {padding-bottom:3px}
+  .phom.classic-around .classic-panel {margin-top:7px}
+  .phom .classic-hand.own {--cw:clamp(42px,min(7.4svh,5vw),62px)}
+  .phom .phom-route,.phom .phom-option-cards {--cw:clamp(30px,4.4svh,37px)}
+  .phom .phom-choices {max-height:19svh}
+}
+@media(max-width:760px) and (max-height:730px){
+  .room.phom.classic-around {gap:6px;padding-block:5px 10px}
+  .phom.classic-around .classic-felt {gap:4px;padding-block:12px}
+  .phom .classic-table-head {padding-bottom:5px}
+  .phom .classic-table-head .classic-status {padding:3px 7px}
+  .phom .phom-choices {max-height:clamp(80px,13svh,95px)}
+  .phom.classic-around .classic-panel .message {margin-bottom:4px}
+  .phom .phom-route {--cw:26px}
+  .phom .phom-option-cards {--cw:28px}
 }

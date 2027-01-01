@@ -1,0 +1,90 @@
+/* Keep the draft switcher in the two unused card slots of the front row. */
+.binh-editor .arrange-side {
+  padding-left: max(8px, var(--space));
+  gap: 4px;
+  align-content: center;
+  color: #cbf7e8;
+}
+.binh-tabs {
+  display: flex;
+  width: 100%;
+  padding: 3px;
+  border-radius: 12px;
+  border: 1px solid #82e2c955;
+  background: #031c1caa;
+  box-shadow: inset 0 2px 5px #011a1bb3;
+}
+.binh-tabs button {
+  flex: 1;
+  padding: 0;
+  min-height: clamp(34px, calc(var(--cw) * .65), 48px);
+  border-radius: 9px;
+  color: #c6e9dd;
+  font-size: clamp(13px, calc(var(--cw) * .2), 17px);
+  font-weight: 900;
+}
+.binh-tabs button[aria-pressed="true"] {
+  background: linear-gradient(#fff0ac, #ffc551);
+  color: #382407;
+  box-shadow: inset 0 1px 0 #fffad8, 0 2px 7px #1811035e;
+}
+.binh-tabs button:focus-visible { outline: 2px solid white; outline-offset: 2px }
+.binh-status {
+  color: #91f3c8;
+  font-size: clamp(11px, calc(var(--cw) * .18), 16px);
+  line-height: 1.25;
+}
+.binh-status.foul { color: #ffb0ae }
+.binh-editor .arrange-row { outline: 1px solid #7bdcb573; background: #08231fc2 }
+.binh-editor .arrange-label { font-weight: 800 }
+.binh-editor .arrange-row.binh-preview {
+  background: #065949;
+  outline: 2px solid #74f7ca;
+  box-shadow: 0 0 16px #5cfcba55;
+}
+.binh-editor .binh-preview .arrange-label b { color: #abffe0 }
+.binh-editor .arrange-row.weak {
+  background: #7d1f35;
+  outline: 2px solid #ff8290;
+  box-shadow: 0 0 16px #ff334942;
+}
+.binh-editor .weak .arrange-label b { color: #fff }
+.binh-editor .arrange-cards .card:enabled {
+  touch-action: none;
+  -webkit-touch-callout: none;
+  cursor: grab;
+}
+.binh-editor .arrange-cards .card.binh-target {
+  background: #b4fbea;
+  box-shadow: inset 0 0 0 4px #0ae4b7, 0 0 18px #0ffdb4;
+}
+.binh-editor .arrange-cards .card.binh-moving {
+  pointer-events: none;
+  z-index: 10;
+  opacity: .86;
+  transform: translateY(-35%) scale(.88) rotate(-5deg);
+  box-shadow: 0 9px 18px #03152aba, 0 0 0 2px #ffdd7e;
+}
+.binh-editor:has(.binh-moving) { cursor: grabbing }
+.binh-editor:has(.binh-moving) .arrange-cards .card:not(.binh-moving) { cursor: grabbing }
+.binh-edit .classic-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px }
+.binh-edit .classic-actions .btn { width: 100%; min-width: 0; max-width: none; padding-inline: 3px }
+.binh-edit .classic-actions [data-do="classic-undo"]:disabled { opacity: .54 }
+.binh-edit .classic-panel .message { min-height: 2.6em; display: grid; place-items: center }
+.binh-edit:has(.binh-status.foul) .message { color: #ffb7b6 }
+@media (min-width: 840px), (min-width: 600px) and (max-height: 540px) {
+  .binh-edit .classic-actions { grid-template-columns: minmax(0, 1fr) }
+}
+@media (max-width: 560px), (max-height: 650px) {
+  .binh-tabs span { display: none }
+  .binh-editor .arrange-side { padding-left: 4px }
+  .binh-edit .classic-actions .btn { font-size: 13px }
+}
+@media (max-height: 540px) {
+  .binh-editor .arrange-side { gap: 2px }
+  .binh-tabs { padding: 1px }
+  .binh-tabs button { min-height: 30px }
+}
+@media (pointer: coarse) {
+  .binh-editor .arrange-cards .card.binh-moving { transform: translateY(-60%) scale(.9) rotate(-5deg) }
+}

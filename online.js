@@ -28,7 +28,7 @@ function onlineRules(id) {
     'Chơi online',
     'Chủ phòng chọn mức cược khi tạo phòng và bắt đầu khi có ít nhất hai người. Mỗi lượt có 30 giây. Lãi/lỗ ảo chỉ tính trong phòng, không ảnh hưởng đến ví xu tài khoản.',
   ];
-  if (ClassicRules.has(id)) return [common, ['Luật phòng', {sam:'Mỗi người 10 lá, người hết bài nhận '+amount+' mỗi lá còn lại. Báo Sâm trước ván: thắng/thua 20 mức mỗi đối thủ. Đền làng trả thay tiền lá; chặt và thối heo 5 mức/lá, tính riêng.',bala:'Mỗi người 3 lá, lần lượt lật bài; nút cao nhất thắng, Ba tây cao hơn 9. Người thua trả '+amount+', chia đều nếu đồng hạng.',catte:'Mỗi người 6 lá, chặn cùng chất cao hơn hoặc úp bỏ. Sau vòng 4, ai chưa có tùng sẽ gục. Vòng 5 và 6 lần lượt trưng từng lá, lá bỏ được lật nhưng không chặn. Người thắng vòng 5 dẫn vòng 6. Người thắng vòng 6 hoặc người duy nhất có tùng thắng ván, mỗi người thua trả '+amount+'.',maubinh:'Xếp 3–5–5, lần lượt nộp bài hợp lệ. So từng chi với từng đối thủ, mỗi chi thắng/thua '+amount+', hòa không đổi.',phom:'Mỗi người 9 lá, người đầu 10. Ăn lá trước hoặc bốc nọc rồi đánh. Ù hoặc so bài rác sau 4 lượt; móm thua có phỏm. Người thua trả '+amount+', chia nếu đồng hạng.'}[id]], ['Hết giờ','Máy tự thực hiện một nước hợp lệ. Sâm có báo Sâm, đền làng, chặt/thối heo. Các biến thể khác chỉ áp dụng luật đã nêu.']];
+  if (ClassicRules.has(id)) return [common, ['Luật phòng', {sam:'Mỗi người 10 lá, người hết bài nhận '+amount+' mỗi lá còn lại. Báo Sâm trước ván: thắng/thua 20 mức mỗi đối thủ. Đền làng trả thay tiền lá; chặt và thối heo 5 mức/lá, tính riêng.',bala:'Mỗi người 3 lá, lần lượt lật bài; nút cao nhất thắng, Ba tây cao hơn 9. Người thua trả '+amount+', chia đều nếu đồng hạng.',catte:'Mỗi người 6 lá, chặn cùng chất cao hơn hoặc úp bỏ. Sau vòng 4, ai chưa có tùng sẽ gục. Vòng 5 và 6 lần lượt trưng từng lá, lá bỏ được lật nhưng không chặn. Người thắng vòng 5 dẫn vòng 6. Người thắng vòng 6 hoặc người duy nhất có tùng thắng ván, mỗi người thua trả '+amount+'.',maubinh:'Kéo thả hoặc chạm hai lá để đổi chỗ. Thử hai bản A/B và hoàn tác riêng. Xếp 3–5–5, lần lượt nộp bài hợp lệ. So từng chi với từng đối thủ, mỗi chi thắng/thua '+amount+', hòa không đổi.',phom:'Mỗi người 9 lá, người đầu 10. Chọn phỏm để ăn lá trước hoặc bốc nọc. Chạm lá để xem điểm rác rồi đánh. Ù hoặc so bài rác sau 4 lượt; móm thua có phỏm. Người thua trả '+amount+', chia nếu đồng hạng.'}[id]], ['Hết giờ','Máy tự thực hiện một nước hợp lệ. Sâm có báo Sâm, đền làng, chặt/thối heo. Các biến thể khác chỉ áp dụng luật đã nêu.']];
   if (Cards.isBetting(id))
     return [
       common,
@@ -160,7 +160,7 @@ function enterRoom(data) {
 }
 function openRoom(request, fail, onJoin) {
   if (connection) return;
-  if (social.cloud && social.me) request.person = { name: social.me.name, avatar: social.me.avatar };
+  if (request.type !== 'resume' && social.cloud && social.me) request.person = { name: social.me.name, avatar: social.me.avatar };
   connection = connectRoom(request, (packet) => {
     if (packet.type === 'end' && !online) {
       disconnectRoom();
@@ -177,7 +177,7 @@ function openRoom(request, fail, onJoin) {
     }
     receiveRoom(packet);
     if (joined) onJoin?.(packet.code);
-  });
+  }, social.me?.id ?? null);
 }
 
 function setupRoomInvite() {
@@ -195,8 +195,75 @@ function setupRoomInvite() {
   }
   window.addEventListener('hashchange', showInvite);
   showInvite();
+  if (game || connection || dialog.open || location.hash) return;
+  const resume = roomSession.restore(social.me?.id ?? null);
+  if (resume) openRoom(resume, notify);
 }
+// Only the transport emits link events. The referee's turn timer keeps running.
+const roomLink = (() => {
+  const alert = document.querySelector('#link-alert');
+  let timer, previousTurn;
+  function update(until = 0) {
+    clearInterval(timer);
+    const blocked = !!until;
+    main.inert = header.inert = blocked;
+    alert.hidden = !blocked;
+    if (!blocked) {
+      alert.replaceChildren();
+      return;
+    }
+    if (dialog.open && online) dialog.close();
+    alert.innerHTML = `<section aria-labelledby="link-title" role="dialog" aria-modal="true">
+      <div class="link-clock" role="timer"></div>
+      <div><strong id="link-title">Đang kết nối lại…</strong>
+        <p>Đang giữ ghế của bạn. Đồng hồ lượt vẫn chạy.</p></div>
+      <button data-do="leave">Rời phòng</button>
+    </section>`;
+    const clock = alert.querySelector('.link-clock');
+    const tick = () => {
+      const seconds = Math.max(0, Math.ceil((until - Date.now()) / 1000));
+      clock.textContent = seconds + 's';
+      clock.setAttribute('aria-label', 'Thử kết nối lại trong ' + seconds + ' giây');
+      clock.style.setProperty('--left', seconds / 30);
+    };
+    tick();
+    timer = setInterval(tick, 500);
+  }
+  function track(before, current) {
+    const g = current.game;
+    if (!g || g.turn < 0 || current.round !== before?.round || current.resumed) previousTurn = null;
+    else if (before.game && before.game.turn !== g.turn) previousTurn = before.game.turn;
+  }
+  function render() {
+    const strip = header.querySelector('.turn-strip');
+    if (!strip || !online) return;
+    const away = online.members.filter(m => m.awayUntil);
+    const g = online.game;
+    const name = i => i === 0 ? 'Bạn' : memberAt(i).name;
+    const line = (label, text, cls = '') =>
+      `<span class="${cls}"><small>${label}</small><b>${safe(text)}</b></span>`;
+    let content = '';
+    if (g && g.turn >= 0) {
+      if (Cards.isBetting(g.id)) {
+        content = line('Đã chốt', g.locked.filter(Boolean).length + ' / ' + g.locked.length,
+          g.locked[0] ? '' : 'mine');
+      } else {
+        if (previousTurn != null && previousTurn >= 0 && !away.length)
+          content = line('Vừa chơi', name(previousTurn), 'prior') + '<i aria-hidden="true">→</i>';
+        content += line('Đến lượt', name(g.turn), g.turn === 0 ? 'mine' : '');
+      }
+    }
+    if (away.length) content += line('Giữ ghế', away[0].name + (away.length > 1 ? ' +' + (away.length-1) : ''), 'absent');
+    strip.innerHTML = content;
+    strip.hidden = !content;
+    strip.title = away.length ? 'Đang kết nối lại · ' + away.map(m => m.name).join(', ') : '';
+    header.classList.toggle('has-away', !!away.length);
+  }
+  return { update, track, render };
+})();
+
 function disconnectRoom() {
+  roomLink.update();
   clearInterval(clockTimer);
   connection?.close();
   connection = null;
@@ -207,6 +274,11 @@ function roomAction(type, data = {}) {
 }
 
 function receiveRoom(packet) {
+  if (packet.type === 'link') {
+    roomLink.update(packet.until);
+    if (!packet.until) notify('Đã kết nối lại với phòng.');
+    return;
+  }
   if (packet.type === 'end') {
     leave();
     return notify(packet.text);
@@ -228,12 +300,19 @@ function receiveRoom(packet) {
   if (packet.type !== 'state') return;
   const previous = online;
   online = packet;
+  roomLink.track(previous, packet);
+  roomLink.render();
   if (dialog.open && dialog.classList.contains('room-scores')) {
     queueMicrotask(() => {
       if (online === packet && dialog.open && dialog.classList.contains('room-scores'))
         dialog.querySelector('.modal-content').innerHTML = scoreContent();
     });
   }
+  // Presence does not consume a move. Preserve local choices, draft bets and timers.
+  if (game && previous && (packet.presenceOnly || packet.resumed) &&
+      previous.round === packet.round && previous.revision === packet.revision &&
+      previous.members.every((m, i) => m.ready === packet.members[i]?.ready) &&
+      JSON.stringify(previous.game) === JSON.stringify(packet.game)) return;
   if (packet.note) notify(packet.note);
   if (game?.turn === -1 && packet.game && previous.revision === online.revision) {
     if (game.id === 'bass') {
@@ -274,6 +353,7 @@ function playersList(showFree = false) {
     const done = game?.turn === -1;
     let detail = i === 0 ? 'Chủ phòng' : 'Người chơi ' + (i + 1);
     if(game?.id==='tienlen')detail=tienBreakdown(seat);
+    if (m.awayUntil) detail = 'Đang kết nối lại…';
     if (done) {
       if (game.id === 'xidach')
         detail = (seat === game.banker ? 'Cái · ' : '') + Cards.points(game.hands[seat]).label + (game.settled?.[seat] ? ' · Xét lúc cái ' + game.settled[seat].total : '');
@@ -326,7 +406,7 @@ function renderWaitingRoom() {
             'begin',
             icon('play') + 'Bắt đầu' + ' (' + members.length + '/' + Rooms.capacity(id) + ')',
             'gold',
-            members.length < 2
+            members.length < 2 || members.some(m => m.awayUntil)
           )
         : '<p class="centered">Chờ chủ phòng bắt đầu…</p>'
     }

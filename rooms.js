@@ -27,7 +27,8 @@ const Rooms = ((cards, classic, classicRules) => {
   }
   // In direct rooms the owner is another browser. Only accept the shapes and
   // bounded values used by the public table before passing them to the UI.
-  function validState({ id, code, me, members, game: g, revision, round, mode, stake = 100 }) {
+  function validState({ id, code, me, members, game: g, revision, round, mode, stake = 100, presenceOnly }) {
+    if (presenceOnly !== undefined && typeof presenceOnly !== 'boolean') return false;
     if (!stakes.includes(stake)) return false;
     if (!validGame(id) || !validCode(code) || !Number.isInteger(revision) || !Number.isInteger(round))
       return false;
@@ -42,6 +43,7 @@ const Rooms = ((cards, classic, classicRules) => {
           [0, 1, 2, 3].includes(m.avatar) &&
           Number.isSafeInteger(m.score) &&
           Number.isSafeInteger(m.wins) &&
+          (m.awayUntil === undefined || (Number.isSafeInteger(m.awayUntil) && m.awayUntil > 0)) &&
           (m.played === undefined || (Number.isSafeInteger(m.played) && m.played >= m.wins)) &&
           (m.lastDelta == null || Number.isSafeInteger(m.lastDelta))
       )
@@ -244,8 +246,17 @@ const Rooms = ((cards, classic, classicRules) => {
       this.broadcast();
       return member;
     }
-    broadcast(note = '') {
-      const members = this.members.map(({ name, avatar, score, wins, played, lastDelta, ready }) => ({
+    // A reconnect must not redeal cards, replay effects or reset a turn deadline.
+    away(member, until) {
+      if (this.members.indexOf(member) < 1 || !Number.isSafeInteger(until) || until < 0) return;
+      if (until) member.awayUntil = until;
+      else delete member.awayUntil;
+      if (this.game?.turn === -1 && this.members.every(p => p.ready && !p.awayUntil))
+        return this.start();
+      this.broadcast('', member);
+    }
+    broadcast(note = '', changedMember = null) {
+      const members = this.members.map(({ name, avatar, score, wins, played, lastDelta, ready, awayUntil }) => ({
         name,
         avatar,
         score,
@@ -253,10 +264,13 @@ const Rooms = ((cards, classic, classicRules) => {
         played,
         lastDelta,
         ready,
+        ...(awayUntil && { awayUntil }),
       }));
-      this.members.forEach((m, me) =>
+      this.members.forEach((m, me) => {
+        if (m.awayUntil) return;
         m.send({
           type: 'state',
+          ...(changedMember && changedMember !== m && { presenceOnly: true }),
           id: this.id,
           mode: this.mode,
           stake: this.stake,
@@ -268,8 +282,8 @@ const Rooms = ((cards, classic, classicRules) => {
           revision: this.revision,
           remaining: Math.max(0, this.deadline - Date.now()) || 0,
           game: this.game && view(this.game, me, m.delta),
-        })
-      );
+        });
+      });
     }
     leave(member) {
       const i = this.members.indexOf(member);
@@ -286,6 +300,8 @@ const Rooms = ((cards, classic, classicRules) => {
       }
     }
     start() {
+      if (this.members.some(m => m.awayUntil))
+        return this.members[0].send({ type: 'error', text: 'Hãy chờ người chơi kết nối lại.' });
       const stake = this.stake;
       const previous = this.game;
       const count = this.members.length;
@@ -312,11 +328,11 @@ const Rooms = ((cards, classic, classicRules) => {
     }
     handle(m, msg) {
       const i = this.members.indexOf(m);
-      if (i < 0 || !msg || typeof msg !== 'object') return;
+      if (i < 0 || m.awayUntil || !msg || typeof msg !== 'object') return;
       if (msg.type === 'reaction') {
         if (!reactions.includes(msg.emoji) || Date.now() - m.reacted < 1400) return;
         m.reacted = Date.now();
-        for (const peer of this.members) peer.send({ type: 'reaction', from: i, emoji: msg.emoji });
+        for (const peer of this.members) if (!peer.awayUntil) peer.send({ type: 'reaction', from: i, emoji: msg.emoji });
         return;
       }
       const fail = () => m.send({ type: 'error', text: 'Lượt này không hợp lệ.' });
@@ -341,7 +357,7 @@ const Rooms = ((cards, classic, classicRules) => {
         if (m.ready) return;
         m.repeat = cards.isBetting(g.id) && msg.repeat === true && !!g.bets[i];
         m.ready = true;
-        if (this.members.every((p) => p.ready)) return this.start();
+        if (this.members.every((p) => p.ready && !p.awayUntil)) return this.start();
         return this.broadcast();
       }
       if (msg.type !== 'move' || !g || g.turn < 0) return fail();

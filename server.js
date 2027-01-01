@@ -10,9 +10,13 @@ const { accountFile } = require('./accounts');
 const { createSocial, sameOrigin } = require('./social-server');
 
 const marker = '<meta name="bai-vui-socket" content="/play">';
+const holdTime = 30000;
+const validKey = key => typeof key === 'string' && /^[a-f0-9]{32}$/.test(key);
 function attach(server, filename) {
   const social = createSocial(filename);
   const rooms = new Map();
+  // Keep bearer keys and socket handles outside the public room model.
+  const resumable = new WeakMap();
   const sockets = new WebSocketServer({ noServer: true, maxPayload: 2048 });
   server.on('upgrade', (req, socket, head) => {
     if (!['/play','/social'].includes(req.url)) return;
@@ -31,6 +35,7 @@ function attach(server, filename) {
   ping.unref();
   server.on('close', () => {
     clearInterval(ping);
+    for (const room of rooms.values()) room.leave(room.members[0]);
     for (const ws of sockets.clients) ws.terminate();
     social.close();
     sockets.close();
@@ -49,7 +54,19 @@ function attach(server, filename) {
     ws.on('error', () => ws.terminate());
     if (req.url === '/social') return social.connect(ws,social.session(req));
     const initTimer = setTimeout(() => ws.close(), 10000);
+    function release() {
+      if (!member || member.send !== send) return;
+      const seat = member;
+      member = undefined;
+      clearTimeout(resumable.get(seat)?.timer);
+      resumable.delete(seat);
+      room.leave(seat);
+      if (!room.members.length && rooms.get(room.code) === room) rooms.delete(room.code);
+      social.leave(ws,session);
+    }
     function send(packet) {
+      // Host departure also releases disconnected guests and their account seats.
+      if (packet.type === 'end') release();
       if (ws.readyState !== WebSocket.OPEN) return;
       ws.send(JSON.stringify(packet));
       if (packet.type === 'end') ws.close();
@@ -68,12 +85,40 @@ function attach(server, filename) {
         return ws.close();
       }
       if (member) {
+        if (member.send !== send) return;
+        if (msg?.type === 'leave') {
+          release();
+          return ws.close();
+        }
         const waiting = !room.game;
         room.handle(member, msg);
         if (waiting && room.game) social.sync();
         return;
       }
       session=social.session(req);
+      const key = validKey(msg?.resumeKey) ? msg.resumeKey : null;
+      const accountId = session?.me.id;
+      if (msg?.type === 'resume') {
+        room = Rooms.validCode(msg.code) && rooms.get(msg.code);
+        const seat = key && room && room.members.find(m => resumable.get(m)?.key === key);
+        const saved = resumable.get(seat);
+        if (!saved || saved.accountId !== accountId || (seat.awayUntil && seat.awayUntil <= Date.now()))
+          return send({type:'end',text:'Không thể kết nối lại. Ghế đã hết hạn hoặc thông tin không khớp.'});
+        clearTimeout(initTimer);
+        clearTimeout(saved.timer);
+        // Replace the old transport before closing it. A refresh can race its close event.
+        const old = saved.ws;
+        member = seat;
+        member.send = send;
+        saved.ws = ws;
+        saved.timer = null;
+        if (old.readyState === WebSocket.OPEN) {
+          old.send(JSON.stringify({type:'end',text:'Bạn đã mở bàn chơi ở cửa sổ khác.'}));
+          old.close();
+        }
+        social.join(ws,session,room,release);
+        return room.away(member,0);
+      }
       if (session && social.seated(session.me.id))
         return send({type:'end',text:'Tài khoản này đang ở một phòng khác.'});
       if (msg?.type === 'create' && Rooms.validGame(msg.id)) {
@@ -91,19 +136,24 @@ function attach(server, filename) {
         if (!room) return send({type:'end',text:'Lời mời đã hết hạn hoặc phòng không còn trống.'});
       }
       if (!room) return send({ type: 'end', text: 'Không tìm thấy phòng. Hãy kiểm tra mã mời.' });
+      if (key && room.members.some(m => resumable.get(m)?.key === key))
+        return send({type:'end',text:'Ghế này đã được sử dụng.'});
       clearTimeout(initTimer);
       member = room.join(session?.me || msg.person, send);
       if (member) {
         rooms.set(room.code, room);
-        social.join(ws,session,room);
+        if (key && member !== room.members[0]) resumable.set(member,{key,accountId,ws,timer:null});
+        social.join(ws,session,room,release);
       }
     });
     ws.on('close', () => {
       clearTimeout(initTimer);
-      if (!member) return;
-      room.leave(member);
-      if (!room.members.length && rooms.get(room.code) === room) rooms.delete(room.code);
-      social.leave(ws,session);
+      if (!member || member.send !== send) return;
+      const saved = resumable.get(member);
+      if (!saved) return release();
+      saved.timer = setTimeout(release, holdTime);
+      saved.timer.unref();
+      room.away(member, Date.now() + holdTime);
     });
   });
   return (req, res, next) => {

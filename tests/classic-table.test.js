@@ -1,7 +1,7 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs'),path=require('node:path');
 const Cards=require('../games'),ClassicRules=require('../classic-games'),ClassicRoom=require('../classic-room');
-const code=fs.readFileSync(path.join(__dirname,'../classic-table.js'),'utf8');
+const code=['binh-editor.js','classic-table.js'].map(file=>fs.readFileSync(path.join(__dirname,'..',file),'utf8')).join('\n');
 function setup(){
   const main={innerHTML:'',className:''}, frames=new Map();let serial=0,settlements=0;
   const ctx=vm.createContext({main,game:null,online:null,ClassicRules,ClassicRoom,Cards,games:Object.fromEntries(ClassicRules.ids.map(id=>[id,[id]])),
@@ -151,7 +151,7 @@ test('Mậu binh starts with 3/5/5 cards and supports individual and whole-row s
   }
   m.api.click('swap');
   m.api.click('submit');
-  assert.deepEqual(m.ctx.game.groups[0].flat(),original.flat());
+  assert.deepEqual(Array.from(m.ctx.game.groups[0].flat()),original.flat());
 });
 
 test('Cát tê separates gục from waiting, then reveals one card per play and keeps both final tricks',()=>{

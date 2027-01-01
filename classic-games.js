@@ -82,6 +82,19 @@ const ClassicRules = ((C) => {
       const cs=h.filter((_,i)=>mask&(1<<i));if(isMeld(cs))out.push({mask,cs,score:total(cs)});
     }return out;
   }
+  // Both the referee and the active player's private view can derive these sets.
+  function phomOptions(h,discard){
+    if(discard==null)return [];
+    return meldOptions([...h,discard]).filter(o=>o.cs.includes(discard))
+      .sort((a,b)=>b.cs.length-a.cs.length||b.score-a.score)
+      .map(o=>o.cs.sort((a,b)=>value(a)-value(b)||a-b));
+  }
+  function phomPick(options,hand){
+    if(hand===undefined)return options.length===1?options[0]:null;
+    // Match an exact legal set, irrespective of the client's current sort order.
+    if(!Array.isArray(hand))return null;
+    return options.find(cs=>cs.length===hand.length&&cs.every(c=>hand.includes(c)));
+  }
   function phomBest(h){
     const options=meldOptions(h),memo=new Map();
     function best(mask){
@@ -93,6 +106,16 @@ const ClassicRules = ((C) => {
     }
     const r=best((1<<h.length)-1);
     return {groups:r.groups,deadwood:h.filter((_,i)=>!(r.used&(1<<i))),points:total(h)-r.score};
+  }
+  // Evaluate each discard once. An empty hand after eating means an immediate Ù.
+  function phomPreview(h,discard){
+    if(!h.length)return {...phomBest(h),discard:null};
+    let best;
+    for(const c of discard===undefined?h:[discard]){
+      const r=phomBest(remove(h,[c]));
+      if(!best||r.points<best.points||(r.points===best.points&&value(c)>value(best.discard)))best={...r,discard:c};
+    }
+    return best;
   }
   class Game {
     constructor(id,deck=C.shuffle()){
@@ -139,12 +162,14 @@ const ClassicRules = ((C) => {
       this.scores=this.groups.map((g,i)=>lex(C.evaluate(g),C.evaluate(this.botGroups[i])));
       const n=this.scores.reduce((a,b)=>a+b,0);this.finish(n===0?null:n>0?0:1,'So ba chi · '+this.scores.filter(x=>x>0).length+' chi thắng');return true;
     }
-    canEat(i){return this.id==='phom'&&this.turn===i&&this.phase==='draw'&&this.discard!=null&&meldOptions([...this.hands[i],this.discard]).some(a=>a.cs.includes(this.discard));}
-    phomDraw(i,eat=false){
+    canEat(i){return this.id==='phom'&&this.turn===i&&this.phase==='draw'&&!!phomOptions(this.hands[i],this.discard).length;}
+    phomDraw(i,eat=false,hand){
       if(this.turn!==i||this.phase!=='draw')return false;
       if(eat){
-        if(!this.canEat(i))return false;
-        const cs=meldOptions([...this.hands[i],this.discard]).filter(a=>a.cs.includes(this.discard)).sort((a,b)=>b.cs.length-a.cs.length||b.score-a.score)[0].cs;
+        if(this.id!=='phom')return false;
+        const options=phomOptions(this.hands[i],this.discard);
+        const cs=hand===undefined?options[0]:phomPick(options,hand);
+        if(!cs)return false;
         this.melds[i].push(cs);this.hands[i]=remove(this.hands[i],cs);this.discard=null;this.notice=(i?'Máy':'Bạn')+' ăn bài';
       }else{
         if(!this.deck.length)return false;
@@ -178,12 +203,11 @@ const ClassicRules = ((C) => {
       if(this.id==='phom'){
         if(this.phase==='draw')this.phomDraw(1,this.canEat(1));
         if(this.turn<0)return true;
-        const c=[...this.hands[1]].sort((a,b)=>phomBest(remove(this.hands[1],[a])).points-phomBest(remove(this.hands[1],[b])).points||value(b)-value(a))[0];
-        return this.phomDiscard(1,c);
+        return this.phomDiscard(1,phomPreview(this.hands[1]).discard);
       }
       return false;
     }
   }
-  return {ids,has,Game,samCombo,samBeats,samMoves,samGuide,baScore,weakerChi,binhValid,binhArrange,phomBest,isMeld};
+  return {ids,has,Game,samCombo,samBeats,samMoves,samGuide,baScore,weakerChi,binhValid,binhArrange,phomBest,phomOptions,phomPick,phomPreview,isMeld};
 })(typeof module==='undefined'?Cards:require('./games'));
 if(typeof module!=='undefined')module.exports=ClassicRules;

@@ -164,6 +164,7 @@ function renderHeader() {
         ? `<div class="table-heading">${tool('home', 'back', 'Về sảnh')}<strong>${title}</strong>${tool('help', 'info', 'Luật chơi')}</div>`
         : '<div class="brand"><img src="assets/mark.svg" alt=""><span>Casino <b>TechNews</b></span></div>'
     }
+    ${online ? '<div class="turn-strip" role="status" hidden></div>' : ''}
     <div class="controls">
       ${online ? onlineControls() : `<button class="balance" title="Nhận xu miễn phí" data-do="gift">${coin}<b>${money(profile.coins)}</b><span>${icon('plus')}</span></button>`}
       ${game || online ? '' : social.header()}
@@ -171,6 +172,7 @@ function renderHeader() {
       <div class="tools">${tool('sound', profile.sound ? 'sound' : 'mute', profile.sound ? 'Tắt âm thanh' : 'Bật âm thanh')}${tool('settings', 'settings', 'Cài đặt')}</div>
     </div>
   </div>`;
+  if (online) roomLink.render();
   positionPanel();
   // Match the background track to the current solo or online game.
   soundtrack.sync();
@@ -914,8 +916,8 @@ function renderGame(initial = false) {
       if (best.includes(+el.dataset.value)) el.classList.add('winner');
     });
   }
-  tableFX.play(previous, initial);
-  tienChopSound(initial);
+  if (!online?.resumed) tableFX.play(previous, initial);
+  tienChopSound(initial || online?.resumed);
   if (online) startClock();
   else startSoloClock();
   schedule();
@@ -962,8 +964,8 @@ const rules = {
   sam: [['Sâm','Mỗi người 10 lá. Lá cùng số bằng nhau, không phân biệt chất. Đánh hết bài thắng, thu 1 mức mỗi lá đối thủ còn lại.'],['Bộ bài','Bài lẻ, đôi, sám, tứ quý, sảnh từ 3 lá không có 2. Chặn bằng cùng loại và số lá, tứ quý chặn 2 đơn. Bỏ lượt mở vòng mới cho người vừa đánh.'],['Báo Sâm','Trước khi đánh, từng ghế chọn báo hoặc không báo. Người báo được đánh trước; phải đánh hết và không bị chặn, kể cả bộ cuối. Thành công nhận 20 mức/đối thủ, thất bại trả 20 mức/đối thủ. Thay tiền lá và thối, khoản chặt đã phát sinh vẫn tính.'],['Đền làng','Nếu người kế tiếp còn 1 lá và thắng ngay vì bạn đánh lẻ quá nhỏ hoặc bỏ lượt dù có lá chặn cao hơn lá thắng, bạn trả thay tiền lá của toàn bộ người thua. Không trả thay phạt thối hoặc chặt.'],['Thối và chặt heo','Tứ quý chặt một heo: người bị chặt trả 5 mức. Khi kết thúc ván thường, mỗi heo còn lại của người thua trả 5 mức cho người thắng. Khoản này tính riêng.']],
   bala: [['Ba lá','Mỗi người 3 lá. Át là 1, lá 2–10 theo số, J Q K là 10. Lấy hàng đơn vị của tổng; ba lá J/Q/K được tính Ba tây, cao hơn 9. Bằng điểm cao nhất thì chia phần thắng.']],
   catte: [['Cát tê luyện tập','Mỗi người 6 lá. Người dẫn đánh một lá; đối thủ chặn bằng lá cùng chất có số cao hơn hoặc úp một lá. Người thắng dẫn vòng tiếp theo.'],['Tùng và vòng cuối','Sau vòng 4, người chưa có tùng bị gục. Nếu còn nhiều người, từng người trưng một lá ở vòng 5 rồi một lá ở vòng 6. Lá bỏ cũng được lật nhưng không chặn. Người thắng vòng 5 dẫn vòng 6. Thắng vòng 6 là thắng ván.']],
-  maubinh: [['Xếp ba chi','Ba chi xếp từ trên xuống 3–5–5 lá. Chạm hai lá để đổi chỗ, hoặc đổi cả chi giữa và chi cuối. Nhấn Xong khi đến lượt. Chi cuối phải mạnh hơn hoặc bằng chi giữa, chi giữa không yếu hơn chi đầu.'],['So chi','So từng chi với từng đối thủ, mỗi chi thắng/thua một mức xu. Mở lần lượt chi đầu, giữa, cuối; có thể tạm dừng, xem lại hoặc chuyển chi thủ công. Tự xếp để gợi ý cách hợp lệ. Không áp dụng thưởng đặc biệt.']],
-  phom: [['Phỏm luyện tập','Người đi trước có 10 lá, các ghế còn lại có 9. Mỗi lượt ăn lá vừa đánh nếu ghép được phỏm, hoặc bốc nọc rồi đánh một lá. Phỏm gồm ít nhất 3 lá cùng số hoặc liên tiếp cùng chất (Át thấp).'],['Hạ phỏm','Các ghế tự hạ nhóm tối ưu sau 4 lượt mỗi người; còn ít điểm rác hơn thắng, móm thua người có phỏm. Ù khi không còn bài rác. Bản nhiều người chưa có gửi bài, tái hay đền.']],
+  maubinh: [['Xếp ba chi','Ba chi xếp từ trên xuống 3–5–5 lá. Kéo thả hoặc chạm hai lá để đổi chỗ. Chuyển giữa bản A và B để thử cách xếp khác. Mỗi bản có nút Hoàn tác riêng. Nhấn Xong khi đến lượt. Chi cuối phải mạnh hơn hoặc bằng chi giữa, chi giữa không yếu hơn chi đầu.'],['So chi','So từng chi với từng đối thủ, mỗi chi thắng/thua một mức xu. Mở lần lượt chi đầu, giữa, cuối; có thể tạm dừng, xem lại hoặc chuyển chi thủ công. Tự xếp để gợi ý cách hợp lệ. Không áp dụng thưởng đặc biệt.']],
+  phom: [['Phỏm luyện tập','Người đi trước có 10 lá, các ghế còn lại có 9. Mỗi lượt ăn lá vừa đánh nếu ghép được phỏm, hoặc bốc nọc rồi đánh một lá. Phỏm gồm ít nhất 3 lá cùng số hoặc liên tiếp cùng chất (Át thấp). Nếu có nhiều cách ăn, chọn bộ rồi xác nhận. Chạm một lá để xem trước điểm rác sau khi đánh.'],['Hạ phỏm','Các ghế tự hạ nhóm tối ưu sau 4 lượt mỗi người; còn ít điểm rác hơn thắng, móm thua người có phỏm. Ù khi không còn bài rác. Bản nhiều người chưa có gửi bài, tái hay đền.']],
   taixiu: [
     [
       'Đặt cửa',

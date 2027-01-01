@@ -286,7 +286,7 @@ const diceTable = (() => {
       tableFX.stop();
       clearPicks();
       group = 0;
-      if (game.turn >= 0) sound('turn');
+      if (game.turn >= 0 && !online?.resumed) sound('turn');
     }
     const done = game.turn < 0;
     if (done) {
@@ -296,7 +296,7 @@ const diceTable = (() => {
     const bet = game.bets[0];
     if (bet && !bet.some((n, i) => n && (spots()[i].group || 0) === group))
       group = spots()[bet.findIndex(Boolean)].group || 0;
-    const rolling = done && profile.motion && !document.hidden;
+    const rolling = done && !online?.resumed && profile.motion && !document.hidden;
     const players = online
       ? game.locked
           .map(
@@ -337,6 +337,7 @@ const diceTable = (() => {
       main.classList.remove('rolling');
       main.querySelector('.roll-label').textContent = outcome();
       arena.classList.add('dice-revealed');
+      if (online?.resumed) return;
       if (id === 'taixiu' || id === 'baucua') sound('table-tick');
       sound(id === 'duangua' ? (game.delta > 0 ? 'horse-win' : game.delta < 0 ? 'horse-loss' : 'horse-even') : (game.delta > 0 ? 'win' : game.delta < 0 ? 'lose' : 'tap'));
       if (game.delta > 0) {

@@ -85,6 +85,7 @@ function createSocial(filename) {
     }
     for(const [id,seat] of seats) if(seat.key===key) {
       seats.delete(id);
+      seat.release?.();
       seat.ws.close(4001,'session ended');
     }
     sync();
@@ -120,8 +121,8 @@ function createSocial(filename) {
     if(!invite || !session || invite.to!==session.me.id || !open(invite)) return;
     return invite.room;
   }
-  function join(ws,session,room) {
-    if (session) seats.set(session.me.id, {...session,room,ws});
+  function join(ws,session,room,release) {
+    if (session) seats.set(session.me.id, {...session,room,ws,release});
     sync();
   }
   function leave(ws,session) {

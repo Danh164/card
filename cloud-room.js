@@ -21,11 +21,19 @@ function enqueue(target, packet) {
 
 // Only the owner knows the mapping from public seat IDs to game members.
 // Each browser reads its own inbox and acknowledges a contiguous prefix.
+const detectAfter = 10000;
+const holdFor = 30000;
+function expiresAt(guest) {
+  // Legacy guests do not support reconnects or presence messages.
+  return guest.seen + (guest.epoch === undefined ? 0 : detectAfter) + holdFor;
+}
 async function exchange(query, data) {
   const { code, key, host, seq, ack, batch, leave } = data;
   if (typeof code !== 'string' || !/^[A-Z2-9]{6}$/.test(code) || typeof key !== 'string' || !/^[a-f0-9]{32}$/.test(key) ||
       typeof host !== 'boolean' || (!host && Buffer.byteLength(JSON.stringify(data)) > 4096) ||
-       !Number.isSafeInteger(seq) || seq < 1 ||
+      (data.epoch !== undefined && (host || !Number.isSafeInteger(data.epoch) || data.epoch < 0)) ||
+      (data.resume && (data.create || host || leave || !data.epoch || ack || seq !== 1 || batch?.length)) ||
+      !Number.isSafeInteger(seq) || seq < 1 ||
       !Number.isSafeInteger(ack) || ack < 0 || !Array.isArray(batch) || batch.length > 32)
     throw new UserError('Yêu cầu phòng không hợp lệ.');
   if (batch.some(item => !item || typeof item !== 'object' || (host && !item.packet?.type)))
@@ -54,22 +62,46 @@ async function exchange(query, data) {
         dirty = true;
       }
       for (const [token, guest] of Object.entries(seats)) {
-        if (token !== owner && now - guest.seen > 30000) {
+        if (token === owner) continue;
+        if (now >= expiresAt(guest)) {
           enqueue(seats[owner], { id: guest.id, left: true });
           delete seats[token];
+          dirty = true;
+        } else if (guest.epoch !== undefined && !guest.awayUntil && now - guest.seen >= detectAfter) {
+          guest.awayUntil = expiresAt(guest);
+          enqueue(seats[owner], { id: guest.id, awayUntil: guest.awayUntil });
           dirty = true;
         }
       }
     }
     if (!seats[key]) {
       if (leave) return {};
-      if (!data.create || host) throw new UserError('Phiên chơi đã hết hạn.', 410);
+      if (!data.create || host || data.epoch) throw new UserError('Phiên chơi đã hết hạn.', 410);
       if (Object.keys(seats).length >= 10) throw new UserError('Phòng đã đủ người.');
       seats[key] = seat();
+      if (data.epoch === 0) seats[key].epoch = 0;
       enqueue(seats[owner], { id: seats[key].id, join: true, person: data.person });
       dirty = true;
     }
     const me = seats[key];
+    if (!host) {
+      if (now >= expiresAt(me)) throw new UserError('Hết thời gian giữ ghế.', 410);
+      // A reload starts a new sequence. Reroute the referee's existing member
+      // instead of rejoining. Old replies and old-page requests cannot cross epochs.
+      if (data.resume && data.epoch > me.epoch) {
+        const id = randomUUID();
+        enqueue(seats[owner], { id: me.id, resume: id });
+        Object.assign(me, { id, epoch: data.epoch, seen: now, sent: 0, received: 0, inbox: [] });
+        delete me.awayUntil;
+        dirty = true;
+      }
+      if (data.epoch !== me.epoch) throw new UserError('Ghế đã được mở ở trang khác.', 409);
+      if (me.awayUntil && !leave) {
+        delete me.awayUntil;
+        enqueue(seats[owner], { id: me.id, awayUntil: 0 });
+        dirty = true;
+      }
+    }
     if (leave && host) {
       await query('DELETE FROM bv_tables WHERE code=$1 AND state->>\'owner\'=$2', [code,key]);
       return {};

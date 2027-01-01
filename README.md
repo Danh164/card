@@ -35,7 +35,13 @@ Chủ phòng chọn mức cược chung khi tạo phòng, kể cả khi mời t�
 - **Tiến lên** chia 13 lá mỗi người. Người hết bài đầu tiên được ghi một ván thắng. Theo ván, mỗi người thua trả một lần mức cược phòng. Đếm lá, mỗi người thua trả theo số lá còn lại. Ví dụ ở mức 100 điểm, nếu còn 2, 4, 7 lá thì ba người trả 200, 400, 700 điểm và người về nhất nhận 1.300 điểm. Tiền chặt riêng từng lần: heo đen ½ mức, heo đỏ 1 mức, đôi heo cộng giá trị hai lá; ba đôi thông/tứ quý 2 mức, bốn đôi thông 3 mức (tính theo bộ bị chặt). Người đánh bộ bị chặt trả người chặt. Bảng điểm tách tiền ván và tiền chặt. Hết giờ, máy tự bỏ lượt hoặc đánh lá nhỏ nhất khi mở vòng.
 - **Tài xỉu, Bầu cua, Bass và Đua ngựa** cho cả bàn 30 giây để đặt cùng lúc. Mỗi phỉnh bằng mức cược phòng. Nhấn **START** ở Bass hoặc **Chốt cược** ở ba trò còn lại để xác nhận. Khi tất cả đã chốt hoặc hết giờ, cả phòng nhận chung một kết quả. Cược của người khác được giữ kín đến lúc đó. Ai chưa chốt được bỏ qua. Mỗi người tính điểm riêng với nhà cái ảo.
 
-Chủ phòng cần giữ trang mở. Đóng hoặc tải lại trang chủ phòng sẽ kết thúc phòng. Khi khách rời đi hoặc mất kết nối, ván hiện tại dừng và người còn lại về phòng chờ. Có thể dùng lại mã để vào khi phòng đang chờ.
+Chủ phòng cần giữ trang mở. Đóng hoặc tải lại trang chủ phòng sẽ kết thúc phòng. Thanh trên cùng cho biết lượt vừa qua và lượt hiện tại, hoặc số người đã chốt ở bàn đặt phỉnh.
+
+### Khi khách mất kết nối
+
+Máy chủ Node và bản HTTPS có Neon giữ ghế khách **30 giây từ khi phát hiện mất kết nối**. Bản HTTPS đánh dấu vắng nếu lần ghi nhận gần nhất đã qua 10 giây. Khi kết nối lại hoặc tải lại cùng thẻ trình duyệt, người chơi tự nhận lại bài, điểm và lượt hiện tại. Mã khôi phục chỉ nằm trong bộ nhớ phiên của thẻ. Cần giữ nguyên tài khoản và cho phép lưu phiên để khôi phục sau khi tải lại.
+
+Đồng hồ lượt vẫn chạy. Nếu hết lượt, bàn áp dụng quy tắc hết giờ của trò đang chơi. Khách chủ động rời bàn hoặc hết thời gian giữ ghế thì ván dừng, mọi người về phòng chờ. Bản tệp tĩnh dùng PeerJS vẫn dừng ván khi khách mất kết nối.
 
 ### Chọn cách kết nối
 
@@ -139,8 +145,8 @@ Luật cho cả bàn AI và online theo biến thể sau; Sâm có luật đặc
 - Sâm: đánh bộ hợp lệ, bỏ lượt đến vòng mới. Người hết bài nhận mức phòng × số lá còn lại của từng đối thủ.
 - Ba lá: lần lượt lật bài; điểm cao nhất thắng. Người thua trả một mức phòng, chia đều cho người đồng hạng cao nhất.
 - Cát tê: sáu lá; sau bốn vòng loại người chưa có tùng. Thắng vòng sáu hoặc còn lại một người, nhận một mức phòng từ mỗi đối thủ.
-- Mậu binh hiển thị 13 lá thành ba hàng 3–5–5. Lá vàng tạo bộ hoặc là lá cao nhất của mậu thầu. Chạm hai lá để đổi chỗ hoặc đổi cả chi 2 và 3. Viền đỏ báo chi yếu hơn chi trước. Nhấn **Tự xếp** để lấy lại gợi ý và **Xong** để nộp bài khi đến lượt. Mỗi chi thắng hoặc thua một mức phòng với mỗi đối thủ.
-- Phỏm: ăn/bốc, đánh bài, hạ phỏm sau bốn lượt; ù hoặc điểm rác thấp nhất thắng, người thua trả một mức phòng.
+- Mậu binh hiển thị 13 lá thành ba hàng 3–5–5. Lá vàng tạo bộ hoặc là lá cao nhất của mậu thầu. Kéo thả hoặc chạm hai lá để đổi chỗ. Xem trước chi nào sẽ yếu hơn chi trước khi thả lá. Bản B sao chép A ở lần mở đầu tiên. Mỗi bản có thể hoàn tác 30 bước. Hai bản chỉ ở trên thiết bị đến khi đổi ván hoặc tải lại trang. Chỉ cách xếp đã xác nhận được gửi đi. Nhấn **Tự xếp** để lấy lại gợi ý và **Xong** để nộp bài khi đến lượt. Mỗi chi thắng hoặc thua một mức phòng với mỗi đối thủ.
+- Phỏm hiển thị lá vừa đánh, người đánh và người được ăn. Nếu ghép được nhiều bộ, chọn một bộ rồi bấm **Ăn phỏm đã chọn**, hoặc **Bốc nọc**. Chạm một lá trên tay để xem phỏm và điểm rác nếu đánh lá đó. Đối thủ chỉ thấy bộ đã ăn. Hạ phỏm sau bốn lượt, ù hoặc điểm rác thấp nhất thắng. Người móm thua người có phỏm. Người thua trả một mức phòng.
 
 Các bàn có nhạc nền nguyên bản riêng. Bản web chỉ tải MP3 phù hợp với bàn đang chơi; hai bản HTML ngoại tuyến vẫn nhúng đầy đủ tài nguyên.
 
