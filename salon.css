@@ -679,20 +679,31 @@ body:not(.still) .sealed:active {
   padding: 0 13px;
   white-space: nowrap;
 }
-.chosen-move {
-  display: flex;
+.card-choices .combinations button {
+  display: inline-flex;
   align-items: center;
-  gap: 5px;
-  color: #ffe394;
-  padding: 5px 9px;
-  font-size: clamp(13px, 3vw, 15px);
-  font-weight: 900;
-  white-space: nowrap;
+  gap: .28em;
 }
-.chosen-move .ico {
-  width: 1.1em;
-  height: 1.1em;
+.card-choices button.chosen-move {
+  color: #321d06;
+  background: linear-gradient(#ffedaa, #ffc24f);
+  border-color: #fff1a4;
 }
+.card-choices .ico {
+  width: .9em;
+  height: .9em;
+}
+.tienlen .actions .tien-hint {
+  flex-direction: column;
+  gap: 1px;
+  line-height: 1.15;
+  background: linear-gradient(#216967, #0a3b4a);
+  border-color: #65dec1;
+  box-shadow: 0 3px #042730, inset 0 1px #ffffff24;
+}
+.tien-hint span { display: flex; align-items: center; gap: .3em; }
+.tien-hint small { font-size: .8em; color: #acffde; white-space: nowrap; }
+.tien-hint small:empty { display: none; }
 .message [data-do='clear'] {
   width: 34px;
   background: #1c2840;
@@ -792,11 +803,13 @@ body:not(.still) .sealed:active {
   .hand-order span:first-child .ico {
     display: none;
   }
-  .tienlen .actions:has(.hand-order) [data-do='hint'] .ico {
-    display: none;
-  }
-  .tienlen .actions:has(.hand-order) [data-do='hint'] {
-    flex: 0.78;
+}
+@media (max-width: 470px) {
+  .tien-hint .ico { display: none; }
+  .tienlen .actions:has(.hand-order) .tien-hint {
+    flex: 1.15;
+    font-size: clamp(12px, 3.65vw, 15px);
+    gap: 1px;
   }
 }
 @media (max-height: 620px) {
@@ -910,9 +923,13 @@ body:not(.still) .sealed:active {
     gap: 0;
   }
 }
+@media (min-width: 541px) and (max-height: 400px) {
+  .room.tienlen .tien-bar { flex-direction: row; }
+  .room.tienlen .middle { margin-bottom: 40px; }
+}
 @media (max-height: 355px) {
   .tienlen .felt {
-    height: calc(100svh - 130px);
+    height: calc(100svh - 138px);
   }
   .card-choices {
     padding: 2px;

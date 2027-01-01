@@ -104,9 +104,9 @@ Máy chọn mỗi ô theo trọng số cố định, độc lập với phỉnh 
 
 Bấm **Vòng** ở giữa bàn để xem lại các lượt đánh, chặt và bỏ lượt theo từng vòng. Người giành quyền đánh trước có dấu **Mở vòng**. Trong bảng điểm, bấm dòng tiền chặt hoặc phạt thối để mở đúng lượt phát sinh. Nhật ký dùng các lá đã công khai. Xem lại vẫn tính thời gian lượt và giữ nguyên điểm.
 
-Khi chơi với máy hoặc online, các lá sáng có thể tham gia một nước đánh hợp lệ ở lượt của bạn. Chạm một lá để xem gợi ý ngay phía trên lá đó. Các lá ghép thêm được có dấu **+**. Chạm tên bộ như **Đôi 7** hay **Sảnh 5–9** để chọn nhanh, hoặc vuốt qua nhiều lá để tự chọn.
+Khi chơi với máy hoặc online, các lá sáng có thể tham gia một nước đánh hợp lệ ở lượt của bạn. Chạm một lá để xem gợi ý ngay phía trên lá đó. Các lá ghép thêm được có dấu **+**. Chạm vào tên bộ như **Đôi 7** hay **Sảnh 5–9** để đánh ngay. Nút **Đánh gợi ý** cũng đánh ngay bộ ghi trên nút. Nếu đã chọn lá, gợi ý chỉ dùng các bộ chứa đủ những lá đó.
 
-Khi đối thủ đánh đôi, chạm một lá đủ sức chặn để chọn luôn cả đôi. Nếu có nhiều cách ghép, chạm gợi ý phía trên để đổi. Game cũng tự ghép khi chặn bộ ba, sảnh, đôi thông hoặc tứ quý bằng bộ cùng loại. Bạn vẫn tự quyết định khi nào chặt bằng bộ khác loại. Bấm **Gợi ý** nhiều lần để duyệt các nước đánh, **×** hoặc Esc để bỏ chọn và **Đánh** để ra bài.
+Khi đối thủ đánh đôi, chạm một lá đủ sức chặn để chọn luôn cả đôi. Nếu có nhiều cách ghép, chạm vào bộ mong muốn phía trên để đánh ngay. Game cũng tự ghép khi chặn bộ ba, sảnh, đôi thông hoặc tứ quý bằng bộ cùng loại. Bạn vẫn tự quyết định khi nào chặt bằng bộ khác loại. Để tự chọn bài, chạm hoặc vuốt qua các lá rồi bấm **Đánh bài**. Bấm **×** hoặc Esc để bỏ chọn.
 
 Mỗi lần bấm **Xếp bài**, kiểu xếp đổi ngay theo vòng **Tăng dần → Giảm dần → Gom đôi → Gom sảnh → Theo chất → Tăng dần**. Game nhớ kiểu xếp cho ván sau. Xếp lại chỉ đổi thứ tự hiển thị của bạn, giữ nguyên các lá đang chọn và thời gian còn lại.
 
@@ -175,7 +175,7 @@ Các bàn có nhạc nền nguyên bản riêng. Bản web chỉ tải MP3 phù 
 - Poker nhập số cược chính xác bên cạnh thanh trượt; Tiến lên có danh sách lá còn lại trong chi tiết kết quả. Các bàn Tài xỉu, Bầu cua, Bass, Đua ngựa xem toàn bộ phiếu đã chọn trước khi chốt. Luật trả xu ảo hiện hành giữ nguyên.
 
 - Tiến lên: hiệu ứng va đập và chuông riêng theo loại bộ bị chặt (heo đen/đỏ, đôi heo, ba/bốn đôi thông, tứ quý). Phát theo sự kiện mới, không phát lại lịch sử phòng; tôn trọng công tắc hiệu ứng âm thanh.
-- Sâm: tô sáng lá hợp lệ, làm mờ lá không chặn được, gợi ý bộ theo bài đã chọn, tự ghép bộ chặn cùng loại và luân phiên gợi ý như Tiến lên. Năm bàn bài mới có bàn và lá bài lớn hơn; tay bài dài xếp chồng trên màn hẹp.
+- Sâm: tô sáng lá hợp lệ, làm mờ lá không chặn được, gợi ý bộ theo bài đã chọn, tự ghép bộ chặn cùng loại và luân phiên gợi ý. Năm bàn bài mới có bàn và lá bài lớn hơn; tay bài dài xếp chồng trên màn hẹp.
 
 ### Sâm — báo Sâm, đền làng, chặt và thối heo
 

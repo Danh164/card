@@ -262,7 +262,10 @@ const roomLink = (() => {
   return { update, track, render };
 })();
 
+// A second tap can arrive before the room acknowledges the first play.
+let pendingTienRevision = null;
 function disconnectRoom() {
+  pendingTienRevision = null;
   roomLink.update();
   clearInterval(clockTimer);
   connection?.close();
@@ -274,6 +277,7 @@ function roomAction(type, data = {}) {
 }
 
 function receiveRoom(packet) {
+  if (packet.type === 'error' || packet.type === 'link' || packet.resumed) pendingTienRevision = null;
   if (packet.type === 'link') {
     roomLink.update(packet.until);
     if (!packet.until) notify('Đã kết nối lại với phòng.');
