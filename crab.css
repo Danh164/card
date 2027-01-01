@@ -1,0 +1,120 @@
+/* The lid and dice share the tray so the board stays still during a roll. */
+.baucua .crab-bowl {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  color: #ffefbb;
+  touch-action: none;
+  text-align: center;
+  border-radius: 50%;
+  text-shadow: 0 2px 2px #691220;
+  font: 950 calc(var(--die) * .44)/1.15 Nunito, sans-serif;
+}
+.baucua .crab-bowl:disabled { filter: none; opacity: 1; }
+.crab-bowl svg {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  width: 100%;
+  filter: drop-shadow(0 4px 3px #21091188);
+}
+.crab-bowl span { position: relative; translate: 0 -6%; }
+.crab-bowl small {
+  display: block;
+  margin-top: .16em;
+  font-size: max(10px, calc(var(--die) * .225));
+  font-weight: 800;
+}
+.baucua .crab-bowl:enabled:hover { filter: brightness(1.1); }
+.baucua .dice-tray:has(.crab-bowl) .die { visibility: hidden; }
+.baucua.rolling .dice-tray .die {
+  visibility: visible;
+  animation: crab-uncover calc(var(--crab-duration) * .1) calc(var(--crab-duration) * .17) backwards,
+    bounce calc(var(--crab-duration) * .25) calc(var(--crab-duration) * .12);
+}
+.baucua.rolling .cube {
+  animation-duration: calc(var(--crab-duration) * .32);
+  animation-delay: calc(var(--idx) * var(--crab-duration) * .03);
+}
+.baucua.rolling .crab-bowl {
+  animation: crab-open calc(var(--crab-duration) * .34) ease-in both;
+}
+@keyframes crab-uncover { from { opacity: 0; } }
+@keyframes crab-open {
+  18% { transform: translateX(-3%) rotate(-4deg); }
+  36% { transform: translateX(3%) rotate(4deg); }
+  51% { transform: translateX(-1%) rotate(-2deg); opacity: 1; }
+  100% { transform: translateY(-70%) rotate(10deg); opacity: 0; }
+}
+
+.crab-spot { position: relative; min-width: 0; }
+.crab-spot .bet-tile { width: 100%; touch-action: none; }
+.baucua .crab-chip {
+  min-width: 40px;
+  min-height: 28px;
+  gap: 0;
+  padding-inline: 8px;
+  cursor: grab;
+  touch-action: none;
+  font-variant-numeric: tabular-nums;
+  background: linear-gradient(#315fa3,#152754);
+}
+.crab-chip::after {
+  content: '';
+  position: absolute;
+  inset: -9px -5px -4px;
+}
+.crab-chip[aria-pressed="true"], .crab-float {
+  color: #331509;
+  background: linear-gradient(#fff8ae,#ffbc32);
+  box-shadow: 0 0 0 2px #853416, 0 0 12px #ffd677;
+}
+.crab-float {
+  position: fixed;
+  z-index: 8;
+  translate: -50% -90%;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 3px dashed #a6591e;
+  font-weight: 950;
+  pointer-events: none;
+}
+.room.baucua .bet-tile.crab-target {
+  outline: 3px solid #5dffbf;
+  outline-offset: 1px;
+  background: #fffad6;
+}
+.baucua .crab-trail {
+  position: absolute;
+  z-index: 4;
+  height: 3px;
+  transform-origin: left center;
+  pointer-events: none;
+  background: linear-gradient(90deg, #ffdd5311, #ffae39 65%, #fffbd8);
+  box-shadow: 0 0 5px #de773c;
+  animation: crab-link calc(var(--crab-duration) * .14) ease-out both;
+}
+.crab-trail::after {
+  content: '';
+  position: absolute;
+  top: -4px;
+  right: -5px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 0 4px 3px #ffbf5c, 0 0 11px 4px #ff9f29;
+}
+@keyframes crab-link { from { width: 0; } }
+.baucua.rolling .crab-counted .multiplier { display: block; }
+.baucua.rolling .bet-tile.crab-counted {
+  border-color: #58ffbc;
+  box-shadow: 0 0 0 2px #25e6aa, 0 0 15px #00c460;
+}
+@media (max-width: 380px), (max-height: 540px) {
+  .room.baucua .roll-label { font-size: 12px; padding-inline: 8px; }
+  .baucua .crab-chip { font-size: 11px; min-height: 24px; padding-inline: 5px; }
+}

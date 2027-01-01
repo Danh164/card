@@ -319,6 +319,7 @@ function chooseStake(id, anchor) {
       ${stakePicker(id, false, last ?? profile.stake)}
       ${id === 'bass' && profile.lastDiceBets.bass?.bet?.[0] && !diceTable.savedBet(id) ? '<p class="note">Máy mới thay Anh đào bằng Đu đủ. Hãy chọn lại các cửa ở ván đầu tiên.</p>' : ''}
       <button type="submit" class="btn gold">${icon('play')}Vào bàn</button>
+      ${id === 'taixiu' ? '<button type="button" class="tx-open" data-do="dice-try">' + icon('hint') + ' Bàn thử · Không tính xu</button>' : ''}
     </form>`,
     'stake-panel',
     anchor
@@ -1001,9 +1002,13 @@ const rules = {
   taixiu: [
     [
       'Đặt cửa',
-      'Mỗi lần chạm thêm một phỉnh. Đặt tối đa 10 phỉnh trên tất cả các nhóm. Đổi nhóm vẫn giữ cược. Số × trên mỗi cửa là mức lãi khi trúng.',
+      'Mỗi lần chạm thêm một phỉnh. Đặt tối đa 10 phỉnh trên tất cả các nhóm. Đổi nhóm vẫn giữ cược. Trước khi lắc, số cạnh tên nhóm là số phỉnh đã đặt. Sau khi lắc, số này cho biết có bao nhiêu cửa trúng. Chọn nhóm để xem đường nối đến các cửa trúng. Số × trên mỗi cửa là mức lãi khi trúng.',
     ],
     repeatBetRule,
+    [
+      'Bàn thử',
+      'Chọn mặt cho từng viên để xem tất cả cửa trúng ở năm nhóm. Bàn thử giữ nguyên số xu và các phỉnh đang đặt.',
+    ],
     [
       'Tài, Xỉu và chẵn lẻ',
       'Xỉu từ 3 đến 10 điểm, Tài từ 11 đến 18 điểm, kể cả bộ ba. Chẵn hoặc Lẻ cũng tính theo tổng. Mỗi cửa đúng lãi ×1. Ví dụ 5–5–5 là Tài, Lẻ và tổng 15.',
@@ -1024,7 +1029,7 @@ const rules = {
     ],
     [
       'Đèn và hệ số trả thưởng',
-      'Ô lớn trả theo số trên bảng, ô ba viên nhỏ trả ×3, riêng BAR nhỏ ×50. Hệ số đã gồm vốn. Ví dụ đặt 100 xu vào Táo, trúng ô lớn nhận 500 xu, lãi 400. BONUS-WIN hiển thị tổng nhận. CREDIT hiển thị số dư sau khi đặt hoặc sau khi trả thưởng.',
+      'Ô lớn trả theo số trên bảng, ô ba viên nhỏ trả ×3, riêng BAR nhỏ ×50. Hệ số đã gồm vốn. Ví dụ đặt 100 xu vào Táo, trúng ô lớn nhận 500 xu, lãi 400. Ba ô LED hiển thị vốn, tổng nhận và lãi ròng. Sau ván, chạm từng đèn để xem thưởng hoặc bấm Xem lại đèn để xem thứ tự dừng.',
     ],
     [
       'Cơ hội và Vận may',
@@ -1039,7 +1044,11 @@ const rules = {
   duangua: [
     [
       'Chọn ngựa',
-      'Sáu ngựa có cơ hội như nhau. Mỗi lần chạm tên một ngựa thêm một phỉnh. Có thể đặt nhiều ngựa và cả hai loại vé, tối đa 10 phỉnh mỗi cuộc đua.',
+      'Sáu ngựa có cơ hội như nhau. Chạm vào làn hoặc ô vé để thêm một phỉnh. Chạm bảng thứ hạng để ghim ngựa. Có thể đặt nhiều ngựa và cả hai loại vé, tối đa 10 phỉnh mỗi cuộc đua.',
+    ],
+    [
+      'Theo dõi và xem lại',
+      'Bấm Xem kết quả để bỏ qua đoạn đua. Sau ván, xem chậm lúc cán đích hoặc xem ảnh tĩnh khi tắt chuyển động. Xem lại chỉ dùng kết quả đã có.',
     ],
     [
       'Về nhất và Top 3',
@@ -1053,7 +1062,8 @@ const rules = {
       'Chạm một hoặc nhiều hình để đặt phỉnh. Mỗi lần chạm thêm một phỉnh bằng mức chơi. Tối đa 10 phỉnh cho cả bàn của bạn.',
     ],
     repeatBetRule,
-    ['Mở bát', 'Ba viên xúc xắc đều có sáu mặt gồm Nai, Bầu, Cua, Cá, Gà và Tôm.'],
+    ['Chuyển phỉnh', 'Chạm vào phỉnh đã đặt rồi chọn linh vật khác, hoặc kéo phỉnh sang ô mới. Mỗi lần chuyển một phỉnh. Hoàn tác đưa phỉnh về ô cũ.'],
+    ['Mở bát', 'Vuốt bát lên hoặc chạm để mở. Trong phòng, thao tác này chốt phiếu của bạn. Khi cả bàn chốt hoặc hết giờ, từng viên sẽ hiện kết quả.'],
     [
       'Tính thưởng',
       'Mỗi lần hình đã đặt xuất hiện, bạn lãi thêm một lần số đặt ở ô đó. Nếu hình không xuất hiện, bạn mất phần đặt tại ô đó. Ví dụ đặt 100 vào Cua và 100 vào Cá, ra hai Cua và một Gà thì lãi 100.',
@@ -1268,12 +1278,10 @@ function showSettings(anchor) {
     ['effects', 'Hiệu ứng âm thanh'],
     ['motion', 'Chuyển động'],
   ];
-  if (!online) {
-    if (!game || game.id === 'xidach' || game.id === 'poker') {
-      toggles.push(['manualReveal', 'Chạm để lật bài'], ['coach', 'Gợi ý Xì dách và Poker']);
-    }
-    if (!game || !Cards.isBetting(game.id)) toggles.push(['fast', 'Máy đánh nhanh']);
+  if (!online && (!game || game.id === 'xidach' || game.id === 'poker')) {
+    toggles.push(['manualReveal', 'Chạm để lật bài'], ['coach', 'Gợi ý Xì dách và Poker']);
   }
+  if (!online || (game && Cards.isBetting(game.id))) toggles.push(['fast', 'Tăng tốc máy và hiệu ứng']);
   popup(
     'Cài đặt',
     toggles

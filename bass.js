@@ -64,7 +64,7 @@ const bassMachine = (() => {
   ];
   function digits(n, pad = 2) {
     const value = String(n).padStart(pad, ' ');
-    return `<span class="segments" aria-label="${n}">${[...value]
+    return `<span class="segments" role="img" aria-label="${n}">${[...value]
       .map((c) => {
         const live = c === '-' ? 'g' : segments[c] || '';
         return `<i aria-hidden="true">${[...'abcdefg'].map((s) => `<em class="s-${s} ${live.includes(s) ? 'on' : ''}"></em>`).join('')}</i>`;
@@ -77,7 +77,10 @@ const bassMachine = (() => {
     const row = [1, o + 1, 7, 7 - o][side],
       col = [o + 1, 7, 7 - o, 1][side];
     const label = tile.bonus || spots[tile.id].name + ' ×' + tile.pay;
-    return `<button class="lamp edge-${side}" style="grid-area:${row}/${col};--seq:${i}" data-do="${tile.bonus ? 'dice-table' : 'dice-pick'}" ${tile.bonus ? '' : 'data-i="' + tile.id + '"'} tabindex="-1" aria-label="${label}" title="${label}">
+    const action = game.turn === -1
+      ? `data-do="dice-light" data-i="${i}" aria-pressed="false"`
+      : `data-do="${tile.bonus ? 'dice-table' : 'dice-pick'}" data-i="${tile.id ?? -1}" tabindex="-1"`;
+    return `<button class="lamp edge-${side}" style="grid-area:${row}/${col};--seq:${i}" ${action} aria-label="${label}" title="${label}">
     ${tile.bonus ? `<b class="fortune">${tile.sign}</b>` : mark(tile.id, tile.small)}<i class="bulb"></i></button>`;
   }
   function buttonKey(id) {
@@ -89,13 +92,19 @@ const bassMachine = (() => {
       <div class="bass-glass">
         <i class="screws"></i>
         <div class="bass-meters">
-        <div class="red-bezel"><b>BONUS-WIN</b><div class="readout win"></div></div>
-        <div class="red-bezel"><b>CREDIT</b><div class="readout credit"></div></div>
+        <div class="red-bezel"><b>Vốn</b><div class="readout wager"></div></div>
+        <div class="red-bezel"><b>Tổng nhận</b><div class="readout win"></div></div>
+        <div class="red-bezel"><b>Lãi ròng</b><div class="readout net"></div></div>
         </div>
         <div class="machine">
           ${ring.map(lamp).join('')}
           <div class="marquee"><strong>BASS</strong><i class="lamp-glow"></i>
-          <div class="guess-led"></div><div class="roll-label"></div></div>
+          <div class="light-info" role="status"></div>
+          <div class="bass-review">
+            <div class="guess-led"></div>
+            ${game.turn === -1 ? '<button data-do="dice-replay"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v6h6M3 10a9 9 0 1 1 1.8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Xem lại đèn</button>' : ''}
+          </div>
+          <div class="roll-label"></div></div>
         </div>
         <div class="bass-counters">${keys.map((id) => `<button class="counter" data-do="dice-pick" tabindex="-1" data-i="${id}" aria-label="${spots[id].name}"><b>×${spots[id].big}</b>${mark(id)}<span class="readout"></span></button>`).join('')}</div>
       </div>
@@ -127,6 +136,7 @@ const bassMachine = (() => {
       'Bảng thưởng Bass',
       `<div class="prize-row"><b></b><b>Cửa</b><b>Ô lớn</b><b>Ô nhỏ</b></div>${rows}
       <p class="note">Hệ số đã gồm vốn. Ô nhỏ có ba viên xúc xắc. Dấu ? và ! tặng thêm 1–3 đèn. Bấm từng hình để đặt, START để quay.</p>
+      <p class="note">Sau ván, chạm từng đèn để xem thưởng. Nếu nhiều đèn cùng cửa sáng, cộng các khoản thưởng rồi trừ vốn một lần. Xem lại đèn không đặt thêm phỉnh.</p>
       <p class="note">Nếu có lãi, chọn PAY để giữ hoặc đoán một lần. SMALL là 1–6, BIG là 8–13. Đúng gấp đôi lãi, sai hoặc ra 7 mất lãi. Chơi tiếp sẽ giữ lãi.</p>
       <details class="bass-odds"><summary>Máy chọn ô dừng thế nào?</summary>
         <p class="note">Xác suất dừng ở từng ô bằng trọng số của ô chia cho ${money(total)}. Mỗi ô ? và ! có trọng số ${ring.find((t) => t.bonus).weight}. Cửa bạn đặt không ảnh hưởng đến kết quả.</p>
@@ -156,19 +166,63 @@ const bassMachine = (() => {
     renderHeader();
     refresh(true);
   }
+  // A symbol can pay on several physical lamps. Each lamp shows its own
+  // award before the optional guess. The meters show the settled ticket.
+  function lightDetails(i) {
+    const tile = ring[i];
+    const order = game.dice.indexOf(i) + 1;
+    const title = tile.bonus || spots[tile.id].name + ' ×' + tile.pay;
+    if (tile.bonus) {
+      const detail = order ? 'Tặng ' + (game.dice.length - 1) + ' đèn' : 'Không sáng';
+      return { order, title, detail };
+    }
+    const amount = (game.bets[0]?.[tile.id] || 0) * game.stake;
+    let detail;
+    if (!order) detail = 'Không sáng · 0' + unit();
+    else if (!amount) detail = 'Không đặt · 0' + unit();
+    else {
+      const prize = money(amount * tile.pay) + unit();
+      detail = amount >= 1000000 ? 'Nhận ' + prize : money(amount) + ' × ' + tile.pay + ' = ' + prize;
+    }
+    return { order, title, detail };
+  }
+  function canReview() {
+    return game?.id === 'bass' && game.turn === -1 && !main.classList.contains('rolling');
+  }
+  function light(i) {
+    if (!canReview() || !Number.isInteger(i) || !ring[i]) return;
+    const { order, title, detail } = lightDetails(i);
+    for (const el of main.querySelectorAll('.lamp'))
+      el.setAttribute('aria-pressed', String(+el.dataset.i === i));
+    main.querySelector('.light-info').innerHTML =
+      `<b>${order ? 'Đèn ' + order + ' · ' : ''}${title}</b><span>${detail}</span>`;
+  }
+  function meter(name, value) {
+    const el = main.querySelector('.readout.' + name);
+    el.title = money(value) + unit();
+    el.innerHTML = String(value).length > 7
+      ? `<span class="long-value">${money(value)}</span>`
+      : digits(value, 6);
+  }
   function refreshMeters(bet, spent, done, rolling) {
-    const delta = done ? game.delta : 0;
-    const credit = online ? memberAt(0).score : profile.coins;
-    const paid = done && !rolling;
-    const balance = paid ? credit : credit - delta - spent;
-    main.querySelector('.readout.win').innerHTML = digits(paid ? Math.max(0, spent + delta) : 0, 6);
-    main.querySelector('.readout.credit').innerHTML = digits(balance, 6);
+    const paid = done && (!rolling || main.classList.contains('bass-replaying'));
+    meter('wager', spent);
+    meter('win', paid ? spent + game.delta : 0);
+    meter('net', paid ? game.delta : 0);
     const rates = paid ? Cards.bass.rates(game.dice) : [];
-    for (const el of main.querySelectorAll('.counter,.fruit-key,.lamp[data-i]')) {
+    for (const el of main.querySelectorAll('.lamp')) {
+      const i = +el.dataset.i;
+      el.disabled = rolling || (!done && !!game.bets[0]);
+      el.classList.toggle('backed', !!bet[done ? ring[i].id : i]);
+      if (!done || rolling) continue;
+      const { order, title, detail } = lightDetails(i);
+      if (order) el.dataset.stop = order;
+      el.setAttribute('aria-label', (order ? 'Đèn ' + order + ' · ' : '') + title + ' · ' + detail);
+    }
+    for (const el of main.querySelectorAll('.counter,.fruit-key')) {
       const i = +el.dataset.i;
       el.disabled = done || !!game.bets[0];
       el.classList.toggle('backed', !!bet[i]);
-      if (el.matches('.lamp')) continue;
       el.setAttribute('aria-label', spots[i].name + ' · ' + bet[i] + ' phỉnh');
       el.classList.toggle('awarded', rates[i] > 0);
       if (el.matches('.counter')) el.querySelector('.readout').innerHTML = digits(bet[i]);
@@ -210,7 +264,9 @@ const bassMachine = (() => {
     const number = main.querySelector('.guess-led');
     actions.innerHTML = '';
     if (rolling) {
-      status.textContent = 'Đang quay · ' + money(spent) + unit();
+      status.textContent = main.classList.contains('bass-replaying')
+        ? 'Đang xem lại đèn · Giữ nguyên kết quả'
+        : 'Đang quay · ' + money(spent) + unit();
       return;
     }
     if (!done) {
@@ -224,11 +280,17 @@ const bassMachine = (() => {
         : count
           ? money(count) + ' phỉnh · START để ' + (online ? 'chốt' : 'quay')
           : 'Bấm phím trái cây để đặt';
+      if (count) {
+        const balance = online ? memberAt(0).score : profile.coins;
+        status.textContent += ' · Còn ' + money(balance - spent) + unit();
+      }
       if (last && !locked)
         actions.innerHTML = `<button data-do="dice-repeat">Cược lại ${money(diceTable.total(last))}</button>`;
       if(count&&!locked)actions.innerHTML+='<button data-do="dice-preview">Xem phiếu</button>';
       return;
     }
+    const info = main.querySelector('.light-info');
+    if (!info.textContent) info.textContent = 'Chạm đèn để xem thưởng';
     const hits = game.dice.map((i) => ring[i]).filter((t) => !t.bonus);
     label.textContent =
       hits.length === 1 ? spots[hits[0].id].name + ' ×' + hits[0].pay : 'Thưởng ' + hits.length + ' đèn';
@@ -253,37 +315,70 @@ const bassMachine = (() => {
   function mount(players, rolling, refresh, onWin) {
     const done = game.turn === -1;
     main.classList.add('dice-table');
+    main.classList.remove('bass-replaying');
     main.classList.toggle('rolling', rolling);
     main.innerHTML = `${online ? `<div class="dice-players">${players}${done ? '' : '<time class="clock"></time>'}</div>` : ''}
       ${machine()}<div class="bass-footer"><div class="bass-status" aria-live="polite"></div><div class="bass-links"></div></div>`;
     if (online) startClock();
     if (!done) return refresh();
-    const lights = [...main.querySelectorAll('.lamp')];
-    const result = game.dice;
-    const label = main.querySelector('.roll-label');
     const wallet = header.querySelector('.balance b');
-    let stopped = false, revealed = false;
+    if (rolling) {
+      refresh();
+      if (wallet) wallet.textContent = money(profile.coins - game.delta);
+    }
+    playSequence(rolling, () => {
+      if (wallet?.isConnected) wallet.textContent = money(profile.coins);
+      refresh();
+      if (online?.resumed) return;
+      sound(game.delta > 0 ? 'bass-win' : game.delta < 0 ? 'bass-loss' : 'bass-even');
+      if (game.delta > 0) onWin?.();
+    });
+  }
+
+  function replay() {
+    if (!canReview()) return;
+    if (!profile.motion || document.hidden) {
+      const rows = game.dice.map((i) => {
+        const { title, detail } = lightDetails(i);
+        return `<li><b>${title}</b><span>${detail}</span></li>`;
+      });
+      return popup('Thứ tự đèn dừng', `<ol class="bass-stops">${rows.join('')}</ol>
+        <p class="note">Xem lại giữ nguyên kết quả ván này.</p>`);
+    }
+    main.classList.add('bass-replaying');
+    main.classList.add('rolling');
+    for (const el of main.querySelectorAll('.lamp')) {
+      el.classList.remove('lit');
+      el.setAttribute('aria-pressed', 'false');
+    }
+    main.querySelector('.light-info').textContent = '';
+    diceTable.refreshBass();
+    playSequence(true, () => {
+      main.classList.remove('bass-replaying');
+      diceTable.refreshBass();
+    });
+  }
+
+  // Share the captured stops and timing, never the settlement or win callbacks.
+  function playSequence(rolling, finish) {
+    const lights = [...main.querySelectorAll('.lamp')];
+    const result = game.dice.slice();
+    const label = main.querySelector('.roll-label');
+    let stopped = false;
     function stopCircuit() {
       if (stopped) return;
       stopped = true;
       sound('bass-stop');
     }
     function reveal() {
-      if (revealed || !lights[0].isConnected) return;
-      revealed = true;
-      if (!online?.resumed) stopCircuit();
+      if (!lights[0].isConnected) return;
+      if (rolling || !online?.resumed) stopCircuit();
       main.classList.remove('rolling');
       lights.forEach((el, i) => el.classList.toggle('lit', result.includes(i)));
-      if (wallet?.isConnected) wallet.textContent = money(profile.coins);
-      refresh();
-      if (online?.resumed) return;
-      sound(game.delta > 0 ? 'bass-win' : game.delta < 0 ? 'bass-loss' : 'bass-even');
-      if (game.delta > 0) onWin?.();
+      finish();
     }
     if (!rolling) return reveal();
     sound('bass-start');
-    refresh();
-    if (wallet) wallet.textContent = money(profile.coins - game.delta);
     let index = -1,
       step = -1,
       extra = 0;
@@ -291,10 +386,12 @@ const bassMachine = (() => {
     const stop = result[0];
     const steps = 48 + stop;
     const duration = 3400 + stop * 22;
+    const speed = profile.fast ? 1.8 : 1;
     function run(now) {
       if (!lights[0].isConnected) return;
       if (!profile.motion || document.hidden) return reveal();
-      const x = Math.min(1, (now - start) / duration);
+      const elapsedMs = (now - start) * speed;
+      const x = Math.min(1, elapsedMs / duration);
       // Ramp up from rest, run quickly, then linger on the last few clicks.
       const next = Math.min(
         steps,
@@ -310,13 +407,15 @@ const bassMachine = (() => {
       }
       if (x === 1) {
         stopCircuit();
-        if (extra === result.length - 1) return reveal();
-        if (now - start - duration >= extra * 540) {
+        const elapsed = elapsedMs - duration;
+        if (extra < result.length - 1 && elapsed >= (extra + 1) * 430) {
           extra++;
           lights[result[extra]].classList.add('lit');
-          label.textContent = ring[stop].bonus + ' +' + extra;
+          const tile = ring[result[extra]];
+          label.textContent = '+' + extra + ' · ' + spots[tile.id].name + ' ×' + tile.pay;
           sound('bass-extra');
         }
+        if (extra === result.length - 1 && (!extra || elapsed >= extra * 430 + 300)) return reveal();
       }
       requestAnimationFrame(run);
     }
@@ -348,5 +447,5 @@ const bassMachine = (() => {
       el.click();
     }
   });
-  return { mount, update, paytable, guessLine, decide };
+  return { mount, update, paytable, guessLine, decide, light, replay };
 })();

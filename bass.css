@@ -130,11 +130,11 @@ body:has(.room.bass)::before {
 }
 .bass-meters {
   display: flex;
-  width: 69%;
-  height: 86%;
+  width: 89%;
+  height: 81%;
   align-items: center;
   justify-content: space-between;
-  gap: 7%;
+  gap: 2%;
 }
 .red-bezel {
   flex: 1;
@@ -143,16 +143,18 @@ body:has(.room.bass)::before {
   text-align: center;
   display: grid;
   grid-template-rows: 37% 63%;
-  background: linear-gradient(150deg, #ef5341, #b40a20 65%, #800b19);
-  clip-path: polygon(17% 0, 83% 0, 100% 50%, 93% 100%, 7% 100%, 0 50%);
+  background: linear-gradient(150deg, #ba2718, #8e0f1b 65%, #540915);
+  border-radius: 1.1cqw;
+  box-shadow: inset 0 1px #ff8660, inset 0 -1px #45101c;
 }
 .red-bezel b {
+  align-self: center;
   font:
-    900 min(2.6cqw, 2.65cqh)/1.35 Montserrat,
+    900 min(2.75cqw, 2.25cqh)/1 Montserrat,
     sans-serif;
-  letter-spacing: -0.04em;
-  color: #280f16;
-  text-shadow: 0 1px #ff9981;
+  text-transform: uppercase;
+  color: #fff1ca;
+  text-shadow: 0 1px #460512;
 }
 .readout,
 .guess-led {
@@ -165,9 +167,18 @@ body:has(.room.bass)::before {
     inset 0 0 0 1px #8e6262;
 }
 .red-bezel .readout {
-  margin: 0 10%;
+  margin: 0 4% 3%;
   border: 1px solid #21111b;
+  border-radius: 0.5cqw;
   min-height: 0;
+  min-width: 0;
+}
+.red-bezel .long-value {
+  font: 800 min(2.6cqw, 2.6cqh)/1.06 Nunito, sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: #ffcd73;
+  overflow-wrap: anywhere;
+  text-shadow: 0 0 6px #ff2918;
 }
 .segments {
   display: flex;
@@ -334,6 +345,28 @@ body:has(.room.bass)::before {
 .bass:not(.rolling) .lamp.lit {
   animation: lamp-hold 1.1s ease-in-out infinite alternate;
 }
+.bass:not(.rolling) .lamp[data-stop]::after {
+  content: attr(data-stop);
+  position: absolute;
+  inset: 0 auto auto 0;
+  display: grid;
+  place-items: center;
+  width: 1.35em;
+  aspect-ratio: 1;
+  font: 1000 clamp(10px, min(3.2cqw, 2cqh), 18px)/1 Nunito, sans-serif;
+  color: #fff8b0;
+  background: #123b30;
+  border-radius: 0 0 45% 0;
+}
+.bass:not(.rolling) .edge-1[data-stop]::after {
+  inset: 0 0 auto auto;
+  border-radius: 0 0 0 45%;
+}
+.bass .lamp[aria-pressed='true'] {
+  outline: 3px solid #00e0ff;
+  outline-offset: -3px;
+  z-index: 3;
+}
 @keyframes lamp-hold {
   to {
     filter: brightness(1.14);
@@ -411,16 +444,78 @@ body:has(.room.bass)::before {
   text-align: center;
   white-space: nowrap;
 }
-.guess-led {
+.light-info,
+.bass-review {
   position: absolute;
-  top: 61%;
-  height: 21%;
-  width: 23%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font: 900 clamp(10px, min(3.4cqw, 2.65cqh), 22px)/1.15 Nunito, sans-serif;
+}
+.light-info {
+  top: 51%;
+  transform: translateY(-50%);
+  flex-direction: column;
+  gap: 0.12em;
+  max-width: 93%;
+  padding: 0.3em 0.68em;
+  overflow-wrap: anywhere;
+  color: #fff;
+  background: #07123bea;
+  border: 1px solid #88cbffab;
+  border-radius: 0.65em;
+  box-shadow: 0 3px 8px #04022577;
+}
+.light-info:has(b) {
+  top: 40%;
+}
+.light-info b {
+  color: #ffec80;
+  font-size: 1.15em;
+}
+.bass-review {
+  top: 62%;
+  height: 20%;
+  width: 93%;
+  gap: 5%;
+}
+.bass-review button {
+  min-height: min(34px, 100%);
+  height: 85%;
+  padding-inline: 0.8em;
+  white-space: nowrap;
+  gap: 0.35em;
+  border: 1px solid #94f6ff;
+  border-radius: 2em;
+  background: linear-gradient(#104d8b, #082855);
+  box-shadow: 0 2px 0 #041125, inset 0 1px 3px #8cdcff4f;
+}
+.bass-review svg {
+  width: 1.06em;
+}
+.guess-led {
+  height: 100%;
+  width: 24%;
   border: 2px solid #feb646;
   border-radius: 5px;
 }
+.rolling .bass-review,
+.light-info:empty,
 .guess-led:empty {
   display: none;
+}
+.bass-stops {
+  padding-left: 1.65em;
+  color: #ffdb81;
+}
+.bass-stops li {
+  padding: 0.6em 0;
+  border-bottom: 1px solid #bfdfff33;
+}
+.bass-stops span {
+  display: block;
+  color: #fff;
 }
 
 .bass-counters {
@@ -658,6 +753,7 @@ body:has(.room.bass)::before {
   line-height: 1.25;
 }
 .bass-footer {
+  position: relative;
   margin-top: 3px;
   min-height: 40px;
   padding-inline: 5px;
@@ -721,7 +817,7 @@ body:has(.room.bass)::before {
     margin-inline: 2.3cqw;
   }
   .bass-meters {
-    width: 82%;
+    width: 90%;
   }
   .machine {
     width: 92%;
@@ -773,7 +869,7 @@ body:has(.room.bass)::before {
     width: min(92%, 73cqh);
   }
   .room.bass .bass-meters {
-    width: 80%;
+    width: 96%;
   }
   .bass-counters {
     width: 92%;
@@ -807,9 +903,19 @@ body:has(.room.bass)::before {
   .marquee .roll-label {
     font-size: clamp(9px, 3.7cqh, 15px);
   }
+  .light-info,
+  .bass-review {
+    font-size: clamp(9px, 3.7cqh, 14px);
+  }
+  .bass-review button {
+    padding-inline: 0.55em;
+  }
+  .bass-review:has(.guess-led:not(:empty)) svg {
+    display: none;
+  }
   .counter b,
   .red-bezel b {
-    font-size: 3cqh;
+    font-size: max(8px, 3cqh);
   }
 }
 .bass:not(.rolling) .machine:not(:has(.lit, .backed)) .bulb {

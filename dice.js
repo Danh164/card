@@ -11,6 +11,7 @@ const diceTable = (() => {
     [0, -90],
     [0, 180],
   ];
+  const crab = typeof crabTable === 'undefined' ? null : crabTable;
   let picks = [];
   let pickCount = 0;
   let roomBet;
@@ -25,7 +26,10 @@ const diceTable = (() => {
   // allocate an array with one entry per chip.
   function draft() {
     const bet = spots().map(() => 0);
-    for (const { i, n } of picks) bet[i] += n;
+    for (const { i, n, from } of picks) {
+      bet[i] += n;
+      if (from != null) bet[from] -= n;
+    }
     return bet;
   }
   function clearPicks() {
@@ -33,12 +37,14 @@ const diceTable = (() => {
     pickCount = 0;
   }
   function addPick(i, n = 1) {
-    if (picks.at(-1)?.i === i) picks.at(-1).n += n;
+    if (picks.at(-1)?.i === i && picks.at(-1).from == null) picks.at(-1).n += n;
     else picks.push({ i, n });
     pickCount += n;
   }
   function undoPick() {
     if (!pickCount) return;
+    // A transfer is one reversible action and adds no chips to the ticket.
+    if (picks.at(-1).from != null) return picks.pop();
     if (--picks.at(-1).n === 0) picks.pop();
     pickCount--;
   }
@@ -100,7 +106,7 @@ const diceTable = (() => {
     const sides = faces
       .map(([rx, ry], i) => {
         const art =
-          game.id === 'baucua'
+          game?.id === 'baucua'
             ? symbol(i)
             : pips[i + 1]
                 .map((p) => `<i style="grid-column:${1 + (p % 3)};grid-row:${1 + Math.floor(p / 3)}"></i>`)
@@ -181,7 +187,9 @@ const diceTable = (() => {
     const done = game.turn < 0;
     const locked = game.bets[0] !== null;
     const bet = game.bets[0] || (done ? [] : draft());
-    const rates = done && Cards.betRates(id, game.dice);
+    const showHits = done && (id !== 'taixiu' || !main.classList.contains('rolling'));
+    const report = showHits && id === 'taixiu' ? TaiXiu.results(game.dice) : null;
+    const rates = report?.rates ?? (showHits && Cards.betRates(id, game.dice));
     const grid = main.querySelector('.bet-grid');
     if (id === 'duangua') arcade.markBets(main, bet, group, locked || done);
     const groups =
@@ -194,6 +202,11 @@ const diceTable = (() => {
       main.querySelector('.bet-groups').innerHTML = groups
         .map((label, k) => {
           const n = spots().reduce((sum, s, j) => sum + ((s.group || 0) === k ? bet[j] || 0 : 0), 0);
+          if (report) {
+            const hits = report.groups[k].length;
+            return `<button data-do="dice-group" data-i="${k}" aria-pressed="${group === k}"
+              title="${hits} cửa trúng · ${n} phỉnh đã đặt" aria-label="${label} · ${hits} cửa trúng · ${n} phỉnh đã đặt">${label}<span class="tx-total">${hits}</span></button>`;
+          }
           return `<button data-do="dice-group" data-i="${k}" aria-pressed="${group === k}">${label}${n ? `<i>${n}</i>` : ''}</button>`;
         })
         .join('');
@@ -202,9 +215,10 @@ const diceTable = (() => {
     grid.innerHTML = spots()
       .map((s, i) => {
         if ((s.group || 0) !== group) return '';
-        const won = done && rates[i] > 0;
+        const won = showHits && rates[i] > 0;
         const label =
-          spotName(s) + (s.rate ? ' · Lãi ×' + s.rate : '') + (bet[i] ? ' · Đặt ' + amount(bet[i]) : '');
+          spotName(s) + (s.rate ? ' · Lãi ×' + s.rate : '') + (bet[i] ? ' · Đặt ' + amount(bet[i]) : '') +
+          (won ? ' · Trúng ×' + rates[i] : '');
         return `<button class="bet-tile ${won ? 'hit' : ''} ${bet[i] ? 'placed' : ''}" data-do="dice-pick" data-i="${i}" aria-pressed="${!!bet[i]}" aria-label="${label}" title="${label}" ${done || locked ? 'disabled' : ''}>
         ${wager(s, i)}
         ${bet[i] ? `<span class="bet-chip">${money(bet[i] * game.stake)}</span>` : ''}
@@ -212,6 +226,14 @@ const diceTable = (() => {
       </button>`;
       })
       .join('');
+    if (id === 'baucua') crab?.board(main, bet, !locked && !done, (from, to) => {
+      if (game?.id !== 'baucua' || game.turn < 0 || game.bets[0]) return;
+      if (crab.move(picks, draft(), from, to)) {
+        sound('chips');
+        panel();
+      }
+    }, () => click('dice-roll'));
+    if (report) TaiXiu.connect(main, report, group);
   }
   function refreshBass(guess = false) {
     const bet = game.bets[0] || (game.turn < 0 ? spots().map(() => 0) : draft());
@@ -274,7 +296,7 @@ const diceTable = (() => {
         (pickCount?button('dice-preview','Xem phiếu','secondary'):'') + repeatButton() +
         button(
           'dice-roll',
-          online ? 'Chốt cược' : game.id === 'duangua' ? 'Đua ngay' : 'Lắc ngay',
+          online ? 'Chốt cược' : game.id === 'duangua' ? 'Đua ngay' : game.id === 'baucua' ? 'Mở bát' : 'Lắc ngay',
           'gold',
           !pickCount
         );
@@ -318,7 +340,9 @@ const diceTable = (() => {
     const running = { duangua: 'Đang đua…' };
     main.classList.add('dice-table');
     main.classList.toggle('rolling', rolling);
-    const diceMeta = id === 'duangua' ? '' : `<div class="dice-meta"><span>Mỗi phỉnh <b>${amount(1)}</b></span><span class="dice-count">0 phỉnh</span><strong class="dice-spent">${amount(0)}</strong></div>`;
+    const lab = id === 'taixiu' && (!online || done)
+      ? '<button type="button" data-do="dice-try" class="tx-open" aria-haspopup="dialog">Bàn thử</button>' : '';
+    const diceMeta = id === 'duangua' ? '' : `<div class="dice-meta"><span>Mỗi phỉnh <b>${amount(1)}</b></span><span class="dice-count">0 phỉnh</span><strong class="dice-spent">${amount(0)}</strong>${lab}</div>`;
     main.innerHTML = `<section class="felt" aria-label="Bàn ${games[id][0]}">
       <div class="rail" aria-hidden="true"></div><div class="cloth" aria-hidden="true"></div>
       ${online ? `<div class="dice-players">${players}${done ? '' : '<time class="clock"></time>'}</div>` : ''}
@@ -331,12 +355,18 @@ const diceTable = (() => {
     if (online) startClock();
     if (!done) return;
     const arena = main.querySelector('.felt');
-    const duration = rolling ? (id === 'duangua' ? 7600 : 1050) : 0;
+    const duration = !rolling ? 0
+      : id === 'duangua' ? (profile.fast ? 4100 : 7600)
+      : id === 'baucua' ? (profile.fast ? 950 : 1650)
+      : profile.fast ? 620 : 1050;
+    let walletMask;
     function reveal() {
-      if (!arena.isConnected) return;
+      if (!arena.isConnected || arena.classList.contains('dice-revealed')) return;
+      walletMask?.cancel();
       main.classList.remove('rolling');
       main.querySelector('.roll-label').textContent = outcome();
       arena.classList.add('dice-revealed');
+      if (id === 'taixiu' && rolling) choices();
       if (online?.resumed) return;
       if (id === 'taixiu' || id === 'baucua') sound('table-tick');
       sound(id === 'duangua' ? (game.delta > 0 ? 'horse-win' : game.delta < 0 ? 'horse-loss' : 'horse-even') : (game.delta > 0 ? 'win' : game.delta < 0 ? 'lose' : 'tap'));
@@ -349,7 +379,7 @@ const diceTable = (() => {
       const wallet = header.querySelector('.balance b');
       if (wallet && game.delta) {
         wallet.dataset.previous = money(profile.coins - game.delta);
-        wallet.animate?.(
+        walletMask = wallet.animate?.(
           [
             { color: 'transparent', '--prior': '1' },
             { color: 'transparent', '--prior': '1' },
@@ -358,23 +388,34 @@ const diceTable = (() => {
         );
       }
     }
+    if (id === 'baucua' && crab) return crab.reveal(main, game.dice, rolling, reveal, duration);
     if (id === 'duangua') arcade.animate(arena, game.dice, duration, reveal);
     else if (rolling) {
+      if (profile.fast) arena.classList.add('tx-fast');
       sound('roll');
       setTimeout(reveal, duration);
     } else reveal();
   }
   function click(action, i, anchor) {
+    if (action === 'dice-try' && (!game || (game.id === 'taixiu' && (!online || game.turn < 0)))) {
+      if (!main.classList.contains('rolling')) TaiXiu.open(cube);
+      return;
+    }
     if (!game || !Cards.isBetting(game.id)) return;
+    if (game.id === 'duangua' && arcade.click(action, i, anchor)) return;
     if (main.classList.contains('rolling')) return;
     if (action === 'dice-group') {
       group = i;
+      const refocus = anchor && document.activeElement === anchor;
       choices();
+      if (refocus) main.querySelector('.bet-groups [aria-pressed=true]')?.focus({preventScroll:true});
       sound(game.id === 'duangua' ? 'horse-key' : 'tap');
       return;
     }
     if (game.id === 'bass') {
       sound('bass-key');
+      if (action === 'dice-light') return bassMachine.light(i);
+      if (action === 'dice-replay') return bassMachine.replay();
       if (action === 'dice-table') return bassMachine.paytable(anchor);
       if (action === 'dice-choice') return bassMachine.decide(anchor.dataset.side, refreshBass);
     }

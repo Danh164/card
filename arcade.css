@@ -528,32 +528,34 @@
   font-size: 0.96em;
   height: 1.55em;
 }
-.rolling .lane:not(.arrived) :is(.leg, .shin, .stride, .jockey) {
+.race-screen:is([data-stage="running"], [data-stage="replay"]) .lane:not(.arrived) :is(.leg, .shin, .stride, .jockey) {
   animation: stride 0.4s ease-in-out infinite;
-  animation-delay: var(--phase);
+  /* Sample the same pose at the same race time, including in slow motion. */
+  animation-play-state: paused;
+  animation-delay: calc(var(--phase) + var(--race-time));
 }
-.rolling .lane:not(.arrived) .jockey {
+.race-screen:is([data-stage="running"], [data-stage="replay"]) .lane:not(.arrived) .jockey {
   animation-name: ride;
 }
-.rolling .lane:not(.arrived) .leg {
+.race-screen:is([data-stage="running"], [data-stage="replay"]) .lane:not(.arrived) .leg {
   animation-name: gallop;
   transform-origin: 0 0;
 }
-.rolling .lane:not(.arrived) .shin {
+.race-screen:is([data-stage="running"], [data-stage="replay"]) .lane:not(.arrived) .shin {
   animation-name: flex-shin;
   transform-origin: 0 17px;
 }
-.rolling .lane:not(.arrived) .hind,
-.rolling .lane:not(.arrived) .hind .shin {
-  animation-delay: calc(var(--phase) - 0.2s);
+.race-screen:is([data-stage="running"], [data-stage="replay"]) .lane:not(.arrived) .hind,
+.race-screen:is([data-stage="running"], [data-stage="replay"]) .lane:not(.arrived) .hind .shin {
+  animation-delay: calc(var(--phase) + var(--race-time) - 0.2s);
 }
-.rolling .lane:not(.arrived) .fore.far,
-.rolling .lane:not(.arrived) .fore.far .shin {
-  animation-delay: calc(var(--phase) - 0.06s);
+.race-screen:is([data-stage="running"], [data-stage="replay"]) .lane:not(.arrived) .fore.far,
+.race-screen:is([data-stage="running"], [data-stage="replay"]) .lane:not(.arrived) .fore.far .shin {
+  animation-delay: calc(var(--phase) + var(--race-time) - 0.06s);
 }
-.rolling .lane:not(.arrived) .hind.far,
-.rolling .lane:not(.arrived) .hind.far .shin {
-  animation-delay: calc(var(--phase) - 0.26s);
+.race-screen:is([data-stage="running"], [data-stage="replay"]) .lane:not(.arrived) .hind.far,
+.race-screen:is([data-stage="running"], [data-stage="replay"]) .lane:not(.arrived) .hind.far .shin {
+  animation-delay: calc(var(--phase) + var(--race-time) - 0.26s);
 }
 @keyframes stride {
   0%,
@@ -719,7 +721,7 @@
 .lane.backed:not(.champion) {
   background: #fff78c38;
 }
-.rolling .lane:not(.arrived) .pace:before {
+.race-screen:is([data-stage="running"], [data-stage="replay"]) .lane:not(.arrived) .pace:before {
   content: '';
   position: absolute;
   right: calc(100% + 9cqh);
@@ -728,7 +730,7 @@
   height: 42%;
   border-radius: 50%;
   background: radial-gradient(ellipse at 73% 73%, #fff8bc88, transparent 68%);
-  animation: trail 0.18s infinite alternate;
+  animation: trail 0.18s var(--race-time) infinite alternate paused;
 }
 @keyframes trail {
   to {
@@ -845,9 +847,10 @@
 }
 .race-monitor {
   flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+  display: grid;
+  grid-template-columns: minmax(0,1fr) max(150px,20%);
+  grid-template-rows: auto minmax(0,1fr) auto;
+  gap: 4px clamp(4px,1.2cqw,12px);
   min-height: 0;
   padding: clamp(3px, .8cqh, 7px);
   border-radius: 7px;
@@ -879,7 +882,10 @@
 }
 .race-percent { min-width: 4ch; text-align: right; }
 .room.duangua .track {
-  flex: 1;
+  --flag-size: clamp(15px,4.7cqh,30px);
+  --stripe-size: clamp(6px,1.6cqh,12px);
+  --finish: max(9%,calc(var(--flag-size) + 1.5 * var(--stripe-size) + 2%));
+  --zoom: 1;
   height: auto;
   min-height: 0;
   border: 2px solid #7c6b3a;
@@ -889,8 +895,12 @@
 }
 .room.duangua .track:before {
   z-index: 0;
-  right: 10%;
-  opacity: .85;
+  left: calc(100% - var(--finish));
+  right: auto;
+  width: var(--stripe-size);
+  opacity: .92;
+  transform-origin: left;
+  transform: scaleX(min(var(--zoom),1.5));
 }
 .room.duangua .track:after {
   content: '';
@@ -907,9 +917,62 @@
 .room.duangua .lane:nth-child(even) { background-color: #6b401e44; }
 .room.duangua .lane.backed { background-color: #f4d56345; }
 .room.duangua .lane.champion { background: linear-gradient(90deg,#ffeb8e44,#ffe282aa); }
-.room.duangua .course { right: 10%; left: calc(4% + clamp(19px,5cqh,33px) + 10cqh); }
-.room.duangua .lane .bib,.room.duangua .rank-flag { z-index: 2; height: clamp(15px,4.7cqh,30px); font-size: clamp(10px,3.2cqh,18px); }
-.room.duangua .runner { max-width: 19vw; }
+.room.duangua .course { right: var(--finish); left: calc(4% + clamp(19px,5cqh,33px) + 10cqh); }
+.room.duangua .lane .bib,.room.duangua .rank-flag { z-index: 2; height: min(var(--flag-size),90%); font-size: clamp(10px,3.2cqh,18px); line-height: 1; }
+.room.duangua .runner {
+  right: calc(100% - 2px);
+  max-width: 19vw;
+  transform-origin: right center;
+  transform: scale(calc(.9 + (var(--zoom) - 1) * .14));
+}
+.room.duangua .silk-marker { display: none; }
+.room.duangua .lane.pinned {
+  box-shadow: inset 0 0 0 2px #79ffef, inset 0 0 14px #025e58;
+  background-image: linear-gradient(90deg, color-mix(in srgb, var(--silk) 64%, transparent), #04383378 48%, #02353260);
+}
+.room.duangua .lane.pinned .silk-marker { display: block; }
+.room.duangua .lane.pinned .runner { filter: drop-shadow(0 0 2px #e6fffd); }
+.race-rank-title {
+  color: #ffda89;
+  font: 900 clamp(10px,2.1cqh,13px)/1.1 Nunito,sans-serif;
+  text-align: center;
+  align-self: center;
+}
+.race-info { white-space: nowrap; }
+.race-follow { font-family: Nunito,sans-serif; }
+.race-standings {
+  display: grid;
+  grid-template-rows: repeat(6,minmax(0,1fr));
+  gap: 2px;
+}
+.race-entry {
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1.1em auto minmax(0,1fr) 1.15em;
+  gap: .4em;
+  padding: 0 .45em;
+  background: linear-gradient(100deg,#213e37,#16332a);
+  border: 1px solid #325347;
+  border-radius: 4px;
+  color: #e4ffec;
+  font: 900 clamp(11px,min(1.65vw,2.65cqh),16px)/1 Nunito,sans-serif;
+  white-space: nowrap;
+}
+.race-entry b { color: #add6bb; font-variant-numeric: tabular-nums; }
+.race-entry[data-rank="1"] b { color: #ffda71; }
+.race-entry .bib { height: min(1.6em,90%); font-size: 1em; }
+.race-entry > span:last-of-type { text-align: left; }
+.race-entry svg, .race-tip svg { width: 1.15em; height: 1.15em; color: #b6dec9; }
+.race-entry:hover { border-color: #a0efce; }
+.race-entry[aria-pressed="true"] {
+  border-color: #79ffef;
+  box-shadow: inset 3px 0 var(--silk);
+  background: #005651;
+  color: white;
+}
+.race-entry[aria-pressed="true"] svg { color: #7effed; fill: currentColor; }
+.race-entry:focus-visible, .race-podium button:focus-visible { outline-offset: -2px; }
 .race-countdown {
   position: absolute;
   inset: 0;
@@ -923,10 +986,29 @@
   pointer-events: none;
 }
 .race-screen[data-stage="countdown"] .race-countdown { display: grid; }
-.race-screen[data-stage="countdown"] .lane :is(.leg,.shin,.stride,.jockey),.race-screen[data-stage="countdown"] .pace:before { animation-play-state: paused; }
-.race-screen[data-stage="countdown"] .pace:before { display: none; }
-.race-podium { justify-content: flex-end; min-height: clamp(16px,3.7cqh,24px); }
-.race-podium > span:first-child { margin-right: auto; }
+.race-podium { grid-column: 1/-1; min-height: clamp(24px,5cqh,34px); }
+.race-tip, .race-podium button {
+  display: none;
+  align-items: center;
+  margin-left: auto;
+  gap: .35em;
+  font: 900 clamp(11px,2.4cqh,15px)/1.1 Nunito,sans-serif;
+}
+.race-photo, body.still .race-slow { display: none; }
+body.still .race-photo { display: inline; }
+.race-podium button {
+  height: 100%;
+  padding: 0 .95em;
+  background: linear-gradient(#fff1b8,#f3b04f);
+  color: #552913;
+  border-radius: 4px;
+  box-shadow: inset 0 -2px #b66528;
+}
+.race-screen[data-stage="ready"] .race-tip,
+.race-screen[data-stage="finished"] [data-do="dice-replay"],
+.race-screen:is([data-stage="running"],[data-stage="countdown"],[data-stage="replay"]) [data-do="dice-skip"] {
+  display: inline-flex;
+}
 .podium-place { display: inline-flex; align-items: center; gap: 4px; min-width: 31px; }
 .podium-place > b { color: #ffda89; }
 .podium-horse { color: #a6b7ab; display: grid; place-items: center; min-width: 16px; }
@@ -960,6 +1042,15 @@
 .room.duangua .bet-tile b { min-width: 0; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .room.duangua .bet-tile:active:not(:disabled) { transform: translateY(2px); }
 .room.duangua.rolling .bottom-panel .message,.room.duangua.rolling .bottom-panel .actions { visibility: hidden; }
+@media (max-width: 690px), (min-width: 541px) and (max-height: 540px) {
+  .race-monitor { grid-template-columns: minmax(0,1fr) clamp(60px,18vw,84px); gap: 3px 4px; }
+  .race-entry { grid-template-columns: 1em auto 1.1em; justify-content: space-evenly; gap: 1px; padding: 0 2px; }
+  .race-entry > span:last-of-type { display: none; }
+  .race-info { font-size: clamp(10px,2.65vw,12px); gap: 4px; }
+  .race-podium { gap: 4px; }
+  .race-podium button { padding-inline: .65em; font-size: 11px; }
+  .podium-place { min-width: 26px; gap: 2px; }
+}
 @media (max-width: 540px) {
   .room.duangua .felt { width: 96%; border-radius: 12px; padding: 7px; }
   .room.duangua .race-marquee { gap: 4px; padding-inline: 5px; }
@@ -980,7 +1071,35 @@
   .room.duangua .bet-tile { flex-direction: row; font-size: clamp(10px,1.55vw,14px); }
   .room.duangua .race-screen .course { left: 23cqh; }
 }
+@media (max-height: 620px), (max-width: 370px) {
+  .race-screen { padding: 3px; gap: 2px; }
+  .race-monitor { padding: 2px; row-gap: 2px; }
+  .race-marquee { min-height: 19px; padding-block: 0; }
+  .race-stage { padding: 1px 3px; }
+  .race-entry { font-size: 10px; }
+  .race-standings { gap: 1px; }
+  .race-info, .race-rank-title { font-size: 10px; }
+}
+@media (min-width: 541px) and (max-height: 400px) {
+  .race-marquee { display: none; }
+  .room.duangua .race-screen .course { left: 28cqh; }
+}
+@media (min-width: 541px) and (max-width: 655px) and (max-height: 540px) {
+  .race-monitor { grid-template-columns: minmax(0,1fr) 59px; }
+  .race-progress { display: none; }
+  .race-percent { margin-left: auto; }
+}
+@media (max-height: 365px), (max-width: 540px) and (max-height: 520px) {
+  .room.duangua .lane .bib, .room.duangua .rank-flag, .race-entry .bib {
+    font-size: 9px;
+    height: min(90%,14px);
+    border-width: 1px;
+  }
+  .race-entry { grid-template-rows: minmax(0,1fr); }
+}
 @media (prefers-reduced-motion: reduce) {
-  .room.duangua .pace:before { animation: none !important; }
+  .race-slow { display: none; }
+  .race-photo { display: inline; }
+  .room.duangua .pace:before, .room.duangua .lane :is(.leg,.shin,.stride,.jockey) { animation: none !important; }
 }
 .room.duangua.rolling .bet-tile .multiplier { visibility: hidden; }
