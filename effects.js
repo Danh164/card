@@ -76,6 +76,7 @@ const tableFX = (() => {
     const table = main.querySelector('.felt');
     const bounds = table.getBoundingClientRect();
     const at = (el) => measure(el, bounds);
+    const pot = table.querySelector('.pot[data-round]');
     const seats = [...table.querySelectorAll('.seat')].map((el) => [el.dataset.seat, at(el)]);
     const slots = new Map(),
       faces = new Map(),
@@ -101,6 +102,12 @@ const tableFX = (() => {
       seats: new Map(seats),
       shoe: at(table.querySelector('.shoe')),
       bank: at(table.querySelector('.bank')),
+      // The room referee may deliver the closing call and the next street together.
+      street: Number(pot?.dataset.round),
+      done: pot?.dataset.done === 'true',
+      potCenter: pot && at(pot.querySelector('.stake')),
+      committed: pot && new Map([...table.querySelectorAll('[data-committed]')]
+        .map(el => [el.dataset.committed,at(el)])),
       pot: Number(table.querySelector('.stake')?.dataset.amount),
       active: table.querySelector('.seat.current')?.dataset.seat,
     };
@@ -341,10 +348,24 @@ const tableFX = (() => {
       }
     }
     if (played) cue('card', 115);
-    if (game.id === 'poker' && now.pot > before.pot) {
-      chips(before.seats.get(before.active), now.bank, 0, 3);
-      cue('chips', 155);
-      duration = Math.max(325, duration);
+    if (game.id === 'poker' && before.committed && !before.done) {
+      const added = now.pot > before.pot;
+      if (now.street > before.street || now.done) {
+        const contributions = before.committed;
+        if (added && !contributions.has(before.active))
+          contributions.set(before.active, before.seats.get(before.active));
+        let delay = 0;
+        for (const from of contributions.values()) {
+          chips(from, now.potCenter, delay, 3);
+          duration = Math.max(duration, delay + 530);
+          delay += 54;
+        }
+        if (delay) cue('chips', 210);
+      } else if (added) {
+        chips(before.seats.get(before.active), now.committed.get(before.active) || now.potCenter, 0, 3);
+        cue('chips', 155);
+        duration = Math.max(530, duration);
+      }
     }
     if (!duration && game.turn !== -1) cue('tap');
     return duration;
@@ -402,7 +423,7 @@ const tableFX = (() => {
     for (const winner of winners) {
       const seat = now.seats.get(String(winner));
       if (!seat) continue;
-      chips(now.bank, seat, delay, winner === 0 ? 7 : 4);
+      chips(now.potCenter || now.bank, seat, delay, winner === 0 ? 7 : 4);
       animate(seat.el, [{ scale: 1 }, { scale: 1.08, offset: 0.45 }, { scale: 1 }], 435, delay + 280);
     }
     if (won) celebrate(delay * rate);

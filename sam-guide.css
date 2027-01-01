@@ -1,0 +1,130 @@
+/* Read the next active seat and distinguish a risky single from a safe response. */
+.sam-watch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  max-width: 100%;
+  width: min(100%, 330px);
+  padding: 6px 7px 6px 13px;
+  background: linear-gradient(120deg, #4b1b24, #281721);
+  border: 1px solid #ffbe76;
+  border-radius: 16px;
+  box-shadow: 0 5px 14px #24081355;
+  text-align: left;
+}
+.sam-watch.danger { background: linear-gradient(120deg, #8a252b, #43141c); border-color: #ff9276; }
+.sam-watch div { min-width: 0; }
+.sam-watch b, .sam-watch small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 900;
+  font-size: 15px;
+  color: #ffdb8e;
+}
+.sam-watch small { font-size: 12px; color: #fff8e5; font-weight: 750; }
+.sam-watch button {
+  flex-shrink: 0;
+  padding-inline: 13px;
+  min-height: 42px;
+  border-radius: 11px;
+  border: 1px solid #c1ffee;
+  background: linear-gradient(#a6ffe1, #58deba);
+  box-shadow: inset 0 -3px #17a592;
+  color: #063432;
+  font-size: 14px;
+  font-weight: 1000;
+}
+.sam .seat.sam-target {
+  background: linear-gradient(115deg,#5c2123,#301320);
+  border-color: #ffd180;
+  box-shadow: 0 0 0 2px #ff8950, 0 0 18px #ff700661;
+}
+.sam .seat.sam-target small { color: #ffdb8e; font-weight: 950; }
+.sam-route {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  pointer-events: none;
+  stroke: #ffce85;
+  stroke-linecap: round;
+  stroke-dasharray: 5 7;
+  stroke-width: 2.5;
+  fill: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.still) .sam-route path { animation: sam-trace 1.1s linear infinite; }
+}
+@keyframes sam-trace { to { stroke-dashoffset: -24 } }
+.sam .classic-hand .card.sam-highest {
+  background: linear-gradient(155deg,#c5ffee,#fff9e6 75%);
+  box-shadow: 0 0 0 3px #5ef9d4,0 -4px 14px #5ef9d4a8,var(--paper-shadow);
+}
+.sam .classic-hand .card.sam-risk[aria-pressed="true"] {
+  box-shadow: 0 0 0 3px #ff7658, 0 -4px 18px #ff7d5877,var(--paper-shadow);
+}
+.sam .classic-actions .sam-play-risk,
+.sam .classic-actions .sam-pass-risk {
+  color: #ffede2;
+  background: linear-gradient(#873434,#521b29);
+  border: 1px solid #ff9475;
+  box-shadow: 0 3px #300c16;
+  position: relative;
+}
+.sam .classic-hand .card.sam-risk::after,
+.sam .classic-actions :is(.sam-play-risk,.sam-pass-risk)::after {
+  content: '!';
+  position: absolute;
+  top: -9px;
+  left: 1px;
+  width: 17px;
+  text-align: center;
+  font: 1000 13px/17px Nunito, sans-serif;
+  color: #fff;
+  background: #b62320;
+  border: 1px solid #ffcd91;
+  border-radius: 50%;
+  box-shadow: 0 2px 5px #360f2088;
+}
+.sam .classic-actions :is(.sam-play-risk,.sam-pass-risk)::after { left: auto; right: 3px; }
+.sam.classic-around .classic-player-hand:has(.sam-risk) .classic-hand { padding-top: max(24px,calc(var(--cw)*.36)); }
+@media (max-width: 760px) {
+  .sam-watch { padding: 4px 5px 4px 8px; gap: 4px; border-radius: 12px; }
+  .sam-watch b { font-size: 13px; }
+  .sam-watch small { font-size: 11px; }
+  .sam-watch button { padding-inline: 10px; font-size: 13px; }
+  .sam .classic-actions .btn { padding-inline: 6px; font-size: 12px; }
+  .sam .classic-hand .card.sam-risk::after { font-size: 11px; line-height: 14px; width: 14px; }
+}
+@media (max-height: 850px) {
+  .sam.classic-around { padding-block: 5px 12px; gap: 8px; }
+  .sam.classic-around .classic-table-head { padding-bottom: 4px; }
+  .sam.classic-around .classic-panel { margin-top: 6px; }
+  .room.sam.classic-around .felt.classic-felt { padding-block: 14px; row-gap: 7px; }
+  .sam .classic-middle [data-fx-zone="pile"] { --cw: clamp(33px, 6.7svh, 63px); }
+}
+@media (min-width:761px) and (max-height:900px) {
+  .room.sam.classic-around { --rail:10px; gap:11px; padding-top:5px }
+  .room.sam.classic-around .felt.classic-felt { min-height:min(61svh,540px); row-gap:5px; padding-block:12px }
+  .sam .classic-table-head h1 { font-size:21px }
+  .sam.classic-around .classic-seat { --cw:clamp(26px,4.3svh,39px); gap:3px }
+  .sam.classic-around .classic-seat .seat,.sam.classic-around .classic-player .seat { font-size:13px }
+  .sam .classic-player .classic-hand.own { --cw:clamp(52px,9svh,81px) }
+  .sam.classic-around .classic-panel .message { margin-bottom:4px }
+}
+@media (max-width:760px) and (max-height:750px) {
+  .room.sam.classic-around { --rail:7px; --cw:clamp(40px,min(14vw,8svh),57px) }
+  .room.sam.classic-around .felt.classic-felt { min-height:0; row-gap:6px; padding-block:10px }
+  .sam.classic-around .classic-seat .classic-running, .sam.classic-around .classic-seat .classic-hidden { display:none }
+  .sam.classic-around .classic-seat { gap:0 }
+  .sam .classic-table-head h1 { font-size:16px }
+  .sam .classic-table-head .stake { font-size:0; padding:6px }
+  .sam .classic-table-head .stake b,.sam .classic-table-head small { font-size:10px }
+  .sam .classic-table-head { gap:3px; flex-wrap:nowrap }
+  .sam .classic-actions {gap:4px}
+  .sam.classic-around .classic-actions .btn { font-size:11px; padding-inline:3px; min-width:0 }
+}

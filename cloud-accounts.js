@@ -64,6 +64,8 @@ function progressOf(input) {
     if (!Rooms.validGame(id) || !whole(at) || at > 8640000000000000 || !Number.isSafeInteger(delta))
       invalid();
     const entry = { id, at, delta };
+    if ((id === 'xidach' || id === 'poker') && Number.isInteger(item.seats) && item.seats >= 2 && item.seats <= 6)
+      entry.seats = item.seats;
     if (id === 'tienlen' && mode === 'count') entry.mode = mode;
     if(id==='tienlen'&&[item.baseDelta,item.chopDelta,item.rotDelta??0,item.whiteDelta??0].every(Number.isSafeInteger)&&item.baseDelta+item.chopDelta+(item.rotDelta??0)+(item.whiteDelta??0)===delta){
       entry.baseDelta=item.baseDelta;entry.chopDelta=item.chopDelta;entry.rotDelta=item.rotDelta??0;entry.whiteDelta=item.whiteDelta??0;

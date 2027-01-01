@@ -103,6 +103,12 @@ const Cards = (() => {
     get minimum() {
       return this.turn === this.banker ? 15 : 16;
     }
+    // At a practice table seat zero banks. A bot draws just one card per
+    // animation step. Only its own total informs the decision.
+    bot() {
+      if (this.turn <= 0 || this.banker !== 0) return;
+      this.play(points(this.hands[this.turn]).total < 17 ? 'hit' : 'stand');
+    }
     settle(target) {
       const bank = this.banker;
       if (bank == null || this.turn !== bank || target === bank ||
@@ -214,13 +220,13 @@ const Cards = (() => {
   }
 
   // Only the board and the bot's own two cards are known to the simulation.
-  function estimateEquity(own, board) {
+  function estimateEquity(own, board, opponents = 1) {
     const rest = Array.from({ length: 52 }, (_, i) => i).filter(
       (c) => !own.includes(c) && !board.includes(c)
     );
     let score = 0;
     // Once the river is known we can check every possible opposing holding.
-    if (board.length === 5) {
+    if (opponents === 1 && board.length === 5) {
       const holding = evaluate(own.concat(board));
       let pairs = 0;
       for (let i = 0; i < rest.length; i++) {
@@ -231,13 +237,23 @@ const Cards = (() => {
       }
       return (1 + score / pairs) / 2;
     }
-    const samples = 320;
+    // Sample all contenders from the same shuffled unseen deck. A split
+    // counts as its share of the pot, including ties with multiple players.
+    const samples = opponents === 1 ? 320 : 200;
     for (let i = 0; i < samples; i++) {
       shuffle(rest);
-      const runout = board.concat(rest.slice(2, 7 - board.length));
-      score += compare(evaluate(own.concat(runout)), evaluate(rest.slice(0, 2).concat(runout)));
+      const start = 2 * opponents;
+      const runout = board.concat(rest.slice(start, start + 5 - board.length));
+      const mine = evaluate(own.concat(runout));
+      let winners = 1;
+      for (let j = 0; j < start; j += 2) {
+        const cmp = compare(mine, evaluate(runout.concat(rest[j], rest[j + 1])));
+        if (cmp < 0) { winners = 0; break; }
+        if (cmp === 0) winners++;
+      }
+      if (winners) score += 1 / winners;
     }
-    return (1 + score / samples) / 2;
+    return score / samples;
   }
   class Poker {
     constructor(stake, balance, button = 0, deck = shuffle(), count = 2) {
@@ -259,6 +275,11 @@ const Cards = (() => {
       this.last = Array(count).fill('');
       this.last[small] = 'Cược nhỏ';
       this.last[big] = 'Cược lớn';
+      // The public history records only newly contributed chips, never cards.
+      this.log = [
+        { round: 0, seat: small, action: 'small', amount: this.paid[small] },
+        { round: 0, seat: big, action: 'big', amount: this.paid[big] },
+      ];
       this.minRaise = stake;
       this.resetPending();
       this.next(big);
@@ -301,27 +322,32 @@ const Cards = (() => {
       const i = this.turn;
       if (i < 0 || !this.pending.has(i)) return;
       const cost = this.cost;
+      const paidBefore = this.paid[i];
+      let event = action;
       if (action === 'fold') {
         this.out[i] = true;
         this.last[i] = 'Bỏ bài';
-        if (this.out.filter((x) => !x).length === 1) {
-          this.folded = i;
-          return this.finish();
-        }
       } else if (action === 'raise') {
         if (!this.canRaise || !Number.isInteger(amount) || amount < this.minBet || amount > this.maxBet)
           return;
         const previous = Math.max(...this.bets);
         this.minRaise = amount - previous;
         this.paid[i] += amount - this.bets[i];
+        if (!previous) event = 'bet';
         this.last[i] = previous ? 'Tố' : 'Cược';
         this.bets[i] = amount;
         this.resetPending();
       } else if (action === 'call') {
         this.paid[i] += cost;
         this.bets[i] += cost;
+        if (!cost) event = 'check';
         this.last[i] = cost ? 'Theo' : 'Xem';
       } else return;
+      this.log.push({ round: this.round, seat: i, action: event, amount: this.paid[i] - paidBefore });
+      if (action === 'fold' && this.out.filter((x) => !x).length === 1) {
+        this.folded = i;
+        return this.finish();
+      }
       if (this.paid[i] === this.stack) this.last[i] = 'Tất tay';
       this.pending.delete(i);
       this.next(i);
@@ -344,7 +370,7 @@ const Cards = (() => {
         .filter((i) => !this.out[i]);
       this.winners = live;
       if (live.length > 1) {
-        const scores = this.hands.map((hand) => evaluate(hand.concat(this.board)));
+        const scores = this.hands.map((hand, i) => this.out[i] ? null : evaluate(hand.concat(this.board)));
         const best = live.reduce((a, b) => (compare(scores[a], scores[b]) < 0 ? b : a));
         this.winners = live.filter((i) => compare(scores[i], scores[best]) === 0);
       }
@@ -358,21 +384,28 @@ const Cards = (() => {
       this.turn = -1;
     }
     bot() {
-      if (this.turn === 2) return this.advance();
-      if (this.turn !== 1) return;
-      const equity = estimateEquity(this.hands[1], this.board);
+      const count = this.hands.length;
+      if (this.turn === count) return this.advance();
+      if (this.turn <= 0 || !this.pending.has(this.turn)) return;
+      const opponents = this.out.filter((folded) => !folded).length - 1;
+      const equity = estimateEquity(this.hands[this.turn], this.board, opponents);
       const odds = this.cost / (this.pot + this.cost);
       const taste = Math.random();
-      const inPosition = this.button === this.turn;
+      // Last active player clockwise from the dealer acts last after the flop.
+      let last = this.button;
+      while (this.out[last]) last = (last + count - 1) % count;
+      const inPosition = last === this.turn;
       const pressure = this.cost / Math.max(1, this.pot - this.cost);
-      const margin = (this.round === 3 ? 0 : inPosition ? 0.025 : 0.05) + Math.min(0.13, pressure * 0.09);
+      const margin = ((this.round === 3 ? 0 : inPosition ? 0.025 : 0.05) +
+        Math.min(0.13, pressure * 0.09)) / opponents;
       if (this.cost && equity < odds + margin && equity < 0.5) return this.play('fold');
       const bluff = !this.cost && inPosition && equity < 0.35 && this.round > 0;
-      const raise = equity > 0.84 ? 0.86 : equity > 0.65 ? 0.52 : bluff ? 0.14 : 0;
-      if (this.canRaise && taste < raise * (this.cost && equity < 0.84 ? 0.55 : 1)) {
+      const strong = equity > 0.84;
+      const raise = strong ? 0.86 : equity > 0.65 ? 0.52 : bluff ? 0.14 / opponents : 0;
+      if (this.canRaise && taste < raise * (this.cost && !strong ? 0.55 : 1)) {
         const unit = this.stake / 2;
-        const fraction = equity > 0.84 && this.round > 1 ? 0.85 : inPosition ? 0.5 : 0.65;
-        const size = this.bets[0] + Math.ceil(((this.pot + this.cost) * fraction) / unit) * unit;
+        const fraction = strong && this.round > 1 ? 0.85 : inPosition ? 0.5 : 0.65;
+        const size = Math.max(...this.bets) + Math.ceil(((this.pot + this.cost) * fraction) / unit) * unit;
         this.play('raise', Math.min(this.maxBet, Math.max(this.minBet, size)));
       } else this.play('call');
     }
@@ -595,6 +628,7 @@ const Cards = (() => {
       this.owner = null;
       this.chopDeltas=Array(count).fill(0);
       this.chops=[];
+      this.turns=[];
       this.baseDeltas=null;
       this.rotDeltas=Array(count).fill(0);
       this.whiteDeltas=Array(count).fill(0);
@@ -651,15 +685,68 @@ const Cards = (() => {
         danger
       );
     }
+    // A table resumed in the middle of a trick can already have a public lead.
+    get publicTurns() {
+      return this.turns.length || !this.table ? this.turns : [{i:this.owner, cards:this.table.cards}];
+    }
+    // Derive trick boundaries and charges from played cards alone. The replay
+    // never calls play(), advances the clock, or reads an opponent's hand.
+    static review(turns, count, stake) {
+      if (!Array.isArray(turns) || turns.length > 52 * count) return null;
+      const steps = [], passed = new Set(), seen = new Set();
+      const played = Array(count).fill(0);
+      let owner = null, table = null, next = null, round = 0, chops = 0;
+      for (const entry of turns) {
+        if (!entry || !Number.isInteger(entry.i) || entry.i < 0 || entry.i >= count ||
+            (next !== null && next !== entry.i) || !Array.isArray(entry.cards) || entry.cards.length > 13)
+          return null;
+        const {i, cards} = entry;
+        for (const c of cards) {
+          if (!Number.isInteger(c) || c < 0 || c >= 52 || seen.has(c)) return null;
+          seen.add(c);
+        }
+        const move = cards.length ? combination(cards) : null;
+        const step = {i, move, index:steps.length};
+        if (cards.length) {
+          played[i] += cards.length;
+          if (!beats(move, table) || played[i] > 13) return null;
+          if (!table) {
+            round++;
+            step.lead = true;
+          } else {
+            step.from = owner;
+            const award = chopAward(move, table, stake);
+            if (award) step.chop = {...award, index:chops++};
+          }
+          table = move;
+          owner = i;
+        } else {
+          if (!table) return null;
+          passed.add(i);
+        }
+        next = i;
+        do next = (next + 1) % count;
+        while (passed.has(next));
+        if (next === owner) {
+          step.opens = owner;
+          table = null;
+          passed.clear();
+        }
+        step.round = round;
+        steps.push(step);
+      }
+      return {steps, seen, played, next, owner, table, passed, chops};
+    }
     play(cards) {
       const i = this.turn;
       if (i < 0) return;
-      if (!cards.length) {
-        if (!this.table) return;
+      const m = cards.length ? combination(cards) : null;
+      if (cards.length ? !this.legal(m) : !this.table) return;
+      this.turns = this.publicTurns;
+      this.turns.push({i, cards:m ? m.cards.slice() : []});
+      if (!m) {
         this.passed.add(i);
       } else {
-        const m = combination(cards);
-        if (!this.legal(m)) return;
         const chop=chopAward(m,this.table,this.stake);
         if(chop&&this.owner!==null&&this.owner!==i){
           this.chopDeltas[this.owner]-=chop.amount;this.chopDeltas[i]+=chop.amount;

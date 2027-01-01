@@ -77,7 +77,31 @@ const Rooms = ((cards, classic, classicRules) => {
     )
       return false;
     if (id === 'poker') {
-      const bets = (v) => perSeat(v, Number.isInteger);
+      const n = members.length;
+      const bets = (v) => perSeat(v, x => Number.isInteger(x) && x >= 0 && x <= g.stack);
+      function publicLog() {
+        if (g.log === undefined) return true; // A room opened before the journal update.
+        const paid = Array(n).fill(0), bets = Array(n).fill(0), folded = Array(n).fill(false);
+        // One stack covers at most 20 minimum raises, plus checks on each street.
+        if (!Array.isArray(g.log) || g.log.length < 2 || g.log.length > n * 32) return false;
+        const small = n === 2 ? g.button : (g.button + 1) % n;
+        let round = 0;
+        for (const [k, row] of g.log.entries()) {
+          if (!row || !seat(row.seat) || !Number.isInteger(row.round) ||
+              row.round < round || row.round > g.round || !Number.isInteger(row.amount)) return false;
+          const {seat:i, action, amount} = row;
+          if (k < 2) {
+            if (row.round || i !== (small + k) % n || amount !== (k ? stake : stake / 2) ||
+                action !== (k ? 'big' : 'small')) return false;
+          } else if (folded[i] || (!['fold', 'check'].includes(action) ?
+            !['call', 'raise', 'bet'].includes(action) || amount <= 0 : amount !== 0)) return false;
+          folded[i] = action === 'fold';
+          round = row.round;
+          paid[i] += amount;
+          if (round === g.round) bets[i] += amount;
+        }
+        return paid.every((amount,i) => amount === g.paid[i] && bets[i] === g.bets[i] && folded[i] === g.out[i]);
+      }
       return (
         g.stack === stake * 20 &&
         seat(g.button) &&
@@ -87,12 +111,16 @@ const Rooms = ((cards, classic, classicRules) => {
         bets(g.paid) &&
         list(g.board, 5, card) &&
         perSeat(g.out, (x) => typeof x === 'boolean') &&
+        g.hands.every((h,i) => h.length === 2 && (i === 0 ||
+          (g.turn === -1 && !g.out[i] && g.folded === undefined) ? h.every(card) : h.every(c => c === null))) &&
+        publicLog() &&
         (g.turn !== -1 || (list(g.winners, members.length, seat) && g.winners.length > 0)) &&
         perSeat(g.last, (s) => typeof s === 'string' && s.length < 32)
       );
     }
     if (id === 'tienlen') {
       const done=g.turn===-1, exists=!!g.white;
+      if (!done && g.hands.slice(1).some(h => h.some(c => c !== null))) return false;
       const balanced=v=>perSeat(v,Number.isSafeInteger)&&v.reduce((a,b)=>a+b,0)===0;
       const event=c=>c&&seat(c.from)&&seat(c.to)&&c.from!==c.to&&Number.isSafeInteger(c.amount)&&c.amount>0&&c.amount<=stake*3;
       const ledger=(d,events)=>d.every((n,i)=>n===events.reduce((v,c)=>v+(c.to===i?c.amount:c.from===i?-c.amount:0),0));
@@ -102,6 +130,25 @@ const Rooms = ((cards, classic, classicRules) => {
           c.cards.length>0&&new Set(c.cards).size===c.cards.length&&cards.tienRot(c.cards,stake).some(x=>x.label===c.label&&x.amount===c.amount&&x.cards.length===c.cards.length))&&
         ledger(g.chopDeltas,g.chops)&&ledger(g.rotDeltas,g.rots)&&
         (!g.table||(seat(g.owner)&&list(g.table.cards,13,card)&&typeof g.table.name==='string'))))return false;
+      // Legacy hosts send the same ledgers without a per-turn journal.
+      if (g.turns !== undefined) {
+        const review=cards.TienLen.review(g.turns,members.length,stake);
+        if (!review || review.chops !== g.chops.length ||
+            review.passed.size !== g.passed.length || !g.passed.every(i=>review.passed.has(i)) ||
+            g.hands.some((h,i)=>h.length+review.played[i]>13 || h.some(c=>review.seen.has(c)))) return false;
+        if (review.steps.length) {
+          if (exists || g.opening || review.owner !== g.owner || (!done && review.next !== g.turn) ||
+              (done && !review.steps.at(-1).move) || !!review.table !== !!g.table ||
+              (review.table && (review.table.cards.join() !== g.table.cards.join() ||
+                review.table.name !== g.table.name || review.table.high !== g.table.high ||
+                review.table.n !== g.table.n || review.table.bomb !== g.table.bomb))) return false;
+          for (const step of review.steps) if (step.chop) {
+            const paid=g.chops[step.chop.index];
+            if (paid.from!==step.from || paid.to!==step.i || paid.amount!==step.chop.amount ||
+                paid.label!==step.chop.label) return false;
+          }
+        } else if (g.table || (done && !exists)) return false;
+      }
       if(!done)return !exists&&!g.rots.length&&g.rotDeltas.every(n=>n===0)&&g.whiteDeltas.every(n=>n===0)&&g.baseDeltas===null;
       if(!seat(g.owner)||g.hands[g.owner].length!==0||!balanced(g.baseDeltas)||!g.deltas.every((d,i)=>d===g.baseDeltas[i]+g.chopDeltas[i]+g.rotDeltas[i]+g.whiteDeltas[i])||g.delta!==g.deltas[0])return false;
       if(exists){
@@ -167,6 +214,7 @@ const Rooms = ((cards, classic, classicRules) => {
     if (g.id === 'poker') {
       Object.assign(state, {
         button: relative(g.button),
+        log: g.log?.map(({round, seat, action, amount}) => ({round, seat: relative(seat), action, amount})),
         folded: relative(g.folded),
         out,
         winners: g.winners?.map(relative),
@@ -185,6 +233,7 @@ const Rooms = ((cards, classic, classicRules) => {
         opening: g.opening,
         owner: relative(g.owner),
         passed: [...g.passed].map(relative),
+        turns: g.publicTurns.map(({i,cards})=>({i:relative(i),cards:cards.slice()})),
         chopDeltas: rotate(g.chopDeltas),
         baseDeltas: g.baseDeltas&&rotate(g.baseDeltas),
         chops:g.chops.map(c=>({...c,from:relative(c.from),to:relative(c.to)})),

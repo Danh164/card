@@ -250,7 +250,10 @@ const ClassicRoom = ((C,R)=>{
     view(seat,delta){
       const rotate=a=>a.slice(seat).concat(a.slice(0,seat));
       const rel=i=>i==null||i<0?i:(i-seat+this.count)%this.count;
-      const trick=a=>a.map(x=>({...x,i:rel(x.i)}));
+      // Copy only public fields. Discards in rounds one to four stay face-down
+      // even when the remaining hands are shown at settlement.
+      const trick=(plays,round)=>plays.map(({i,c,shown})=>
+        round>=5&&c===null?{i:rel(i),c,shown}:{i:rel(i),c});
       const done=this.turn<0;
       const s={id:this.id,stake:this.stake,turn:rel(this.turn),delta,deltas:rotate(this.deltas),
         hands:rotate(this.hands).map((h,i)=>i===0||done||(this.id==='bala'&&this.revealed[(seat+i)%this.count])?h.slice():h.map(()=>null)),
@@ -260,11 +263,26 @@ const ClassicRoom = ((C,R)=>{
         samBase:rotate(this.samBase),samReport:rotate(this.samReport),samDenDeltas:rotate(this.samDenDeltas),samChopDeltas:rotate(this.samChopDeltas),samRotDeltas:rotate(this.samRotDeltas),
         samChops:this.samChops.map(e=>({...e,from:rel(e.from),to:rel(e.to)})),samRots:this.samRots.map(e=>({...e,from:rel(e.from),to:rel(e.to)}))});
       if(this.id==='bala')Object.assign(s,{revealed:rotate(this.revealed),scores:rotate(this.hands.map((h,i)=>this.revealed[i]?R.baScore(h):null))});
-      if(this.id==='catte')Object.assign(s,{round:this.round,taken:rotate(this.taken),active:this.active.map(rel),lead:this.lead&&{i:rel(this.lead.i),c:this.lead.c},best:this.best&&{i:rel(this.best.i),c:this.best.c},trick:trick(this.trick),history:this.catteHistory.map(x=>({round:x.round,winner:rel(x.winner),plays:trick(x.plays)}))});
+      if(this.id==='catte')Object.assign(s,{round:this.round,taken:rotate(this.taken),active:this.active.map(rel),lead:this.lead&&{i:rel(this.lead.i),c:this.lead.c},best:this.best&&{i:rel(this.best.i),c:this.best.c},trick:trick(this.trick,this.round),history:this.catteHistory.map(x=>({round:x.round,winner:rel(x.winner),plays:trick(x.plays,x.round)}))});
       if(this.id==='maubinh')Object.assign(s,{groups:rotate(this.groups).map((g,i)=>i===0||done?g:null),submitted:rotate(this.groups).map(Boolean),chiDeltas:done?this.chiDeltas.map(rotate):null});
       if(this.id==='phom')Object.assign(s,{phase:this.phase,throws:rotate(this.throws),discard:this.discard,discardOwner:rel(this.discardOwner),discardHistory:rotate(this.phomHistory).map(h=>h.map(e=>({c:e.c,eaten:rel(e.eaten)}))),deckCount:this.deck.length,melds:rotate(this.melds),canEat:this.turn===seat&&this.phase==='draw'&&!!this.eatOptions(seat).length,results:done?rotate(this.active.map(i=>this.phomResult(i))):null});
       return s;
     }
+  }
+  function distinctCards(list){
+    const visible=list.filter(c=>c!==null);
+    return new Set(visible).size===visible.length;
+  }
+  // Seat numbers rotate per recipient, but the published winner order controls
+  // which tied players get the remainder of each losing seat's stake.
+  function validSplit(g,won){
+    const count=g.winners.length;
+    if(!count||new Set(g.winners).size!==count||won.some((win,i)=>win!==g.winners.includes(i))||
+        g.delta!==undefined&&g.delta!==g.deltas[0])return false;
+    const share=Math.floor(g.stake/count), remainder=g.stake%count;
+    return g.deltas.every((d,i)=>d===(won[i]
+      ?(won.length-count)*(share+(g.winners.indexOf(i)<remainder?1:0))
+      :-g.stake));
   }
   // Validate bounded wire fields before rendering. Opponent hidden hands may only contain nulls.
   function valid(g,n){
@@ -277,7 +295,6 @@ const ClassicRoom = ((C,R)=>{
        (!done&&g.hands.slice(1).some((h,i)=>h.some(c=>c!==null)&&!(g.id==='bala'&&g.revealed?.[i+1]===true&&h.every(card))))||!arr(g.deltas,n,int)||!list(g.winners,n,seat)||
        typeof g.notice!=='string'||g.notice.length>100)return false;
     const groups=a=>Array.isArray(a)&&a.length===3&&a.every((h,i)=>arr(h,[3,5,5][i],card));
-    const entry=x=>x&&seat(x.i)&&(card(x.c)||x.c===null);
     if(g.id==='sam'){
       const unique=a=>new Set(a).size===a.length;
       const balanced=a=>arr(a,n,int)&&a.reduce((x,y)=>x+y,0)===0;
@@ -315,10 +332,59 @@ const ClassicRoom = ((C,R)=>{
       const expected=g.hands.flatMap((h,i)=>i===winner?[]:h.filter(c=>C.rank(c)===12).map(c=>i+':'+c)).sort();
       return g.samRots.every(e=>e.to===winner&&g.hands[e.from].includes(e.c))&&JSON.stringify(expected)===JSON.stringify(g.samRots.map(e=>e.from+':'+e.c).sort());
     }
-    if(g.id==='bala')return arr(g.revealed,n,x=>typeof x==='boolean')&&arr(g.scores,n,x=>x===null||int(x)&&x>=0&&x<=10)&&g.revealed.every((r,i)=>r?g.hands[i].every(card)&&g.scores[i]===R.baScore(g.hands[i]):g.scores[i]===null)&&(!done||g.revealed.every(Boolean));
-    const cattePlay=round=>x=>entry(x)&&(x.shown===undefined||
-      (round>=5&&x.c===null&&card(x.shown)));
-    if(g.id==='catte')return int(g.round)&&g.round>=1&&g.round<=6&&arr(g.taken,n,int)&&list(g.active,n,seat)&&(!g.lead||entry(g.lead))&&(!g.best||entry(g.best))&&list(g.trick,n,cattePlay(g.round))&&list(g.history,6,x=>x&&int(x.round)&&x.round>=1&&x.round<=6&&seat(x.winner)&&list(x.plays,n,cattePlay(x.round))&&new Set(x.plays.map(p=>p.i)).size===x.plays.length&&x.plays.some(p=>p.i===x.winner&&card(p.c)))&&g.history.every((x,i)=>x.round===i+1)&&g.taken.every((x,i)=>x===g.history.filter(r=>r.winner===i).length);
+    if(g.id==='bala'){
+      if(!arr(g.revealed,n,x=>typeof x==='boolean')||!arr(g.scores,n,x=>x===null||int(x))||
+          !g.hands.every(h=>h.length===3)||!distinctCards(g.hands.flat()))return false;
+      if(!g.revealed.every((open,i)=>open
+        ?g.hands[i].every(card)&&g.scores[i]===R.baScore(g.hands[i])
+        :g.scores[i]===null))return false;
+      if(!done)return seat(g.turn)&&!g.revealed[g.turn]&&!g.winners.length&&!g.deltas.some(Boolean);
+      const high=Math.max(...g.scores);
+      return g.revealed.every(Boolean)&&validSplit(g,g.scores.map(s=>s===high));
+    }
+    if(g.id==='catte'){
+      if(!int(g.round)||g.round<1||g.round>6||!arr(g.taken,n,int)||
+         !list(g.active,n,seat)||new Set(g.active).size!==g.active.length||
+         !arr(g.history,done?g.round:g.round-1,(r,i)=>r&&r.round===i+1&&seat(r.winner))||
+         !list(g.trick,n,x=>!!x)||!g.active.length||g.trick.length>=g.active.length)return false;
+      const taken=Array(n).fill(0), remaining=Array(n).fill(6), visible=g.hands.flat();
+      let eligible=Array.from({length:n},(_,i)=>i);
+      function checkPlays(plays,round){
+        let best=null;
+        const seen=new Set();
+        for(const p of plays){
+          if(!p||!eligible.includes(p.i)||seen.has(p.i))return false;
+          seen.add(p.i);
+          remaining[p.i]--;
+          if(p.c===null){
+            if(!best||(round<=4?p.shown!==undefined:!card(p.shown)))return false;
+            if(round>=5)visible.push(p.shown);
+          }else{
+            if(!card(p.c)||p.shown!==undefined)return false;
+            if(best&&(p.c%4!==best.c%4||C.value(p.c)<=C.value(best.c)))return false;
+            best=p;
+            visible.push(p.c);
+          }
+        }
+        return best;
+      }
+      for(const r of g.history){
+        if(!arr(r.plays,eligible.length,p=>!!p)||checkPlays(r.plays,r.round)?.i!==r.winner)return false;
+        taken[r.winner]++;
+        if(r.round===4)eligible=eligible.filter(i=>taken[i]>0);
+      }
+      if(eligible.length!==g.active.length||!eligible.every(i=>g.active.includes(i))||
+         !taken.every((x,i)=>x===g.taken[i]))return false;
+      if(done){
+        if(g.trick.length||!(g.round===4&&eligible.length===1||g.round===6&&eligible.length>=2)||
+           !validSplit(g,taken.map((_,i)=>i===g.history.at(-1).winner)))return false;
+      }else if(eligible.length<2||!eligible.includes(g.turn)||g.trick.some(x=>x.i===g.turn)||
+               g.winners.length||g.deltas.some(Boolean))return false;
+      const best=checkPlays(g.trick,g.round);
+      const matches=(a,b)=>b?a?.i===b.i&&a.c===b.c&&a.shown===undefined:a===null;
+      return best!==false&&matches(g.lead,g.trick[0])&&matches(g.best,best)&&distinctCards(visible)&&
+        g.hands.every((h,i)=>h.length===remaining[i]&&(!done||h.every(card)));
+    }
     if(g.id==='maubinh')return arr(g.submitted,n,x=>typeof x==='boolean')&&arr(g.groups,n,x=>x===null||groups(x))&&(!done?g.groups.slice(1).every(x=>x===null)&&g.chiDeltas===null:g.groups.every((x,i)=>groups(x)&&R.binhValid(x)&&x.flat().every(c=>g.hands[i].includes(c)))&&arr(g.chiDeltas,3,x=>arr(x,n,int))&&JSON.stringify(g.chiDeltas)===JSON.stringify(binhChiScores(g.groups,g.stake))&&g.deltas.every((d,i)=>d===g.chiDeltas.reduce((v,x)=>v+x[i],0)));
     const meld=a=>list(a,13,h=>list(h,13,card));
     return ['draw','discard'].includes(g.phase)&&arr(g.throws,n,int)&&arr(g.discardHistory,n,h=>list(h,4,e=>e&&card(e.c)&&(e.eaten===null||seat(e.eaten))))&&g.discardHistory.every((h,i)=>h.length===g.throws[i])&&(g.discard===null?g.discardOwner===null:card(g.discard)&&seat(g.discardOwner))&&int(g.deckCount)&&g.deckCount>=0&&g.deckCount<=52&&arr(g.melds,n,meld)&&typeof g.canEat==='boolean'&&(!done||arr(g.results,n,x=>x&&int(x.points)&&meld(x.groups)&&list(x.deadwood,13,card)));

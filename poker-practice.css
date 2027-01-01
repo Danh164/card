@@ -1,0 +1,84 @@
+/* Keep the dealer and recent contributions visible on every seat. */
+.room.poker .pot { gap: 8px; }
+.room.poker .seat em, .poker-street-log em {
+  display: inline-grid; place-items: center; flex: none;
+  width: 1.6em; height: 1.6em; padding: 0; border-radius: 50%;
+  background: linear-gradient(#fffdf1, #ffd269); color: #432406;
+  font: 1000 11px/1 system-ui; text-shadow: none;
+  border: 1px solid #ffedac; box-shadow: inset 0 0 0 1px #b97729, 0 2px 0 #8c4e18;
+}
+.room.poker .folded .seat:has(em) { opacity: 1; }
+.room.poker .folded .seat :is(.avatar,.seat-name,small) { opacity: .72; }
+.room.poker .opponents .hand-label { text-align: center; }
+.room.poker .poker-won .seat {
+  border-color: #ffdf84; box-shadow: 0 0 10px #ffc75d73;
+}
+.room.poker .poker-won .hand-label small { color: #8ffad7; font-weight: 950; }
+.poker-in::before {
+  content: ''; display: inline-block; width: .72em; height: .72em;
+  vertical-align: -.08em; margin-right: .32em; border-radius: 50%;
+  border: .13em dashed #fff3d9; box-shadow: inset 0 0 0 1px #b52546, 0 1px 1px #161739;
+  background: #fa5862;
+}
+.poker-log-button {
+  display: inline-flex; justify-content: center; align-items: center; gap: 5px;
+  padding: 6px 11px; border-radius: 20px; border: 1px solid #9dbbfb88;
+  background: #172d53; color: #dfedff; font-size: clamp(12px,1.7svh,15px); font-weight: 850;
+}
+.poker-log-button:hover, .poker-log-button:focus-visible { background: #294879; border-color: #bedbff; }
+.poker-street-log {
+  display: grid; gap: 10px; font-size: 14px; font-variant-numeric: tabular-nums;
+}
+.poker-log-total, .poker-street-log :is(summary,li) {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+}
+.poker-log-total { color: #b8d0fa; font-weight: 800; }
+.poker-log-total strong { color: #ffdf92; font-size: 1.35em; }
+.poker-street-log p { color: #c6d6f1; font-size: .93em; line-height: 1.4; margin: 0 0 6px; }
+.poker-street-log details {
+  background: #0b1730a6; border: 1px solid #91b3eb3d; border-radius: 13px; overflow: hidden;
+}
+.poker-street-log details[open] { border-color: #9ec4ff91; }
+.poker-street-log details p { padding: 12px; margin: 0; }
+.poker-street-log summary {
+  cursor: pointer; list-style: none; padding: 10px 12px;
+  background: #30487970; min-height: 49px; color: #d5e9ff;
+}
+.poker-street-log summary::-webkit-details-marker { display: none; }
+.poker-street-log summary::before { content: '›'; font-size: 1.35em; line-height: 1; }
+.poker-street-log [open] summary::before { transform: rotate(90deg); }
+.poker-street-log summary span { display: flex; gap: 3px; flex-wrap: wrap; flex: 1; }
+.poker-street-log summary i {
+  border-radius: 4px; background: #fff9e8; color: #182546; padding: 5px 3px;
+  font-size: .9em; font-weight: 900; font-style: normal; box-shadow: 0 2px #0d1228;
+}
+.poker-street-log i.red { color: #c42a3c; }
+.poker-street-log ol { list-style: none; padding: 4px 0; margin: 0; }
+.poker-street-log li { padding: 8px 13px; line-height: 1.3; }
+.poker-street-log li + li { border-top: 1px solid #d5e1ff14; }
+.poker-street-log .mine { background: #81c4ef17; color: #96e6ff; }
+.poker-street-log li span:first-child { flex: 1; overflow-wrap: anywhere; font-weight: 800; }
+.poker-street-log li span + span { width: 32%; color: #c2cede; }
+.poker-street-log b { color: #ffdf92; min-width: 4em; text-align: right; }
+@media (max-width: 480px) {
+  .poker-street-log { font-size: 12px; }
+  .poker-street-log :is(summary,li) { padding: 8px; gap: 5px; }
+  .poker-street-log summary i { padding: 4px 2px; }
+  .room.poker .opponents .seat em { font-size: 9px; }
+}
+@media (max-height: 680px) {
+  .poker-log-button { padding: 3px 8px; }
+}
+
+@media (max-width: 760px) {
+  .room.poker.crowded .opponents .seat .seat-name {
+    max-width: min(110px, calc(28vw - 36px));
+  }
+  .room.poker.crowded .opponents .seat em {
+    position: absolute; top: -.45em; left: -.3em;
+  }
+}
+@media (max-width: 375px) {
+  .room.poker.crowded .opponents .seat { font-size: 10px; padding-right: 4px; }
+  .room.poker.crowded .opponents .seat .seat-name { max-width: calc(28vw - 31px); }
+}

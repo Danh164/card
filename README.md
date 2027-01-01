@@ -56,8 +56,9 @@ Trong sảnh, chọn trò hoặc nhấn **Chơi lại** bên dưới lời chào
 
 Cả ba trò bài đều có đồng hồ 30 giây mỗi lượt khi chơi với máy hoặc online. Mở cài đặt, xem gợi ý hay xếp bài không đặt lại đồng hồ. Hết giờ, Poker tự xem nếu miễn phí hoặc bỏ bài nếu cần theo. Tiến lên tự bỏ lượt hoặc đánh lá thấp nhất khi mở vòng. Xì dách tự dằn nếu đủ điểm hoặc rút thêm đến khi được dằn, đủ 5 lá hay quắc.
 
-- **Xì dách** đấu với nhà cái. Bạn được dằn từ 16 điểm. Với 2 hoặc 3 lá, Át có thể tính 1, 10 hoặc 11. Từ lá thứ 4, mọi lá Át trên tay đều tính 1, kể cả những lá đã rút trước đó. Quy tắc này áp dụng cho cả người chơi và nhà cái. Nhấn tỷ lệ quắc để xem rủi ro rút lá tiếp theo. Ngay cả khi bạn quắc, nhà cái vẫn rút đến ít nhất 17 điểm hoặc đủ 5 lá rồi mới so. Nếu cả hai cùng quắc thì hòa. Xì dách và Xì bàng được xét ngay sau khi chia.
-- **Poker Texas Hold’em** đấu tay đôi. Bạn có thể xem, theo, tố, tất tay hoặc bỏ bài. Nhấn **Phân tích bài** hoặc **Hòa vốn** để xem phần tổng cược kỳ vọng khi so bài với một tay bài ngẫu nhiên. Máy tính trên 320 lượt chia mô phỏng, hoặc xét mọi cặp bài có thể có của đối thủ khi đã mở đủ 5 lá chung. Khi so bài, năm lá tạo thành bộ thắng sáng lên.
+- **Xì dách** cho chọn từ 1 đến 5 máy. Với 1 máy, bạn đấu với nhà cái. Bạn được dằn từ 16 điểm. Với 2 hoặc 3 lá, Át có thể tính 1, 10 hoặc 11. Từ lá thứ 4, mọi lá Át trên tay đều tính 1, kể cả những lá đã rút trước đó. Quy tắc này áp dụng cho cả người chơi và nhà cái. Nhấn tỷ lệ quắc để xem rủi ro rút lá tiếp theo. Ngay cả khi bạn quắc, nhà cái vẫn rút đến ít nhất 17 điểm hoặc đủ 5 lá rồi mới so. Nếu cả hai cùng quắc thì hòa. Xì dách và Xì bàng được xét ngay sau khi chia.
+  - Với 2–5 máy, bạn làm cái và đi cuối. Chuẩn bị một lần mức cược cho mỗi cửa. Từ 15 điểm, bấm **Xét cửa** để chốt riêng từng kết quả hoặc chọn **Xét tất cả**. Bạn có thể rút thêm giữa các lần xét. Đã xét ở điểm nào thì giữ kết quả ở điểm đó, kể cả khi bạn quắc sau này.
+- **Poker Texas Hold’em** có 2–6 ghế. Mỗi người vào bàn với cùng số phỉnh, tối đa 20 lần cược lớn. Bấm **Ván mới** để giữ số ghế và chuyển nút chia bài **D** sang người kế tiếp. **Nhật ký** ghi số phỉnh thêm vào quỹ theo từng vòng cược. Bài của người đã bỏ luôn được giữ kín với những người khác. Bạn có thể xem, theo, tố, tất tay hoặc bỏ bài. Khi chỉ còn bạn và một đối thủ, nhấn **Phân tích bài** hoặc **Hòa vốn** để xem phần tổng cược kỳ vọng khi so bài với một tay bài ngẫu nhiên. Máy tính trên 320 lượt chia mô phỏng, hoặc xét mọi cặp bài có thể có của đối thủ khi đã mở đủ 5 lá chung. Khi so bài, năm lá tạo thành bộ thắng sáng lên.
 - **Tiến lên miền Nam** đấu với ba máy. Chọn **Theo ván** để mỗi người thua trả một lần mức chơi hoặc **Đếm lá** để trả theo số lá còn lại nhân mức chơi. Chạm từng lá hoặc vuốt ngang để chọn cả dãy.
 - **Tài xỉu** dùng tổng ba viên xúc xắc. Xỉu từ 3 đến 10, Tài từ 11 đến 18. **Bộ ba vẫn tính tổng**. Ví dụ, đặt 1.500 xu vào Tài và ra 5–5–5 sẽ lãi 1.500 xu. Có 39 cửa gồm Tài, Xỉu, Chẵn, Lẻ, bộ ba bất kỳ, 16 tổng điểm, 6 đôi, 6 bộ ba theo số và 6 mặt số. Đôi trúng khi có ít nhất hai viên cùng số đã chọn. Mặt số lãi theo số lần xuất hiện. Mỗi cửa được tính độc lập.
 - **Bầu cua** có sáu hình Nai, Bầu, Cua, Cá, Gà, Tôm. Đặt được nhiều ô. Mỗi lần hình xuất hiện, bạn lãi thêm một lần mức đã đặt ở ô đó. Ô không xuất hiện mất phần đã đặt.
@@ -96,6 +97,8 @@ Máy chọn mỗi ô theo trọng số cố định, độc lập với phỉnh 
 
 ### Chọn và xếp bài Tiến lên
 
+Bấm **Vòng** ở giữa bàn để xem lại các lượt đánh, chặt và bỏ lượt theo từng vòng. Người giành quyền đánh trước có dấu **Mở vòng**. Trong bảng điểm, bấm dòng tiền chặt hoặc phạt thối để mở đúng lượt phát sinh. Nhật ký dùng các lá đã công khai. Xem lại vẫn tính thời gian lượt và giữ nguyên điểm.
+
 Khi chơi với máy hoặc online, các lá sáng có thể tham gia một nước đánh hợp lệ ở lượt của bạn. Chạm một lá để xem gợi ý ngay phía trên lá đó. Các lá ghép thêm được có dấu **+**. Chạm tên bộ như **Đôi 7** hay **Sảnh 5–9** để chọn nhanh, hoặc vuốt qua nhiều lá để tự chọn.
 
 Khi đối thủ đánh đôi, chạm một lá đủ sức chặn để chọn luôn cả đôi. Nếu có nhiều cách ghép, chạm gợi ý phía trên để đổi. Game cũng tự ghép khi chặn bộ ba, sảnh, đôi thông hoặc tứ quý bằng bộ cùng loại. Bạn vẫn tự quyết định khi nào chặt bằng bộ khác loại. Bấm **Gợi ý** nhiều lần để duyệt các nước đánh, **×** hoặc Esc để bỏ chọn và **Đánh** để ra bài.
@@ -104,7 +107,7 @@ Mỗi lần bấm **Xếp bài**, kiểu xếp đổi ngay theo vòng **Tăng d�
 
 Máy cân nhắc số lượt cần để đánh hết phần bài còn lại và cách chặn đối thủ còn một lá. Khi không có bất kỳ nước chặn hợp lệ nào, kể cả chặt bằng tứ quý hoặc đôi thông, bàn tự chuyển lượt sau khoảng nửa giây. Tính năng này luôn bật khi chơi với máy và online.
 
-Mỗi người bắt đầu với 10.000 xu ảo. Nhận thêm 1.000 xu mỗi ngày hoặc bổ sung miễn phí khi thiếu xu vào ván. Chơi đếm lá cần đủ xu cho tối đa 13 lá. Hồ sơ, xu, thành tích và 50 kết quả gần nhất được lưu trong trình duyệt nếu được phép. Các địa chỉ web hoặc tệp khác nhau có thể lưu dữ liệu riêng.
+Mỗi người bắt đầu với 10.000 xu ảo. Nhận thêm 1.000 xu mỗi ngày hoặc bổ sung miễn phí khi thiếu xu vào ván. Vào bàn Tiến lên với máy cần đủ 8 lần mức chơi theo ván hoặc 20 lần mức chơi đếm lá, bao gồm dự phòng tiền chặt và thối. Hồ sơ, xu, thành tích và 50 kết quả gần nhất được lưu trong trình duyệt nếu được phép. Các địa chỉ web hoặc tệp khác nhau có thể lưu dữ liệu riêng.
 
 Mở **Hướng dẫn** hoặc nút ⓘ ở bàn để xem luật theo chế độ. Trong **Cài đặt** có công tắc âm thanh tổng, nhạc nền, hiệu ứng âm thanh và chuyển động. Khi chơi với máy, bạn còn có thể đổi tốc độ. Bảng **Cài đặt** và **Biểu cảm** mở ngay dưới nút. Chạm lại nút, chạm bên ngoài hoặc nhấn Esc để đóng.
 
@@ -136,9 +139,9 @@ Thông tin hình ảnh và âm thanh nằm trong [assets/ART.md](assets/ART.md).
 
 ## Sâm, Ba lá, Cát tê, Mậu binh và Phỏm
 
-Cả năm bàn dùng chung giao diện bàn nỉ viền vàng, bộ lá bài, hiệu ứng chia/lật/đánh bài và nhận xu như các bàn cũ. Ghế người chơi bố trí quanh bàn, bài của bạn ở dưới; trên điện thoại các ghế và bài tự xuống hàng. Có thể tắt hiệu ứng hoặc chơi nhanh trong Cài đặt. Cả năm bàn có ảnh bìa riêng, chơi với máy và chơi online bằng mã phòng. Chơi với máy có bốn ghế (bạn và 3 AI), riêng Ba lá có sáu ghế (bạn và 5 AI). Cả hai chế độ chọn mức 50, 100, 200 hoặc 500 xu ảo và áp dụng cùng luật tính lãi/lỗ bên dưới. Sau mỗi ván, ghế mở bài được luân phiên; máy chỉ đánh theo bài của mình và luật bàn. Ví cần đủ mức lỗ tối đa trước khi vào ván (Sâm 10× mức, Mậu binh 9× mức, các game còn lại 1× mức). Kết quả chơi với AI được cộng/trừ một lần và lưu vào lịch sử và ví xu hiện có. Không có nạp/rút tiền thật.
+Cả năm bàn dùng chung giao diện bàn nỉ viền vàng, bộ lá bài, hiệu ứng chia/lật/đánh bài và nhận xu như các bàn cũ. Ghế người chơi bố trí quanh bàn, bài của bạn ở dưới; trên điện thoại các ghế và bài tự xuống hàng. Có thể tắt hiệu ứng hoặc chơi nhanh trong Cài đặt. Cả năm bàn có ảnh bìa riêng, chơi với máy và chơi online bằng mã phòng. Chơi với máy có bốn ghế (bạn và 3 AI), riêng Ba lá có sáu ghế (bạn và 5 AI). Cả hai chế độ chọn mức 50, 100, 200 hoặc 500 xu ảo và áp dụng cùng luật tính lãi/lỗ bên dưới. Sau mỗi ván, ghế mở bài được luân phiên; máy chỉ đánh theo bài của mình và luật bàn. Ví cần đủ mức lỗ tối đa trước khi vào ván (Sâm 80× mức, Mậu binh 9× mức, các game còn lại 1× mức). Kết quả chơi với AI được cộng/trừ một lần và lưu vào lịch sử và ví xu hiện có. Không có nạp/rút tiền thật.
 
-Online: Sâm tối đa 5 ghế, Cát tê 8, Mậu binh và Phỏm 4, Ba lá 10. Phòng dùng cùng kết quả và mức tính, có 30 giây mỗi lượt, chỉ truyền bài của chính người nhận (bài đối thủ được úp đến kết thúc). Người chơi xác nhận chơi tiếp để mở ván mới. Số điểm ảo lãi/lỗ cộng dồn trong phòng, không cộng vào ví xu tài khoản; chủ phòng WebRTC phải giữ trang mở. Máy chủ Node là trọng tài độc lập nếu dùng WebSocket.
+Online: Sâm tối đa 5 ghế, Cát tê 8, Mậu binh và Phỏm 4, Ba lá 10. Phòng dùng cùng kết quả và mức tính, có 30 giây mỗi lượt, chỉ truyền bài riêng của người nhận và những lá đã được công khai theo luật từng bàn. Người chơi xác nhận chơi tiếp để mở ván mới. Số điểm ảo lãi/lỗ cộng dồn trong phòng, không cộng vào ví xu tài khoản; chủ phòng WebRTC phải giữ trang mở. Máy chủ Node là trọng tài độc lập nếu dùng WebSocket.
 
 Luật cho cả bàn AI và online theo biến thể sau; Sâm có luật đặc biệt mô tả bên dưới. Các game khác chỉ áp dụng những luật đã liệt kê:
 
@@ -161,7 +164,9 @@ Các bàn có nhạc nền nguyên bản riêng. Bản web chỉ tải MP3 phù 
 
 - Mậu binh: sau khi mọi ghế nộp bài, mở chi đầu, giữa, cuối lần lượt ngay quanh bàn (3–5–5). Mỗi chi hiện loại bài, điểm từng ghế, thắng/thua so với bạn và điểm tích lũy. Có tự động, tạm dừng, chuyển chi, bỏ qua và xem lại. Điểm thực tế chỉ chốt một lần, theo cùng bộ tính điểm cũ.
 - Cát tê: bốn vòng đầu giữ kín lá úp và ghi số tùng từng ghế. Sau vòng 4, ghế không có tùng được đánh dấu **Gục**. Hai vòng cuối trưng từng lá theo lượt, kể cả lá bỏ (không tính chặn). Bàn giữ kết quả vòng 5 khi so vòng 6. Máy dùng lá nhỏ nhất đủ chặn để giữ bài mạnh.
-- Ba lá: mỗi ghế lật bài và hiện nút ngay khi đến lượt; Phỏm lưu bài rác từng ghế và đánh dấu lá đã bị ăn; Sâm hiện ghế bỏ lượt và gợi ý theo vòng chọn. Có xếp bài theo hạng/chất trên các bàn cần chọn lá.
+- **Ba lá** cho phép chạm hoặc vuốt từng lá khi đến lượt. Hé một hoặc hai lá chỉ thay đổi giao diện trên thiết bị của bạn. Khi hé lá cuối, chọn **Lật cả bộ** hoặc hết giờ ở phòng online, cả bộ được công khai. Vương miện đánh dấu cả những người đồng dẫn đầu. Bàn hiển thị phép tính nút và nhận diện Ba tây.
+- **Cát tê** đánh dấu lá chặn hợp lệ bằng mũi tên. Vòng 4 tô viền đỏ cho ghế chưa có tùng. Chạm số vòng đã xong để xem lại từng nước công khai, kể cả ván kết thúc sớm. Đồng hồ vẫn chạy khi xem lại. Chọn một lá hoặc bấm nút trở về để tiếp tục chơi.
+- **Phỏm** lưu bài rác từng ghế và đánh dấu lá đã bị ăn. Có thể xếp bài theo hạng hoặc chất trên các bàn cần chọn lá.
 - Poker nhập số cược chính xác bên cạnh thanh trượt; Tiến lên có danh sách lá còn lại trong chi tiết kết quả. Các bàn Tài xỉu, Bầu cua, Bass, Đua ngựa xem toàn bộ phiếu đã chọn trước khi chốt. Luật trả xu ảo hiện hành giữ nguyên.
 
 - Tiến lên: hiệu ứng va đập và chuông riêng theo loại bộ bị chặt (heo đen/đỏ, đôi heo, ba/bốn đôi thông, tứ quý). Phát theo sự kiện mới, không phát lại lịch sử phòng; tôn trọng công tắc hiệu ứng âm thanh.
@@ -170,6 +175,6 @@ Các bàn có nhạc nền nguyên bản riêng. Bản web chỉ tải MP3 phù 
 ### Sâm — báo Sâm, đền làng, chặt và thối heo
 
 - Trước ván, lần lượt chọn báo Sâm hoặc không báo. Người đầu tiên báo sẽ đi trước. Mỗi đối thủ trả 20 mức khi báo thành công (không bị chặn, kể cả bộ cuối); nếu bị chặn, người báo trả 20 mức cho từng đối thủ. Không cộng tiền lá/thối khi kết thúc do báo Sâm; tiền chặt phát sinh vẫn tính.
-- Nếu người kế tiếp còn một lá, đánh lẻ quá thấp hoặc bỏ lượt dù giữ lá hợp lệ cao hơn lá thắng khiến người đó hết bài ngay thì phải trả thay tiền lá của các người thua. Phạt thối/chặt vẫn tính riêng từng người. Không thay đổi luật kết thúc bằng heo đang có.
+- Nếu người kế tiếp còn một lá, đánh lẻ quá thấp hoặc bỏ lượt dù giữ lá hợp lệ cao hơn lá thắng khiến người đó hết bài ngay thì phải trả thay tiền lá của các người thua. Phạt thối/chặt vẫn tính riêng từng người. Bàn bỏ qua các ghế đã bỏ lượt khi xác định người kế tiếp. Dấu **!** cảnh báo rủi ro theo bài bạn cầm và thông tin công khai. Nút chọn lá lẻ cao nhất để bạn xác nhận trước khi đánh.
 - Tứ quý chặt một heo và mỗi heo thối ở ván thường: 5 mức/lá, không phân biệt chất. Tiền lá, báo Sâm, đền làng, chặt và thối có sổ riêng, được cộng một lần ở cuối ván. Ví chơi máy dự phòng tối đa 80 mức cho bàn 4 người để không âm xu; phòng online vẫn dùng điểm/xu ảo của phòng.
 - Bàn báo Sâm trong phòng có 12 giây mỗi ghế, hết giờ tự chọn không báo. Âm thanh riêng khi báo, báo thành công/thất bại, chặt và phạt; bảng chi tiết xu và lịch sử ví lưu các khoản.

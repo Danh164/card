@@ -1,0 +1,53 @@
+/* Solo seat selector and a live preview of the layout. */
+dialog.stake-panel:has(.practice-count) { width:min(382px,calc(100vw - 20px)) }
+.practice-count { border:0; padding:0; margin:0 0 12px; min-width:0 }
+.practice-count legend { padding:0; font-size:15px; font-weight:850 }
+.practice-options { display:grid; grid-template-columns:repeat(5,1fr); gap:7px; margin:7px 0 12px }
+.practice-options label { position:relative; cursor:pointer }
+.practice-options input { position:absolute; opacity:0; width:100%; height:100%; margin:0; cursor:pointer }
+.practice-options span {
+  display:grid; place-items:center; min-height:42px; border-radius:12px; background:#0a1a36;
+  box-shadow:inset 0 1px 4px #0108236e; border:1px solid #5275ad80; color:#deedff; font-size:17px; font-weight:950;
+}
+.practice-options label:hover span { border-color:#83ecd2 }
+.practice-options :checked + span {
+  color:#072d38; background:linear-gradient(#acfde3,#52d9c0); border-color:#bbffed;
+  box-shadow:0 3px #0d7b80,0 3px 12px #14ecb52c;
+}
+.practice-options input:focus-visible + span {outline:2px solid #ffe48f; outline-offset:2px}
+.practice-preview {
+  display:flex; align-items:center; gap:18px; min-height:91px; padding:10px 12px 13px 19px;
+  background:radial-gradient(ellipse at left,#19565985,transparent 72%),#081730;
+  border:1px solid #739ed34d; border-radius:15px; font-size:16px;
+}
+#stake-form[data-id=poker] .practice-preview {background:radial-gradient(ellipse at left,#564487aa,transparent 72%),#081730}
+.practice-preview strong {color:#ffe59c; font-weight:950}
+.practice-preview small {display:block; color:#d5e6ff; font-size:13px; font-weight:750; margin-top:3px}
+.practice-mini {
+  position:relative; width:78px; height:39px; flex:none; border-radius:45%;
+  box-shadow:0 0 0 2px #b38344, 0 0 0 4px #3f2e26, inset 0 3px 8px #021721;
+  background:radial-gradient(#349077,#0a574e); margin:0 6px;
+}
+#stake-form[data-id=poker] .practice-mini {background:radial-gradient(#69509a,#362353)}
+.practice-mini span {position:absolute; display:grid; place-items:center; transform:translate(-50%,-50%)}
+.practice-mini .avatar {width:19px; height:19px; box-shadow:0 0 0 1.5px #bfd8f8,0 3px 5px #010a1f}
+.practice-mini span:first-child {z-index:1}
+.practice-mini span:first-child .avatar {box-shadow:0 0 0 2px #ffdb80,0 0 8px #f5c251bb}
+.practice-mini b {position:absolute; top:15px; background:#ffe28e; color:#281b10; font-size:9px; line-height:1.4; padding:0 4px; border-radius:5px; font-weight:950}
+.practice-mini span:nth-child(5) i,.room:is(.xi-practice,.poker-practice) [data-seat="4"] .avatar {filter:hue-rotate(135deg)}
+.practice-mini span:nth-child(6) i,.room:is(.xi-practice,.poker-practice) [data-seat="5"] .avatar {filter:hue-rotate(230deg)}
+#stake-form:has(.practice-count) output {white-space:pre-line; font-variant-numeric:tabular-nums}
+@media(prefers-reduced-motion:no-preference) {
+  body:not(.still) .practice-mini span {animation:practice-seat .18s ease-out}
+  @keyframes practice-seat {from{opacity:0; scale:.65}}
+}
+@media(max-width:360px) {
+  .practice-preview {padding-inline:13px 5px;gap:12px}
+  .practice-preview small {font-size:12px}
+  .practice-mini {width:72px}
+}
+@media(max-height:640px) {
+  .practice-preview {min-height:77px}
+  .practice-mini {height:32px}
+  .practice-count {margin-bottom:6px}
+}

@@ -1,7 +1,7 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs'),path=require('node:path');
 const Cards=require('../games'),ClassicRules=require('../classic-games'),ClassicRoom=require('../classic-room');
-const code=['binh-editor.js','classic-table.js'].map(file=>fs.readFileSync(path.join(__dirname,'..',file),'utf8')).join('\n');
+const code=['binh-editor.js','ba-la.js','sam-guide.js','catte-review.js','classic-table.js'].map(file=>fs.readFileSync(path.join(__dirname,'..',file),'utf8')).join('\n');
 function setup(){
   const main={innerHTML:'',className:''}, frames=new Map();let serial=0,settlements=0;
   const ctx=vm.createContext({main,game:null,online:null,ClassicRules,ClassicRoom,Cards,games:Object.fromEntries(ClassicRules.ids.map(id=>[id,[id]])),

@@ -360,18 +360,18 @@
 .sam-declare strong{color:#ffce65;font-size:clamp(20px,4vw,32px)}
 
 /* Keep the centre and the local hand below every row of opponents. */
-.classic-online .felt.classic-felt:has([data-pos="6"]) {
+.classic-online .felt.classic-felt:has(> [data-pos="6"]) {
   grid-template-columns: repeat(5, minmax(0, 1fr));
   grid-template-rows: none;
   gap: 10px 5px;
 }
-.classic-online .classic-felt:has([data-pos="6"]) :is(.classic-middle, .classic-player) {
+.classic-online .classic-felt:has(> [data-pos="6"]) :is(.classic-middle, .classic-player) {
   grid-area: auto / 1 / auto / -1;
 }
-.classic-online .classic-felt:has([data-pos="6"]) .classic-seat { min-width: 0; --cw: clamp(20px, 3vw, 42px) }
+.classic-online .classic-felt:has(> [data-pos="6"]) .classic-seat { min-width: 0; --cw: clamp(20px, 3vw, 42px) }
 @media (max-width: 760px) {
-  .classic-online .felt.classic-felt:has([data-pos="6"]) { grid-template-columns: repeat(3,minmax(0,1fr)); padding: 16px 6px }
-  .classic-online .classic-felt:has([data-pos="6"]) .classic-seat .seat { font-size: 11px; padding: 4px }
+  .classic-online .felt.classic-felt:has(> [data-pos="6"]) { grid-template-columns: repeat(3,minmax(0,1fr)); padding: 16px 6px }
+  .classic-online .classic-felt:has(> [data-pos="6"]) .classic-seat .seat { font-size: 11px; padding: 4px }
 }
 
 /* Mậu binh: keep all 13 faces visible in three rows while arranging. */

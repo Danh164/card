@@ -1,0 +1,105 @@
+.tien-bar {
+  display: flex; gap: 7px; justify-content: center; align-items: center;
+  max-width: 88vw; position: relative; z-index: 1;
+}
+.room.tienlen .tien-bar :is(.lead,.last-play) {
+  min-width: 0; white-space: normal; text-align: center; overflow-wrap: anywhere;
+  background-color: #260d23b5;
+}
+.tien-bar button {
+  display: inline-flex; align-items: center; gap: 6px; flex: none;
+  padding: 6px 11px; border-radius: 18px; font-weight: 850; font-size: clamp(12px,1.7svh,15px);
+  background: #411c32; color: #ffdc96; border: 1px solid #ffd69588;
+}
+.tien-bar button:disabled { opacity: .78; }
+.tien-bar svg { width: 16px; height: 16px; }
+.room.tienlen .seat .tien-lead {
+  padding: 2px 5px; border-radius: 5px; font-size: .85em; line-height: 1.2;
+  background: linear-gradient(#ffeda7,#ffc569); color: #542813; text-shadow: none;
+}
+.tien-route { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+.tien-route path { fill: none; stroke: #ffd29a73; stroke-width: 2px; stroke-dasharray: .013 .016; stroke-linecap: round; }
+.tien-route.cut path { stroke: #ffdf92bf; stroke-width: 3px; }
+@media (prefers-reduced-motion: no-preference) {
+  .tien-route.flow path { animation: tien-link .85s ease-out; }
+}
+@keyframes tien-link {
+  0% { stroke-dasharray: 1 1; stroke-dashoffset: 1; }
+  72% { stroke-dasharray: 1 1; stroke-dashoffset: 0; stroke: #fff2b9; filter: drop-shadow(0 0 5px #ffb563); }
+  100% { stroke-dasharray: 1 1; stroke-dashoffset: 0; }
+}
+dialog.tien-book { width: min(540px,94vw); }
+.tien-journey {
+  display: grid; grid-template-columns: minmax(0,1fr); gap: 12px;
+  font-variant-numeric: tabular-nums; font-size: 14px;
+}
+.tien-journey button, .tien-chop-log button {
+  background: #142449; padding: 9px 12px; border: 1px solid #8ca9db50;
+  border-radius: 10px; color: #e4efff; font-weight: 800;
+}
+.tien-journey button:not(:disabled):hover, .tien-chop-log button:hover, .tien-bar button:not(:disabled):hover {
+  border-color: #ffe298; color: #ffe298;
+}
+.tien-caption, .tien-rounds, .tien-nav, .tien-charge {
+  display: flex; justify-content: space-between; align-items: center; gap: 6px;
+}
+.tien-caption { color: #d5e1ff; font-size: .92em; }
+.tien-caption span { white-space: nowrap; }
+.tien-rounds, .tien-turns { scrollbar-width: thin; overscroll-behavior: contain; padding: 3px; }
+.tien-rounds { overflow-x: auto; justify-content: flex-start; }
+.tien-rounds button { flex: none; border-radius: 20px; }
+.tien-rounds button[aria-pressed=true], .tien-journey .tien-return {
+  background: linear-gradient(#fff0b6,#ffd278); border-color: #fff2c0; color: #482607;
+}
+.tien-rounds button[aria-pressed=true]:hover, .tien-journey .tien-return:hover:not(:disabled) { color: #281300; }
+.tien-turns { display: grid; grid-auto-rows: max-content; gap: 6px; max-height: clamp(145px,41svh,450px); overflow-y: auto; }
+.tien-turns .tien-turn {
+  display: grid; align-items: center; gap: 5px 10px; text-align: left;
+  grid-template-columns: 25px minmax(78px,1fr) minmax(0,1.4fr);
+  background: #0b173395; min-height: 55px; line-height: 1.3;
+}
+.tien-turn.awarded { background: #4c2438b5; }
+.tien-turn[aria-pressed=true] { border-color: #ffd488; box-shadow: inset 3px 0 #ffd488; background: #443044; }
+.tien-turn-n { text-align: center; border-radius: 50%; font-size: .86em; line-height: 25px; background: #91b4ee1c; }
+.tien-turn[aria-pressed=true] .tien-turn-n { background: #ffdc97; color: #582419; }
+.tien-turn-main { display: grid; gap: 2px; overflow-wrap: anywhere; }
+.tien-turn-main small { font-weight: 650; color: #c2d4ef; }
+.tien-turn.awarded small, .tien-charge { color: #ffdb96; }
+.tien-charge { grid-column: 2/-1; font-size: .88em; font-weight: 700; overflow-wrap: anywhere; }
+.tien-charge strong { color: #94f5d0; white-space: nowrap; }
+.tien-faces { display: flex; gap: 3px; flex-wrap: wrap; justify-content: end; }
+.tien-faces i {
+  display: inline-flex; justify-content: center; align-items: center;
+  background: #fff9e9; color: #162541; font-size: 1em; font-style: normal; font-weight: 950;
+  min-width: 1.9em; padding: .4em .16em; border-radius: 4px; box-shadow: 0 2px #141426;
+}
+.tien-turn .tien-faces small { color: inherit; }
+.tien-faces i.red { color: #bb1937; }
+.tien-pass { justify-self: end; color: #9cb1d8; }
+.tien-nav button { flex: 1; min-height: 40px; padding: 8px 2px; }
+.tien-nav button:disabled { opacity: .5; }
+.tien-journey .tien-to-score { justify-self: center; border: 0; background: transparent; color: #c5dafe; padding: 3px 8px; }
+.tien-review-hero {
+  display: grid; justify-items: center; gap: 8px; color: #ffd784; padding: 13px;
+  background: linear-gradient(135deg,#542533,#371c31); border: 1px solid #ffd28280; border-radius: 12px;
+  text-align: center;
+}
+.tien-review-hero .tien-faces { justify-content: center; }
+.tien-chop-log button {
+  display: flex; align-items: center; gap: 7px; text-align: left; padding: 9px; font-size: 14px;
+}
+.tien-chop-log button > span { flex: 1; overflow-wrap: anywhere; }
+.tien-chop-log button > small { color: #ffdc9d; }
+.tien-chop-log button > b { color: #94f5d0; }
+@media (max-width: 500px) {
+  .tien-journey { font-size: 12px; gap: 7px; }
+  .tien-turns .tien-turn { gap: 4px 7px; padding: 8px; }
+  .tien-chop-log button { font-size: 12px; }
+  .tien-bar button { gap: 4px; padding: 5px 8px; }
+  .room.tienlen .seat .tien-lead { padding: 2px 3px; }
+}
+@media (min-width: 541px) and (max-height: 690px) {
+  .tien-bar { flex-direction: column; gap: 3px; }
+  .tien-bar button { padding: 3px 8px; }
+  .tien-chop { max-width: 26vw; }
+}
