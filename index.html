@@ -64,5 +64,21 @@
   <aside id="room-alert" aria-live="polite" hidden></aside>
   <div id="toast" role="status"></div>
   <noscript>Hãy bật JavaScript để chơi Casino TechNews.</noscript>
+<script>
+(function(){
+ if(window.parent===window)return;
+ const origin='https://game-shelf-brown.vercel.app';
+ let badge;
+ function show(profile){
+  window.gameShelfProfile=profile;
+  if(!badge){badge=document.createElement('div');badge.setAttribute('role','status');badge.style.cssText='position:fixed;top:env(safe-area-inset-top,0px);right:8px;z-index:2147483646;max-width:45vw;padding:6px 10px;border-radius:12px;background:#17251f;color:#b7ffca;font:600 12px system-ui;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;pointer-events:none';document.body.appendChild(badge)}
+  badge.hidden=!profile;badge.textContent=profile?'Game Shelf · '+profile.name:'';
+  window.dispatchEvent(new CustomEvent('gameshelf:profile',{detail:profile}));
+ }
+ window.addEventListener('message',function(e){if(e.origin!==origin||e.source!==window.parent||e.data?.type!=='GAME_SHELF_PROFILE'||e.data.version!==1)return;const p=e.data.profile;if(p!==null&&typeof p?.name!=='string')return;show(p)});
+ function request(){window.parent.postMessage({type:'GAME_SHELF_PROFILE_REQUEST',version:1},origin)}
+ request();window.addEventListener('pageshow',request);document.addEventListener('visibilitychange',()=>{if(!document.hidden)request()});
+})();
+</script>
 </body>
 </html>
