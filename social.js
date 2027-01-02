@@ -22,15 +22,44 @@ const social = (() => {
     serviceEpoch = 0,
     backup;
 
-  async function api(action, fields = {}) {
+  let shelfToken, exchange;
+  function requestShelfSession() {
+    if (exchange) return exchange;
+    exchange = new Promise(resolve => {
+      const origins=['https://game-shelf-brown.vercel.app','https://localhost','capacitor://localhost'];
+      function done(token) {
+        clearTimeout(timer);
+        window.removeEventListener('message', receive);
+        shelfToken=token;
+        resolve(token);
+      }
+      function receive(e) {
+        if (e.source!==parent || !origins.includes(e.origin) || e.data?.type!=='CARD_SESSION' || e.data.version!==1) return;
+        done(/^[a-f0-9]{64}$/.test(e.data.token) ? e.data.token : null);
+      }
+      const timer=setTimeout(()=>done(null),14000);
+      window.addEventListener('message',receive);
+      parent.postMessage({type:'CARD_SESSION_REQUEST',version:1},window.shelfOrigin);
+    }).finally(()=>{exchange=null});
+    return exchange;
+  }
+  async function api(action, fields = {}, retry=true) {
+    const shelf=cloud && window.gameShelfProfile;
+    if (shelf && !shelfToken && !await requestShelfSession()) throw new Error('Chưa kết nối được Game Shelf.');
+    const token=shelfToken;
     const response = await fetch('/api/account', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...(shelf ? {Authorization:'Bearer '+token} : {}) },
+      credentials: shelf ? 'omit' : 'same-origin',
       body: JSON.stringify({ ...fields, player: me?.id, action }),
       signal: AbortSignal.timeout(15000),
       keepalive: action === 'progress',
     });
     const reply = await response.json();
+    if(shelf && retry && (response.status===401 || (action==='session' && response.ok && !reply.me))){
+      if(token===shelfToken)shelfToken=null;
+      return api(action,fields,false);
+    }
     if (!response.ok) {
       if (response.status === 401 && me && action !== 'session') restore();
       throw Object.assign(new Error(reply.error), { status: response.status });
@@ -152,17 +181,19 @@ const social = (() => {
     else notify(message);
   }
   function header() {
-    const label = me ? 'Bạn bè' : 'Đăng nhập';
+    const label = me ? 'Bạn bè' : window.gameShelfProfile ? 'Game Shelf' : 'Đăng nhập';
     const pending = data.invites.length + data.contacts.filter((p) => p.relation === 'received').length;
     return `<button class="social-entry" data-social="open">${icon('people')}<span>${label}</span>
       ${pending ? `<b aria-label="${pending} lời mời">${pending}</b>` : me ? `<i class="${connected ? 'signal' : 'offline'}"></i>` : ''}</button>`;
   }
   function profileHeader() {
+    if(window.gameShelfProfile)return '<div class="account-line">Game Shelf · '+safe(me?.username||'Chơi trên máy')+'</div>';
     return me
       ? `<div class="account-line"><b>@${safe(me.username)}</b><button data-social="logout">Đăng xuất</button></div>`
       : `<button data-social="open" class="sign-link">Đăng nhập hoặc tạo tài khoản</button>`;
   }
   function auth(register = false, anchor) {
+    if(window.gameShelfProfile)return notify('Đăng nhập bằng Game Shelf. Tải lại để kết nối lại.');
     if (!enabled) {
       const server =
         document.querySelector('meta[name=bai-vui-server]')?.content || 'https://card-mu-amber.vercel.app/';
@@ -631,11 +662,23 @@ const social = (() => {
     }
   }
   async function init() {
+    const shelf=await window.shelfReady;
+    if(shelf){
+      window.addEventListener('pagehide', e=>{
+        if(e.persisted || !shelfToken)return;
+        fetch('/api/account',{method:'POST',credentials:'omit',keepalive:true,
+          headers:{'Content-Type':'application/json',Authorization:'Bearer '+shelfToken},
+          body:JSON.stringify({action:'logout'})}).catch(()=>{});
+        shelfToken=null;
+      });
+      loadProfile(null);
+      lobby();
+    }
     document.addEventListener('click', (e) => {
       const el = e.target.closest('button[data-social]');
       if (el && !el.disabled) click(el);
     });
-    if (!enabled) return;
+    if (!enabled || (shelf && !cloud)) return;
     if (cloud) {
       window.addEventListener('online', () => {
         if (!me) return restore();

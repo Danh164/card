@@ -143,3 +143,27 @@ test('Sâm accounting survives cloud progress serialization only when the ledger
   const invalid=progressOf({...progress,history:[{...row,denDelta:-200}]}).history[0];
   assert.equal(invalid.denDelta,undefined);
 });
+
+test('Shelf sessions use verified subjects, not names or existing browser cookies', async t=>{
+  const {exchange}=require('../api/shelf');
+  const db=new PGlite();
+  t.after(()=>db.close());
+  for(const statement of schema)await db.exec(statement);
+  const query=async(text,args)=>(await db.query(text,args)).rows;
+  const service=createCloudAccounts(query);
+  const subject='12345678-1234-1234-1234-123456789abc';
+  t.mock.method(globalThis,'fetch',async(url,{headers})=>{
+    assert.equal(new URL(url).pathname,'/auth/v1/user');
+    return {ok:headers.authorization!=='Bearer expired',json:async()=>({
+      id:headers.authorization==='Bearer b'?subject.replace('abc','def'):subject,
+      email_confirmed_at:'2026-01-01',user_metadata:{name:'Tay đua'}})};
+  });
+  await assert.rejects(exchange(query,'Bearer expired'),{status:401});
+  const a=await exchange(query,'Bearer a'), b=await exchange(query,'Bearer b');
+  const get=token=>service({headers:{authorization:'Bearer '+token,cookie:'bv_session='+b.token}},{action:'session'});
+  const user=await get(a.token);
+  assert.equal(user.me.name,'Tay đua');
+  assert.notEqual(user.me.id,(await get(b.token)).me.id);
+  assert.equal(user.me.id,(await get((await exchange(query,'Bearer a')).token)).me.id);
+  assert.equal((await get('bad')).me,null);
+});

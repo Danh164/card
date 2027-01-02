@@ -54,6 +54,36 @@
   <script src="poker-practice.js" defer></script>
   <script src="tien-review.js" defer></script>
   <script src="app.js" defer></script>
+<script>
+window.shelfReady = new Promise(resolve => {
+  if (window.parent === window) return resolve(null)
+  const origins = ['https://game-shelf-brown.vercel.app','https://localhost','capacitor://localhost']
+  let settled = false
+  function finish(profile) {
+    window.gameShelfProfile = profile
+    settled = true
+    resolve(profile)
+    window.dispatchEvent(new CustomEvent('gameshelf:profile',{detail:profile}))
+  }
+  const timeout = setTimeout(() => finish(null), 3000)
+  window.addEventListener('message', event => {
+    const msg = event.data
+    if (event.source !== parent || !origins.includes(event.origin) ||
+        msg?.type !== 'GAME_SHELF_PROFILE' || msg.version !== 1) return
+    const p = msg.profile
+    if (p !== null && (typeof p?.name !== 'string' || typeof p.id !== 'string' ||
+        !/^[a-zA-Z0-9_-]{1,80}$/.test(p.id))) return
+    window.shelfOrigin=event.origin
+    clearTimeout(timeout)
+    if (settled && p?.id !== window.gameShelfProfile?.id) return location.reload()
+    if (!settled || p?.name !== window.gameShelfProfile?.name) finish(p)
+    parent.postMessage({type:'GAME_SHELF_PROFILE_RECEIVED',version:1,id:p?.id??null},event.origin)
+  })
+  const sender=location.ancestorOrigins?.[0] || (document.referrer && new URL(document.referrer).origin)
+  if (origins.includes(sender)) parent.postMessage({type:'GAME_SHELF_PROFILE_REQUEST',version:1},sender)
+  else if(!sender) for(const origin of origins)parent.postMessage({type:'GAME_SHELF_PROFILE_REQUEST',version:1},origin)
+})
+</script>
 </head>
 <body>
   <div class="sky" aria-hidden="true"></div>
@@ -64,21 +94,6 @@
   <aside id="room-alert" aria-live="polite" hidden></aside>
   <div id="toast" role="status"></div>
   <noscript>Hãy bật JavaScript để chơi Casino TechNews.</noscript>
-<script>
-(function(){
- if(window.parent===window)return;
- const origin='https://game-shelf-brown.vercel.app';
- let badge;
- function show(profile){
-  window.gameShelfProfile=profile;
-  if(!badge){badge=document.createElement('div');badge.setAttribute('role','status');badge.style.cssText='position:fixed;top:env(safe-area-inset-top,0px);right:8px;z-index:2147483646;max-width:45vw;padding:6px 10px;border-radius:12px;background:#17251f;color:#b7ffca;font:600 12px system-ui;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;pointer-events:none';document.body.appendChild(badge)}
-  badge.hidden=!profile;badge.textContent=profile?'Game Shelf · '+profile.name:'';
-  window.dispatchEvent(new CustomEvent('gameshelf:profile',{detail:profile}));
- }
- window.addEventListener('message',function(e){if(e.origin!==origin||e.source!==window.parent||e.data?.type!=='GAME_SHELF_PROFILE'||e.data.version!==1)return;const p=e.data.profile;if(p!==null&&typeof p?.name!=='string')return;show(p)});
- function request(){window.parent.postMessage({type:'GAME_SHELF_PROFILE_REQUEST',version:1},origin)}
- request();window.addEventListener('pageshow',request);document.addEventListener('visibilitychange',()=>{if(!document.hidden)request()});
-})();
-</script>
+
 </body>
 </html>

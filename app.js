@@ -89,7 +89,7 @@ function button(action, label, cls = '', disabled = false) {
 let storeKey, profile;
 function loadProfile(account, remote) {
   storeKey =
-    'baivui.v1' + (account ? (social.cloud ? '.cloud.' + account.id : '.user.' + account.username) : '');
+    'baivui.v1' + (account ? (social.cloud ? '.cloud.' + account.id : '.user.' + account.username) : window.gameShelfProfile ? '.shelf.'+window.gameShelfProfile.id : '');
   profile = {
     name: 'Người chơi',
     avatar: 0,
@@ -116,6 +116,10 @@ function loadProfile(account, remote) {
     /* Keep playing if this browser blocks local storage. */
   }
   for (const id of Object.keys(games)) profile.wins[id] ??= 0;
+  if (!account && window.gameShelfProfile) {
+    profile.name=window.gameShelfProfile.name.slice(0,16);
+    profile.nameChosen=true;
+  }
   if (account) {
     profile.name = account.name;
     profile.avatar = account.avatar;

@@ -48,6 +48,10 @@ async function passwordHash(password, salt = randomBytes(16), expected) {
   }
 }
 function sessionKey(req) {
+  if (req.headers.authorization) {
+    const bearer = /^Bearer ([a-f0-9]{64})$/.exec(req.headers.authorization);
+    return bearer ? digest(bearer[1]) : null;
+  }
   const token = /(?:^|;\s*)bv_session=([a-f0-9]{64})(?:;|$)/.exec(req.headers.cookie || '')?.[1];
   return token && digest(token);
 }

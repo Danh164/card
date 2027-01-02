@@ -14,6 +14,8 @@ const schema = [
     salt text NOT NULL, hash text NOT NULL,
     progress jsonb, version integer NOT NULL DEFAULT 0
   )`,
+  'ALTER TABLE bv_players ADD COLUMN IF NOT EXISTS shelf_id uuid',
+  'CREATE UNIQUE INDEX IF NOT EXISTS bv_shelf_id ON bv_players(shelf_id)',
   `CREATE TABLE IF NOT EXISTS bv_sessions (
     token text PRIMARY KEY, player integer NOT NULL REFERENCES bv_players ON DELETE CASCADE,
     expires timestamptz NOT NULL, seen timestamptz NOT NULL DEFAULT now(),
@@ -46,7 +48,7 @@ function connect(url) {
     try {
       return await sql.query(text, params);
     } catch (error) {
-      if (error.code !== '42P01') throw error;
+      if (error.code !== '42P01' && !(error.code === '42703' && text.includes('shelf_id'))) throw error;
       setup ??= sql
         .transaction([
           sql.query('SELECT pg_advisory_xact_lock(204567183)'),
